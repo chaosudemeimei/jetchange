@@ -8,14 +8,16 @@ import type { Commit, Details, FileChange, Line, Ref, Row } from './protocol';
 // Startup can request both a page and its first detail. A partial clone must not fetch
 // missing objects just because a panel became visible (also block transports on older Git).
 export const offline = { GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' };
-export interface Snapshot { refs: Ref[]; head: string; branch: string }
+/** me: this repository's user.name / user.email, to bold your own commits like IDEA. */
+export interface Snapshot { refs: Ref[]; head: string; branch: string; me?: { name: string; email: string } }
 export interface Anchor { head: string; branch: string }
 export async function anchor(repo: Repo): Promise<Anchor> {
   const [head, branch] = await Promise.all([repo.run(['rev-parse', '--verify', '--quiet', 'HEAD^{commit}'], { accept: [1], env: offline }), repo.run(['symbolic-ref', '--quiet', 'HEAD'], { accept: [1], env: offline })]);
   return { head: head.trim() ? assertOid(head.trim()) : '', branch: branch.replace(/\r?\n$/, '') }; // Unicode whitespace can be part of a ref name.
 }
 export async function snapshot(repo: Repo): Promise<Snapshot> {
-  const [current, output] = await Promise.all([anchor(repo), repo.run(['for-each-ref', `--count=${MAX_REFS + 1}`, '--sort=refname', '--format=%(refname)%00%(objectname)%00%(objecttype)%00%(*objectname)%00%(*objecttype)', 'refs/heads', 'refs/remotes', 'refs/tags'], { env: offline, maxBytes: 2 << 20 })]);
+  const config = (key: string) => repo.result(['config', '--get', key], { accept: [1], env: offline }).then(r => r.code === 0 ? r.stdout.toString('utf8').trim().slice(0, 320) : '', () => '');
+  const [current, output, name, email] = await Promise.all([anchor(repo), repo.run(['for-each-ref', `--count=${MAX_REFS + 1}`, '--sort=refname', '--format=%(refname)%00%(objectname)%00%(objecttype)%00%(*objectname)%00%(*objecttype)', 'refs/heads', 'refs/remotes', 'refs/tags'], { env: offline, maxBytes: 2 << 20 }), config('user.name'), config('user.email')]);
   const lines = output.split('\n').filter(Boolean);
   if (lines.length > MAX_REFS) throw new Error(`Log supports at most ${MAX_REFS} local, remote and tag refs per repository.`);
   const refs: Ref[] = [];
@@ -26,7 +28,7 @@ export async function snapshot(repo: Repo): Promise<Snapshot> {
     if (peeledType === 'tag') id = (await repo.run(['rev-parse', '--quiet', '--verify', `${assertOid(object)}^{commit}`], { accept: [1], env: offline })).trim();
     if (id) refs.push({ name, oid: assertOid(id) }); // A tag can also name a blob/tree.
   }
-  return { ...current, refs };
+  return { ...current, refs, ...(name || email ? { me: { name, email } } : {}) };
 }
 export function parents(raw: string): string[] {
   const ids = raw ? raw.split(' ').map(assertOid) : [];
@@ -41,25 +43,26 @@ function fields(raw: string, count: number): string[] {
   return values;
 }
 export const pretty = ['--encoding=UTF-8', '--no-notes', '--no-show-signature', '--no-decorate', '--no-patch'];
-const commitFormat = '--format=%H%x00%P%x00%an%x00%ct%x00%s';
+/** The author's email is last: used to bold your own commits (IDEA), never shown in the row. */
+const commitFormat = '--format=%H%x00%P%x00%an%x00%ct%x00%s%x00%ae';
 function instant(seconds: string): Date {
   const d = new Date(Number(seconds) * 1000);
   if (!seconds || !Number.isFinite(d.getTime())) throw new Error('Commit timestamp is outside the supported calendar.');
   return d;
 }
 const two = (n: number) => String(n).padStart(2, '0');
-function commitFields(raw: string): string[] {
-  const f = fields(raw, 5);
+function commitFields(raw: string, width = 5): string[] {
+  const f = fields(raw, width);
   // Use the same host calendar for list rows, details and membership, independent of Git's C runtime/locale.
-  for (let i = 3; i < f.length; i += 5) {
+  for (let i = 3; i < f.length; i += width) {
     const d = instant(f[i]), offset = -d.getTimezoneOffset();
     f[i] = `${String(d.getFullYear()).padStart(4, '0')}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}${offset < 0 ? '-' : '+'}${two(Math.floor(Math.abs(offset) / 60))}:${two(Math.abs(offset) % 60)}`;
   }
   return f;
 }
 function readCommits(raw: string): Commit[] {
-  const f = commitFields(raw), commits: Commit[] = [];
-  for (let i = 0; i < f.length; i += 5) commits.push({ oid: assertOid(f[i]), parents: parents(f[i + 1]), author: f[i + 2].slice(0, 1024), date: f[i + 3], subject: f[i + 4].slice(0, 4096) });
+  const f = commitFields(raw, 6), commits: Commit[] = [];
+  for (let i = 0; i < f.length; i += 6) commits.push({ oid: assertOid(f[i]), parents: parents(f[i + 1]), author: f[i + 2].slice(0, 1024), date: f[i + 3], subject: f[i + 4].slice(0, 4096), email: f[i + 5].slice(0, 320) });
   return commits;
 }
 export function scopeTips(snap: Snapshot, ref: string): string[] {
@@ -247,13 +250,13 @@ export async function lineHistory(repo: Repo, path: string, from: number, to: nu
   assertRelativePath(path);
   if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 1 || to < from || to - from > 100000) throw new Error('Select lines of the file first.');
   const out = await repo.run(['log', '--encoding=UTF-8', '--no-notes', '--no-show-signature', `--max-count=${MAX_COMMITS}`,
-    '--format=format:%x1e%H%x00%P%x00%an <%ae>%x00%ct%x00%s', '-L', `${from},${to}:${path}`], { env: offline, maxBytes: 32 << 20 });
+    '--format=format:%x1e%H%x00%P%x00%an%x00%ct%x00%s%x00%ae', '-L', `${from},${to}:${path}`], { env: offline, maxBytes: 32 << 20 });
   const commits: Commit[] = [];
   for (const segment of out.split('\x1e')) {
     const end = segment.indexOf('\n'), header = end < 0 ? segment : segment.slice(0, end);
     if (!header) continue;
     const f = header.split('\x00');
-    if (f.length === 5 && /^[0-9a-f]{40}$/.test(f[0])) commits.push({ oid: assertOid(f[0]), parents: parents(f[1]), author: f[2].slice(0, 1024), date: f[3], subject: f[4].slice(0, 4096) });
+    if (f.length === 6 && /^[0-9a-f]{40}$/.test(f[0])) commits.push({ oid: assertOid(f[0]), parents: parents(f[1]), author: f[2].slice(0, 1024), date: new Date(Number(f[3]) * 1000).toISOString(), subject: f[4].slice(0, 4096), email: f[5].slice(0, 320) });
   }
   return commits;
 }

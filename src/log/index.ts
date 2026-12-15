@@ -58,7 +58,7 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
   const assertCurrent = (target: Repo) => { if (disposed || target !== host.repo || target !== repo) throw new Error('The active repository changed; no action was taken.'); };
   const emit = (queryId?: number) => {
     const now = new Date(), datePreset = datePresets.find(p => { const range = presetRange(p, now); return filters.since === range.since && filters.until === range.until; });
-    const state: PanelState = { type: 'state', rev: revision, repo: repo?.root ?? '', head: snap?.head ?? '', branch: snap?.branch ?? '', refs: snap?.refs ?? [], ref, search, filters, datePreset, queryId, rows: displayed, more, capped, recovery, planToken: plan?.token ?? null, ...(pinned ? { pinned } : {}) };
+    const state: PanelState = { type: 'state', rev: revision, repo: repo?.root ?? '', head: snap?.head ?? '', branch: snap?.branch ?? '', refs: snap?.refs ?? [], ref, search, filters, datePreset, queryId, rows: displayed, more, capped, recovery, planToken: plan?.token ?? null, ...(pinned ? { pinned } : {}), ...(snap?.me ? { me: snap.me } : {}) };
     send(state);
   };
   const emitPlan = () => { if (plan) send({ type: 'plan', rev: revision, token: plan.token, branch: shortBranch(plan.anchor.branch), commits: plan.commits }); };
@@ -73,6 +73,15 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
       details.set(k, hit); if (details.size > 64) details.delete(details.keys().next().value!);
     } else { details.delete(k); details.set(k, hit); }
     return hit;
+  };
+  /** Show one commit's details (single-repository log). Shared by the queued path and the immediate click path. */
+  const selectOne = async (target: Repo, commit: Commit, parent: number) => {
+    // IDEA's "In 5 branches: HEAD, feature, master, origin/master, origin/feature" is read at the same time and shown when ready.
+    const hit = detailsOf(target, commit, parent), s = await hit.s; assertCurrent(target); selected = s;
+    const rev = revision; send({ type: 'detail', rev, detail: s.detail });
+    // Arrow Down is the usual next step: read the next commit's details in the background.
+    const next = commits[commits.indexOf(commit) + 1]; if (next && parent === 0) void detailsOf(target, next, 0).s.catch(() => { /* optional */ });
+    void hit.branches.then(branches => { if (selected === s && repo === target) send({ type: 'detail', rev: revision, detail: { ...s.detail, branches } }); }, () => { /* optional */ });
   };
   const resetRows = () => { revision++; commits = []; displayed = []; more = false; capped = false; selected = undefined; };
   const load = async () => {
@@ -188,13 +197,27 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
       await act(target, plain, m.action);
     }
   };
-  const refresh = async (): Promise<void> => {
+  const sameRefs = (a: Snapshot, b: Snapshot) => a.head === b.head && a.branch === b.branch && a.refs.length === b.refs.length && a.refs.every((r, i) => r.name === b.refs[i].name && r.oid === b.refs[i].oid);
+  /**
+   * Reload the log. A Git metadata event that did not move HEAD or any ref (a fetch that brought nothing, another
+   * tool touching the refs directory) changes nothing here: keep the rows, the selection and the revision, so a
+   * click in flight is not dropped and the details do not flash "Loading…". `force`: the user asked for it.
+   */
+  const refresh = async (force = false): Promise<void> => {
     if (multi) return refreshMulti();
+    const target = host.repo;
+    if (!force && !handoff.preset && target && target === repo && snap && (commits.length || displayed.length || pinned)) {
+      const [nextSnap, nextRecovery] = await Promise.all([snapshot(target), operations.status(target)]);
+      if (target === host.repo && target === repo && !multi && !handoff.preset && sameRefs(snap, nextSnap) && JSON.stringify(nextRecovery) === JSON.stringify(recovery)) return;
+    }
     if (repo !== host.repo) { ref = ''; search = ''; filters = EMPTY_FILTERS; plan = undefined; choiceCache = undefined; choiceEpoch++; pinned = undefined; }
+    const previous = snap;
     repo = host.repo; snap = undefined; recovery = { label: '' }; resetRows();
     try {
       if (repo) {
-        details.clear(); [snap, recovery] = await Promise.all([snapshot(repo), operations.status(repo)]);
+        [snap, recovery] = await Promise.all([snapshot(repo), operations.status(repo)]);
+        // Details of a commit never change; only "in N branches" depends on the refs.
+        if (!previous || !sameRefs(previous, snap)) details.clear();
         assertCurrent(repo); await load();
       }
     } finally { if (repo === host.repo) emit(); }
@@ -238,7 +261,7 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
     const expected = { head: snap!.head, branch: snap!.branch }, on = shortBranch(expected.branch), id = commit.oid;
     if (action === 'rebase') {
       if (plan) throw new Error('Apply or cancel the open rebase plan before starting another.');
-      const candidate = await prepareRebase(target, id, expected); assertCurrent(target); plan = candidate; emitPlan(); return;
+      const candidate = await prepareRebase(target, id, expected); assertCurrent(target); plan = candidate; emit(); emitPlan(); return; // the state carries the plan token too
     }
     if (action === 'tag' || action === 'patch') { await extras(target, id, action); return; }
     if (action === 'compare-local') { await compareLocal(target, id); return; }
@@ -304,7 +327,7 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
   };
   const receive = async (m: Exclude<PanelRequest, ChoiceRequest>) => {
     if (multi) return receiveMulti(m);
-    if (m.type === 'ready') { ready = true; await refresh(); emitPlan(); return; }
+    if (m.type === 'ready') { ready = true; await refresh(true); emitPlan(); return; }
     // With several repositories open, choose one or several (merged log); otherwise the usual picker.
     if (m.type === 'repository') { if (host.repos.length > 1) await chooseRepositories(); else { await host.selectRepo(); if (repo !== host.repo) await refresh(); } return; }
     if (m.type === 'refresh') {
@@ -312,7 +335,7 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
       const draft = plan;
       if (draft && !await confirm('Discard this rebase plan and refresh?', 'The pending steps and edited commit messages will be lost. Cancel to keep editing.', 'Discard Plan and Refresh')) return;
       if (repo !== host.repo || plan !== draft) return;
-      plan = undefined; await refresh(); return;
+      plan = undefined; await refresh(true); return;
     }
     const target = repo;
     if (!target) throw new Error('Select a Git repository first.');
@@ -321,7 +344,8 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
       // A focus/save may have advanced the graph revision while the user was typing.
       // Bind these two commands to the worktree and the original plan, not a page of rows.
       const p = plan; if (!p || p.token !== m.token || m.rev > revision) throw new Error('This rebase plan has expired.');
-      if (m.type === 'cancelPlan') { plan = undefined; await refresh(); return; }
+      // Nothing moved: no reload, but the view must learn that the plan is gone.
+      if (m.type === 'cancelPlan') { plan = undefined; emit(); return; }
       instructions(p, m.steps);
       const summary = m.steps.map(s => `${s.verb} ${abbrev(s.oid)}${s.verb === 'reword' ? ': ' + s.message!.split('\n')[0].slice(0, 100) : ''}`).join('\n');
       await write(target, 'rebase', [`Rewrite ${m.steps.length} commits on ${shortBranch(p.anchor.branch)}?`, `${target.root}\nRewrites commit IDs. Do not rebase shared history without coordinating. No push will be performed.\n\n${summary}`, 'Rebase'], () => operations.rebase(target, p, m.steps));
@@ -355,15 +379,7 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
     const commit = commits.find(c => c.oid === m.oid); if (!commit) throw new Error('Commit is outside this log view.');
     if (m.type === 'copyRevision') { await vscode.env.clipboard.writeText(commit.oid); notice('Full revision number copied.'); return; }
     if (m.type === 'act') { await act(target, commit, m.action); return; }
-    if (m.type === 'select') {
-      // IDEA's "In 5 branches: HEAD, feature, master, origin/master, origin/feature" is read at the same time and shown when ready.
-      const hit = detailsOf(target, commit, m.parent), s = await hit.s; assertCurrent(target); selected = s; send({ type: 'detail', rev: revision, detail: s.detail });
-      // Arrow Down is the usual next step: read the next commit's details in the background.
-      const next = commits[commits.indexOf(commit) + 1]; if (next && m.parent === 0) void detailsOf(target, next, 0).s.catch(() => { /* optional */ });
-      const rev = revision;
-      void hit.branches.then(branches => { if (selected === s && revision === rev && repo === target) send({ type: 'detail', rev, detail: { ...s.detail, branches } }); }, () => { /* optional */ });
-      return;
-    }
+    if (m.type === 'select') { await selectOne(target, commit, m.parent); return; }
     if (m.type === 'diff') {
       if (!selected || selected.detail.oid !== m.oid || selected.detail.parent !== m.parent || !selected.entries[m.file]) throw new Error('Select the displayed file again.');
       const entry = selected.entries[m.file]; const [left, right] = await diffSides(target, selected, m.file); assertCurrent(target);
@@ -374,7 +390,17 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
   const subscriptions = [
     view.webview.onDidReceiveMessage((m: unknown) => {
       if (!panelRequest(m)) return notice('Unsupported Git Log request.', true);
-      return m.type === 'choices' ? requestChoices(m) : queue(() => receive(m));
+      if (m.type === 'choices') return requestChoices(m);
+      // A click on a commit that is shown right now is answered at once, not after a queued refresh or page load:
+      // reading details is read-only and the details of a commit never change.
+      if (m.type === 'select' && !multi && ready && repo && repo === host.repo && snap && m.rev === revision) {
+        const commit = commits.find(c => c.oid === m.oid);
+        if (commit && Number.isInteger(m.parent) && m.parent >= 0 && m.parent < Math.max(1, commit.parents.length)) {
+          const target = repo;
+          return void selectOne(target, commit, m.parent).catch((e: unknown) => notice(clipped(e), true));
+        }
+      }
+      return queue(() => receive(m));
     }),
     (host.onDidChangeHistory ?? host.onDidChange)(() => {
       if (repo !== host.repo) { plan = undefined; choiceEpoch++; choiceCache = undefined; } // Invalidate even a switch away and back mid-request.

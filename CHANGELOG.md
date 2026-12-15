@@ -5,6 +5,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 ### Added
+- **Commit template** (IDEA: commit.template): the commit form's **Use template** box fills an empty message with `branchwork.commit.template`, else the repository's `git config commit.template` file, else a built-in Conventional Commits template (`fix(<scope>): <subject>`, body, issue, and the type/scope/subject guide as `#` lines). When committing, `#` lines and untouched `<…>` lines are removed like git does, and a subject that still contains a placeholder is refused.
+- **Your own commits in bold** in the Git Log (IDEA): rows whose author e-mail is the repository's `user.email` (or, without an e-mail, the same `user.name`); other subjects are no longer semi-bold.
 - **Show Git History** (IDEA: Git > Show History): right-click a file in the editor or the Explorer to open the Git Log filtered to that file; with lines selected, **Show Git History for Selection** lists only the commits that touched those lines (`git log -L`), labelled in the log's caption.
 - **Blame hover: Show in Git Log** next to Open commit diff — jumps to that commit in the log.
 - **Background fetch** (IDEA): `branchwork.git.autofetchMinutes` (default 15, 0 = off) silently fetches every remote of the open repositories and updates the status bar's ahead/behind counts. Failures are only logged.
@@ -16,6 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **IDEA shortcuts**: Ctrl+D shows the diff (Changes view and commit form), Ctrl+Alt+Z rolls back (Changes view, commit form, or the file open in the editor).
 - **Chinese notifications and dialogs**: host messages, modal details and buttons follow `branchwork.language`. Rare internal Git checks still show English.
 ### Changed
+- **Commit details no longer hang on "Loading…"**: a Git metadata event that moved no ref (a fetch that brought nothing, another tool touching `.git/refs`) no longer reloads the whole log, so a click in flight is not dropped; a click on a shown commit is answered at once instead of waiting behind a queued refresh; details of the selected commit are shown even if the log revision moved; and the pane shows the commit's subject, author and time immediately with a small spinner until the files arrive.
 - **Language follows the computer by default**: `branchwork.language` = `auto` now uses the operating system's language (Windows display language, macOS / Linux locale) instead of the editor's; the new `editor` value keeps the old behavior. Command and menu names are translated by the editor and still follow its display language.
 - The commit form's **Amend** checkbox reads *修改上次提交* in Chinese (it was the ambiguous *修改*), with a tooltip that explains it.
 - **Privacy check** (`npm run privacy`, `--history` before pushing): tokens, private keys, real user paths and real e-mail addresses; private names go in the git-ignored `.privacy-denylist`.

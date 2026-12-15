@@ -5,7 +5,8 @@ export type ComposerRequest = { type: 'ready' } | { type: 'dialog' } |
   /** `files`: IDEA's group or folder checkbox, several files in one request (`file` is the first of them). */
   { type: 'toggle'; frame: number; file: number; checked: boolean; op: number; files?: number[] } |
   { type: 'repo'; revision: number; repo: number; op: number } |
-  { type: 'submit'; revision: number; text: string; push: boolean; op: number; amend?: boolean; author?: string; signoff?: boolean } |
+  /** `template`: the message came from the commit template; strip # lines and untouched placeholders like git. */
+  { type: 'submit'; revision: number; text: string; push: boolean; op: number; amend?: boolean; author?: string; signoff?: boolean; template?: boolean } |
   /** `rollback`: IDEA Ctrl+Alt+Z on a file row instead of its diff (Ctrl+D / double-click). */
   { type: 'diff'; frame: number; file: number; rollback?: boolean };
 /** Display language of the webview's own labels. Repository text is never translated. */
@@ -24,6 +25,8 @@ export interface ComposerState extends Draft {
   all?: boolean;
   /** Recent commit authors for the Author field, "Name <email>". */
   authors?: readonly string[];
+  /** The commit message template (setting, git commit.template, or the built-in one). */
+  template?: string;
 }
 export type ComposerReply = ComposerState | ({ type: 'draft' } & Draft) | { type: 'focus' };
 const obj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
@@ -41,7 +44,7 @@ export function isRequest(x: unknown): x is ComposerRequest {
       (x.files === undefined || (Array.isArray(x.files) && x.files.length > 0 && x.files.length <= 100000 && x.files.every(num)));
     case 'repo': return seq(x.op) && num(x.revision) && num(x.repo);
     case 'submit': return seq(x.op) && num(x.revision) && validText(x.text) && !!x.text.trim() && typeof x.push === 'boolean' && (x.amend === undefined || typeof x.amend === 'boolean') &&
-      (x.author === undefined || validAuthor(x.author)) && (x.signoff === undefined || typeof x.signoff === 'boolean');
+      (x.author === undefined || validAuthor(x.author)) && (x.signoff === undefined || typeof x.signoff === 'boolean') && (x.template === undefined || typeof x.template === 'boolean');
     case 'diff': return num(x.frame) && num(x.file) && (x.rollback === undefined || x.rollback === true);
     default: return false;
   }
@@ -63,5 +66,5 @@ export function isReply(x: unknown): x is ComposerReply {
     (x.files === undefined || (Array.isArray(x.files) && x.files.every(file))) && Array.isArray(x.checked) && x.checked.every(num) &&
     typeof x.busy === 'boolean' && typeof x.notice === 'string' && (x.locale === undefined || x.locale === 'en' || x.locale === 'zh-cn') &&
     (x.headMessage === undefined || validText(x.headMessage)) && (x.recent === undefined || (Array.isArray(x.recent) && x.recent.length <= 50 && x.recent.every(validText))) &&
-    (x.all === undefined || typeof x.all === 'boolean') && (x.authors === undefined || (Array.isArray(x.authors) && x.authors.length <= 50 && x.authors.every(validAuthor))));
+    (x.all === undefined || typeof x.all === 'boolean') && (x.authors === undefined || (Array.isArray(x.authors) && x.authors.length <= 50 && x.authors.every(validAuthor))) && (x.template === undefined || (typeof x.template === 'string' && x.template.length <= 65536)));
 }

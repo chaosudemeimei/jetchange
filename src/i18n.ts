@@ -40,6 +40,8 @@ const zh: readonly Entry[] = [
   ['Check files in the active changelist first.', '请先在当前更改列表里勾选文件。'],
   ['Check at least one changed file.', '请至少勾选一个改动的文件。'],
   ['Check files to commit.', '请勾选要提交的文件。'],
+  ['The commit message is only the template. Write the message first.', '提交说明还只是模板，请先写好再提交。'],
+  [/Replace (<[^<>]{1,40}>) in the first line of the template first\./g, (tok: string) => `请先把第一行里的 ${tok} 换成实际内容。`],
   ['Enter a non-empty commit message without NUL.', '请输入提交说明（不能为空）。'],
   ['A commit is already in progress for this worktree.', '这个工作树正在提交中。'],
   [/Select (.+?) as the active worktree first\./g, (r: string) => `请先把 ${r} 选为当前工作树。`],

@@ -11,7 +11,7 @@ const strings = {
   en: {
     worktree: 'Worktree', message: 'Commit message', placeholder: 'Commit message',
     signoff: 'Sign-off', signoffTip: 'Add a Signed-off-by line (git commit --signoff)', author: 'Author: Name <email>', authorTip: 'Commit as another author: Name <email>. Empty = your Git identity', authorBad: 'Author must look like Name <email>.',
-    options: 'Commit options', amend: 'Amend', amendTip: 'Instead of a new commit, rewrite the last one: replace its message and add the checked files (git commit --amend). If it was already pushed, you must force push afterwards.', history: 'Message history (Ctrl+M)', historyShort: 'History',
+    options: 'Commit options', amend: 'Amend', template: 'Use template', templateTip: 'Fill an empty message with the commit template (setting branchwork.commit.template, the repository\'s git commit.template, or the built-in type(scope): subject template). Lines starting with # and untouched <…> lines are removed when committing.', amendTip: 'Instead of a new commit, rewrite the last one: replace its message and add the checked files (git commit --amend). If it was already pushed, you must force push afterwards.', history: 'Message history (Ctrl+M)', historyShort: 'History',
     amendCommit: 'Amend Commit', amendPush: 'Amend and Push…',
     commit: 'Commit', push: 'Commit and Push…', dialog: 'Open Commit Dialog…', tracked: 'Changes', untracked: 'Unversioned Files',
     previous: 'Previous', next: 'Next', loading: 'Loading changes…', pickWorktree: 'Select a worktree…', noWorktrees: 'No worktrees', allRepos: 'All repositories', repoAll: (r: string) => `Check all in repository ${r}`,
@@ -31,7 +31,7 @@ const strings = {
   'zh-cn': {
     worktree: '工作树', message: '提交说明', placeholder: '提交说明',
     signoff: '签名（Sign-off）', signoffTip: '在说明末尾加 Signed-off-by 行（git commit --signoff）', author: '作者：姓名 <邮箱>', authorTip: '以其他作者身份提交：姓名 <邮箱>。留空则用你的 Git 身份', authorBad: '作者格式应为：姓名 <邮箱>。',
-    options: '提交选项', amend: '修改上次提交', amendTip: '勾选后，这次不新建提交，而是改写上一次提交：用新的提交说明替换它，并把勾选的文件加进去（Git 的 amend）。上一次提交已经推送过的话，之后要强制推送。', history: '提交说明历史（Ctrl+M）', historyShort: '历史',
+    options: '提交选项', amend: '修改上次提交', template: '使用模板', templateTip: '提交说明为空时自动填入提交模板（设置 branchwork.commit.template，或仓库的 git commit.template，或内置的 type(scope): subject 规范模板）。提交时以 # 开头的行和没改过的 <…> 行会被删掉。', amendTip: '勾选后，这次不新建提交，而是改写上一次提交：用新的提交说明替换它，并把勾选的文件加进去（Git 的 amend）。上一次提交已经推送过的话，之后要强制推送。', history: '提交说明历史（Ctrl+M）', historyShort: '历史',
     amendCommit: '修改提交', amendPush: '修改并推送…',
     commit: '提交', push: '提交并推送…', dialog: '在标签页中打开…', tracked: '更改', untracked: '未受版本控制的文件',
     previous: '上一页', next: '下一页', loading: '正在读取改动…', pickWorktree: '选择工作树…', noWorktrees: '没有工作树', allRepos: '全部仓库', repoAll: (r: string) => `全选仓库 ${r} 中的文件`,
@@ -78,6 +78,8 @@ const fileArea = el('section'); fileArea.className = 'bw-files'; fileArea.setAtt
 const messageLabel = el('label', t.message), message = el('textarea'); messageLabel.htmlFor = message.id = 'commit-message'; messageLabel.className = 'bw-sr';
 message.rows = 6; message.maxLength = messageLimit; message.placeholder = t.placeholder;
 const options = el('div'), amendBox = el('input'), amendLabel = el('label', t.amend), history = el('select');
+const templateBox = el('input'), templateLabel = el('label', t.template), templatePref = viewState<boolean>('commit.useTemplate');
+templateBox.type = 'checkbox'; templateBox.id = templateLabel.htmlFor = 'commit-template'; templateLabel.title = t.templateTip; templateBox.checked = templatePref.get() === true;
 options.className = 'bw-commit-options'; amendBox.type = 'checkbox'; amendBox.id = amendLabel.htmlFor = 'commit-amend'; amendLabel.title = t.amendTip;
 history.className = 'bw-history'; history.setAttribute('aria-label', t.history); history.title = t.history;
 const signBox = el('input'), signLabel = el('label', t.signoff), author = el('input'), authors = el('datalist');
@@ -90,12 +92,26 @@ const more = el('div'); more.className = 'bw-more-options'; more.hidden = true; 
 const gear = tool('⚙', t.options, () => { more.hidden = !more.hidden; gear.setAttribute('aria-expanded', String(!more.hidden)); });
 gear.setAttribute('aria-expanded', 'false');
 const optionsSpacer = el('span'); optionsSpacer.className = 'bw-spacer';
-options.append(amendBox, amendLabel, optionsSpacer, history, gear);
+options.append(amendBox, amendLabel, templateBox, templateLabel, optionsSpacer, history, gear);
 let beforeAmend: string | undefined;
-function setMessage(text: string) { message.value = text; message.dispatchEvent(new Event('input')); }
+function setMessage(text: string) { message.value = text; messageChanged(); }
+/** The message is still the untouched template (or empty): nothing the user wrote would be lost. */
+const untouched = () => !message.value.trim() || (!!state?.template && message.value === state.template);
+/** IDEA: an empty message is pre-filled with the commit template while "Use template" is ticked. */
+function fillTemplate() {
+  if (!templateBox.checked || !state?.scope || !state.template || locked() || amendBox.checked || message.value.trim()) return;
+  setMessage(state.template);
+  // Put the cursor on the first placeholder, e.g. <模块> in fix(<模块>): <描述>.
+  const at = message.value.indexOf('<'); if (at >= 0 && typeof message.setSelectionRange === 'function') { message.setSelectionRange(at, message.value.indexOf('>', at) + 1); }
+}
+templateBox.addEventListener('change', () => {
+  templatePref.set(templateBox.checked);
+  if (templateBox.checked) fillTemplate(); else if (state?.template && message.value === state.template) setMessage('');
+  updateControls();
+});
 amendBox.addEventListener('change', () => {
   // IDEA fills in the last commit's message when Amend is ticked, and restores your text when it is unticked.
-  if (amendBox.checked) { beforeAmend = message.value; if (!message.value.trim() && state?.headMessage) setMessage(state.headMessage); }
+  if (amendBox.checked) { beforeAmend = message.value; if (untouched() && state?.headMessage) setMessage(state.headMessage); }
   else if (beforeAmend !== undefined && message.value === state?.headMessage) { setMessage(beforeAmend); beforeAmend = undefined; }
   updateControls();
 });
@@ -139,7 +155,7 @@ function submit(andPush: boolean) {
   if (!state || locked() || pending || queued.size || (!checked.size && !amend) || !validText(message.value) || !message.value.trim()) return;
   if (!authorOk()) return;
   const who = author.value.trim();
-  pending = { type: 'submit', op: nextOp(state), revision: state.revision, text: message.value, push: andPush, ...(amend ? { amend: true } : {}), ...(who ? { author: who } : {}), ...(signBox.checked ? { signoff: true } : {}) };
+  pending = { type: 'submit', op: nextOp(state), revision: state.revision, text: message.value, push: andPush, ...(amend ? { amend: true } : {}), ...(who ? { author: who } : {}), ...(signBox.checked ? { signoff: true } : {}), ...(templateBox.checked && state.template ? { template: true } : {}) };
   updateControls(); channel.send(pending);
 }
 form.addEventListener('submit', e => { e.preventDefault(); submit(false); });
@@ -149,13 +165,15 @@ repo.addEventListener('change', () => {
   if ((index === state.activeRepo && !state.all) || !Number.isSafeInteger(index) || index < 0 || (index >= state.repos.length && !all) || (all && state.all)) return;
   pending = { type: 'repo', op: nextOp(state), revision: state.revision, repo: index }; updateControls(); channel.send(pending);
 });
-message.addEventListener('input', () => {
+/** Typing, a history pick, Amend and the template all save the draft the same way. */
+function messageChanged() {
   if (state?.scope && !locked() && validText(message.value)) {
     localEdit = ++edit;
     channel.send({ type: 'draft', scope: state.scope, text: message.value, edit: localEdit, draftVersion });
   }
   updateControls();
-});
+}
+message.addEventListener('input', messageChanged);
 message.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.isComposing) { e.preventDefault(); submit(false); }
   else if (e.key.toLowerCase() === 'm' && (e.ctrlKey || e.metaKey) && !history.disabled) {
@@ -307,7 +325,7 @@ function updateControls() {
   const waiting = !!pending || !!queued.size, blank = !message.value.trim();
   repo.disabled = !state || state.busy || waiting || state.repos.length === 0 || (state.repos.length === 1 && state.activeRepo !== null);
   if (!state?.headMessage) amendBox.checked = false;
-  const amend = amendBox.checked; amendBox.disabled = locked() || !state?.headMessage;
+  const amend = amendBox.checked; amendBox.disabled = locked() || !state?.headMessage; templateBox.disabled = locked() || !state?.template;
   message.disabled = signBox.disabled = author.disabled = locked();
   author.className = authorOk() ? 'bw-author' : 'bw-author bw-invalid'; author.title = authorOk() ? t.authorTip : t.authorBad;
   if (!authorOk()) more.hidden = false;
@@ -331,7 +349,7 @@ function updateControls() {
 function applyLocale(locale: ComposerLocale | undefined) {
   const next = strings[locale ?? 'en'] ?? strings.en; if (next === t) return;
   t = next; document.documentElement?.setAttribute?.('lang', locale === 'zh-cn' ? 'zh-CN' : 'en');
-  amendLabel.textContent = t.amend; amendLabel.title = t.amendTip; history.setAttribute('aria-label', t.history); history.title = t.history; renderHistory();
+  amendLabel.textContent = t.amend; amendLabel.title = t.amendTip; templateLabel.textContent = t.template; templateLabel.title = t.templateTip; history.setAttribute('aria-label', t.history); history.title = t.history; renderHistory();
   signLabel.textContent = t.signoff; signLabel.title = t.signoffTip; author.placeholder = t.author; author.setAttribute('aria-label', t.author);
   for (const [b, label] of [[popup, t.dialog], [groupBy, t.groupBy], [expandAll, t.expand], [collapseAll, t.collapse], [gear, t.options]] as const) { b.title = label; b.setAttribute('aria-label', label); }
   repo.setAttribute('aria-label', t.worktree); messageLabel.textContent = t.message; message.placeholder = t.placeholder;
@@ -385,6 +403,7 @@ channel.listen(input => {
   if (old?.recent !== input.recent || old?.locale !== input.locale) renderHistory();
   if (old?.authors !== input.authors) authors.replaceChildren(...(input.authors ?? []).map(a => { const o = el('option'); o.value = a; return o; }));
   if (switched) amendBox.checked = false;
+  fillTemplate(); // e.g. after a commit cleared the message, or in a newly opened worktree
   sendNextCheck(); updateControls();
 });
 updateControls(); channel.send({ type: 'ready' });

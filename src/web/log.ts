@@ -351,7 +351,15 @@ function choose(id: string, index = 0): void {
       const current = tr.dataset.oid === id; tr.classList.toggle('log-current', current);
       tr.querySelector('.log-subject')?.setAttribute('aria-current', String(current));
     }
-    if (!plan) aside.replaceChildren(heading('Commit details'), el('p', 'Loading…'));
+    // Show what the row already knows at once (IDEA does not blank the details pane); the files follow in ~0.2 s.
+    if (!plan) {
+      const row = state.rows.find(r => r.oid === id), wait = el('p'); wait.className = 'log-detail-wait';
+      const spin = el('span'); spin.className = 'log-spinner'; spin.setAttribute('aria-hidden', 'true');
+      wait.append(spin, el('span', T('Reading the changed files…', '正在读取改动的文件…')));
+      const head = heading(row?.subject || T('Commit details', '提交详情'));
+      const who = el('p', row ? `${abbrev(row.oid)} · ${row.author} · ${when(row.date)}` : ''); who.className = 'log-detail-who';
+      aside.replaceChildren(head, who, wait);
+    }
     port.send({ type: 'select', rev: state.rev, oid: id, parent });
   }
 }
@@ -403,10 +411,17 @@ function spacer(height: number): HTMLTableRowElement {
   const tr = el('tr'), td = el('td'); tr.className = 'log-spacer'; tr.setAttribute('aria-hidden', 'true'); td.colSpan = 4;
   td.style?.setProperty?.('height', `${height}px`); tr.append(td); return tr;
 }
+/** Your own commit: same author email as this repository's user.email (case-insensitive), else the same name. */
+function mine(row: Row, s: State): boolean {
+  const me = s.me; if (!me) return false;
+  if (me.email && row.email) return me.email.toLowerCase() === row.email.toLowerCase();
+  return !!me.name && me.name === row.author;
+}
 function rowElement(row: Row, s: State, width: number, labelsAt: RefLabel[], now: Date): { tr: HTMLTableRowElement; select: HTMLButtonElement } {
   const tr = el('tr'); tr.dataset.oid = row.oid; tr.classList.toggle('log-current', row.oid === selected);
-  // IDEA greys merge commits so the work itself stands out.
+  // IDEA greys merge commits so the work itself stands out, and shows your own commits in bold.
   if (row.parents.length > 1) tr.classList.add('log-merge');
+  if (mine(row, s)) tr.classList.add('log-mine');
   const lane = el('td'); lane.className = 'log-graph'; lane.append(draw(row, width));
   // IDEA's multi-root log: a colored stripe per repository, its name as tooltip.
   if (s.repos && row.repo !== undefined) { lane.classList.add(`log-rs${row.repo % 8}`); lane.title = s.repos[row.repo] ?? ''; }
@@ -586,6 +601,9 @@ function receive(m: PanelReply): void {
     }
     render(m); return;
   }
+  // A commit's details never change, so a reply for the selected commit is shown even if a refresh moved the
+  // revision meanwhile (it used to be dropped, leaving "Loading…" until the next click).
+  if (m.type === 'detail') { if (state && m.detail.oid === selected && m.detail.parent === parent) { detail = m.detail; if (!plan) showDetail(detail); } return; }
   if (!state || state.rev !== m.rev) return;
   if (m.type === 'choices' || m.type === 'choiceError') {
     if (!opened || m.repo !== state.repo || m.repo !== opened.repo || m.rev !== opened.rev || m.requestId !== opened.requestId) return;
@@ -593,7 +611,6 @@ function receive(m: PanelReply): void {
     else if (m.picker === opened.picker && (m.picker === 'author' || (opened.picker === 'path' && m.directory === opened.directory))) drawChoices(opened, m);
     return;
   }
-  if (m.type === 'detail' && m.detail.oid === selected && m.detail.parent === parent) { detail = m.detail; if (!plan) showDetail(detail); }
   if (m.type === 'notice') {
     // Notices (including failed detail reads) are not query acknowledgements. Only release a
     // rejected request here if its ref is demonstrably unavailable in the displayed snapshot.

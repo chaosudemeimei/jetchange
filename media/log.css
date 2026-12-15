@@ -98,7 +98,7 @@ body:has(> #app.bw-log) { padding: 0; }
 .bw-detail-path { display: grid; min-width: 0; }
 .bw-detail-name { font-size: 1em; }
 .bw-log .bw-detail-file:hover, .bw-log .bw-detail-file:focus-visible { background: var(--vscode-list-hoverBackground); }
-.bw-log .log-summary .log-subject { font-weight: 550; }
+.bw-log .log-summary .log-subject { font-weight: 400; }
 .bw-log .log-current .log-subject { font-weight: 650; }
 .bw-log .log-list td:nth-child(3), .bw-log .log-list td:nth-child(4) { color: var(--vscode-descriptionForeground); font-size: .94em; }
 .bw-log .log-list td:nth-child(4) { font-variant-numeric: tabular-nums; }
@@ -235,3 +235,11 @@ body:has(> #app.bw-log) { padding: 0; }
 .bw-log td.log-graph[class*='log-rs'] { box-shadow: inset 3px 0 var(--bw-rs); }
 .bw-log .log-rs0 { --bw-rs: #4a8fd6; } .bw-log .log-rs1 { --bw-rs: #62b543; } .bw-log .log-rs2 { --bw-rs: #d18616; } .bw-log .log-rs3 { --bw-rs: #9a7bd6; }
 .bw-log .log-rs4 { --bw-rs: #cca700; } .bw-log .log-rs5 { --bw-rs: #c75450; } .bw-log .log-rs6 { --bw-rs: #2aa198; } .bw-log .log-rs7 { --bw-rs: #e08855; }
+/* Details pane while the changed files are read: the row's subject, author and time at once, then a small spinner. */
+.bw-log .log-detail-who { margin: 2px 0 8px; color: var(--vscode-descriptionForeground); }
+.bw-log .log-detail-wait { display: flex; align-items: center; gap: 8px; color: var(--vscode-descriptionForeground); }
+.bw-log .log-spinner { flex: none; width: 11px; height: 11px; border: 2px solid var(--vscode-focusBorder, #3592c4); border-right-color: transparent; border-radius: 50%; animation: log-spin .8s linear infinite; }
+@keyframes log-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bw-log .log-spinner { animation: none; } }
+/* IDEA: your own commits in bold (author email = user.email). */
+.bw-log tr.log-mine .log-summary .log-subject, .bw-log tr.log-mine .log-author { font-weight: 700; }

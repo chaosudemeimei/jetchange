@@ -40,7 +40,8 @@ for (const f of files) {
 }
 if (process.argv.includes('--history')) {
   // Commits on no remote branch yet: what the next push would publish, including old versions of files.
-  const revs = git('rev-list', '--all', '--not', '--remotes').trim().split('\n').filter(Boolean), seen = new Set();
+  // Branches and tags only: the stash and the reflog are never pushed.
+  const revs = git('rev-list', '--branches', '--tags', '--not', '--remotes').trim().split('\n').filter(Boolean), seen = new Set();
   for (const r of revs) {
     const who = git('log', '-1', '--format=%an <%ae>%n%cn <%ce>%n%B', r);
     problems.push(...scan(`commit ${r.slice(0, 8)} (author/message)`, who, ''));

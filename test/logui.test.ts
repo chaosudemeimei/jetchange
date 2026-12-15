@@ -99,6 +99,18 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     assert.ok(!panelReply({ ...state(), ref: 'HEAD^' })); assert.ok(!panelReply({ ...state(), planToken: 'not a token' }));
     await a.run(['checkout', '-q', 'main']); await changed.fire(); assert.equal(state().head, tip);
   });
+  await t.test('IDEA: own commits are flagged; a Git event that moved no ref keeps the revision; a click is answered at once', async () => {
+    const s = state();
+    assert.deepEqual(s.me, { name: 'Test Author', email: 'author@example.test' }); assert.ok(s.rows.length && s.rows.every(r => r.email === 'author@example.test'));
+    const states = out.filter(m => m.type === 'state').length;
+    await changed.fire();
+    assert.equal(state().rev, s.rev, 'no ref moved: same revision, so a click in flight is not dropped');
+    assert.equal(out.filter(m => m.type === 'state').length, states, 'and no repaint');
+    await send({ type: 'select', rev: s.rev, oid: s.rows[1].oid, parent: 0 });
+    const got = () => out.some(m => m.type === 'detail' && m.detail.oid === s.rows[1].oid);
+    for (let i = 0; i < 50 && !got(); i++) await new Promise(r => setTimeout(r, 20));
+    assert.ok(got(), 'details of the clicked commit');
+  });
 
   await t.test('picker reads are lazy, cached and gated by revision, worktree, visibility and trust', async () => {
     assert.deepEqual(choiceReads, [], 'ready, scope queries and refresh did not list candidates');
@@ -136,7 +148,8 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     assert.deepEqual(activeScopes(state()).map(s => [s.key, s.value]), [['ref', 'HEAD'], ['search', 'second'], ['author', filters.author], ['path', 'work']]);
     const rev = state().rev; await send({ type: 'copyRevision', rev, oid: tip });
     await send({ type: 'copyRevision', rev, oid: first }); assert.match(last('notice').text, /outside this log view/); assert.deepEqual(copied, [tip]);
-    await changed.fire(); assert.deepEqual(state().filters, filters); assert.ok(state().rev > rev);
+    // A ref moves (here: a new tag), so the log really refreshes; an event that moves nothing keeps the revision.
+    await a.run(['tag', 'scope-refresh', tip]); await changed.fire(); assert.deepEqual(state().filters, filters); assert.ok(state().rev > rev);
     // After a refresh: copying a commit that is still shown is harmless and proceeds; a stale filter is refused
     // (never applied to a different snapshot); superseded paging/selection is dropped without an alarming notice.
     await send({ type: 'copyRevision', rev, oid: tip }); assert.deepEqual(copied, [tip, tip]);
@@ -156,7 +169,7 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     await act(tip, 'rebase'); const p = last('plan');
     const draft = { repo: a.root, token: p.token, steps: [{ oid: tip, verb: 'reword' as const, message: 'typed title\n\nbody <b>not markup</b>' }] };
     const apply = () => send({ type: 'apply', rev: p.rev, token: p.token, steps: draft.steps });
-    await changed.fire(); await changed.fire(); await visibility.fire(); assert.ok(state().rev > p.rev);
+    await changed.fire(); await changed.fire(); await visibility.fire(); assert.ok(state().rev >= p.rev, 'no ref moved: the plan and the revision stay');
     assert.equal(last('plan').token, p.token); assert.strictEqual(retainedDraft(draft, state()), draft);
     assert.deepEqual(await query('HEAD', 'no such commit', { ...EMPTY_FILTERS, path: 'work', author: 'someone else' }), []); assert.strictEqual(retainedDraft(draft, state()), draft);
     await send({ type: 'repository' }); approve = false; await send({ type: 'refresh', rev: state().rev });

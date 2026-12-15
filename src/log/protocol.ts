@@ -19,7 +19,8 @@ export type Verb = typeof verbs[number];
 export interface Step { oid: string; verb: Verb; message?: string }
 export interface Ref { name: string; oid: string }
 /** `repo`: index into State.repos when the log shows several repositories (IDEA's multi-root log). */
-export interface Commit { oid: string; parents: string[]; author: string; date: string; subject: string; repo?: number }
+/** email: the author's email, only to bold your own commits. */
+export interface Commit { oid: string; parents: string[]; author: string; date: string; subject: string; repo?: number; email?: string }
 export interface Line { kind: 'in' | 'out' | 'through'; from: number; to: number; color: number }
 export interface Row extends Commit { lane: number; color: number; width: number; lines: Line[] }
 export interface FileChange { path: string; previous: string; status: string }
@@ -28,7 +29,8 @@ export interface Details { oid: string; parents: string[]; parent: number; autho
 export interface PlanItem { oid: string; message: string }
 export interface Recovery { label: string; id?: string }
 export interface State { type: 'state'; rev: number; repo: string; head: string; branch: string; refs: Ref[]; ref: string; search: string; filters: LogFilters; rows: Row[]; more: boolean; capped: boolean; recovery: Recovery; /** Several repositories in one log: their folder names, indexed by Row.repo. */ repos?: string[];
-  /** IDEA "Show History for Selection": rows are the commits that touched these lines, not a paged walk. */ pinned?: { path: string; from: number; to: number } }
+  /** IDEA "Show History for Selection": rows are the commits that touched these lines, not a paged walk. */ pinned?: { path: string; from: number; to: number };
+  /** The repository's user.name / user.email: IDEA shows your own commits in bold. */ me?: { name: string; email: string } }
 export type ToView = State | ChoiceReply | ChoiceError | { type: 'detail'; rev: number; detail: Details } | { type: 'plan'; rev: number; token: string; branch: string; commits: PlanItem[] } | { type: 'notice'; rev: number; text: string; error: boolean };
 export type ToHost = ChoiceRequest | { type: 'ready' | 'repository' } | { type: 'query'; rev: number; repo?: string; queryId?: number; ref: string; search: string; filters?: LogFilters; datePreset?: DatePreset } | { type: 'copyRevision'; rev: number; oid: string } | { type: 'more'; rev: number } | { type: 'select'; rev: number; oid: string; parent: number } | { type: 'diff'; rev: number; oid: string; parent: number; file: number } | { type: 'act'; rev: number; oid: string; action: Action } | { type: 'apply'; rev: number; token: string; steps: Step[] } | { type: 'recover'; rev: number; id: string; mode: 'abort' | 'continue' };
 
@@ -79,7 +81,7 @@ export function fromView(x: unknown): x is ToHost {
   }
 }
 const line = (x: unknown): x is Line => record(x) && (x.kind === 'in' || x.kind === 'out' || x.kind === 'through') && int(x.from, MAX_LANES - 1) && int(x.to, MAX_LANES - 1) && int(x.color, 7);
-const row = (x: unknown): x is Row => record(x) && oid(x.oid) && list(x.parents, MAX_LANES, oid) && text(x.author, 1024) && text(x.date, 100) && text(x.subject, 4096) && int(x.lane, MAX_LANES - 1) && int(x.color, 7) && int(x.width, MAX_LANES) && list(x.lines, MAX_LANES * 2 + 1, line) && (x.repo === undefined || int(x.repo, 63));
+const row = (x: unknown): x is Row => record(x) && oid(x.oid) && list(x.parents, MAX_LANES, oid) && text(x.author, 1024) && text(x.date, 100) && text(x.subject, 4096) && int(x.lane, MAX_LANES - 1) && int(x.color, 7) && int(x.width, MAX_LANES) && list(x.lines, MAX_LANES * 2 + 1, line) && (x.repo === undefined || int(x.repo, 63)) && (x.email === undefined || text(x.email, 320));
 const file = (x: unknown): x is FileChange => record(x) && text(x.path, 8192) && text(x.previous, 8192) && text(x.status, 8);
 const details = (x: unknown): x is Details => record(x) && oid(x.oid) && list(x.parents, MAX_LANES, oid) && int(x.parent, MAX_LANES) && text(x.author, 4096) && text(x.date, 100) && text(x.message, 512 * 1024) && list(x.files, MAX_FILES, file) && typeof x.truncated === 'boolean' &&
   (x.branches === undefined || list(x.branches, 500, (b: unknown) => text(b, 512)));
@@ -88,7 +90,7 @@ const item = (x: unknown): x is PlanItem => record(x) && oid(x.oid) && text(x.me
 export function fromHost(x: unknown): x is ToView {
   if (!record(x) || !int(x.rev)) return false;
   switch (x.type) {
-    case 'state': return (x.repos === undefined || list(x.repos, 64, (r: unknown) => text(r, 1024))) &&
+    case 'state': return (x.me === undefined || (record(x.me) && only(x.me, ['name', 'email']) && text(x.me.name, 320) && text(x.me.email, 320))) && (x.repos === undefined || list(x.repos, 64, (r: unknown) => text(r, 1024))) &&
       (x.pinned === undefined || (record(x.pinned) && only(x.pinned, ['path', 'from', 'to']) && queryPath(x.pinned.path) && !!x.pinned.path && int(x.pinned.from, 1000000) && int(x.pinned.to, 1000000) && x.pinned.from >= 1 && x.pinned.from <= x.pinned.to)) && text(x.repo, 32768) && (x.head === '' || oid(x.head)) && text(x.branch, 1024) && list(x.refs, MAX_REFS, ref) && refName(x.ref) && queryText(x.search) && validFilters(x.filters) && list(x.rows, MAX_COMMITS, row) && typeof x.more === 'boolean' && typeof x.capped === 'boolean' && record(x.recovery) && text(x.recovery.label, 4096) && (x.recovery.id === undefined || token(x.recovery.id));
     case 'choices': return choiceShape(x, true);
     case 'choiceError': return stamped(x) && only(x, [...stampKeys, 'text']) && text(x.text, 1024);
