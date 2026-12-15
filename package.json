@@ -3,7 +3,7 @@
   "displayName": "Git Workbench – IntelliJ IDEA Git for VS Code, Cursor & Kiro",
   "description": "The IntelliJ IDEA / JetBrains Git workflow in VS Code and AI editors (Cursor, Kiro): commit without staging, changelists, shelf, Git Log graph, Update Project, interactive rebase, three-pane merge, rollback, inline blame and local history.",
   "publisher": "branchwork",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -693,6 +693,11 @@
           "command": "branchwork.insight.restoreSnapshot",
           "when": "isWorkspaceTrusted && branchwork.insight.historyComparison",
           "group": "navigation@8"
+        },
+        {
+          "command": "branchwork.gitMenu",
+          "when": "isWorkspaceTrusted && branchwork.hasRepo",
+          "group": "navigation@100"
         }
       ],
       "editor/title/context": [

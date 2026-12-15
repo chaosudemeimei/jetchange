@@ -12,8 +12,11 @@ import { setReadGit } from './git';
 import { detectReadGit, localGit } from './workbench/fastGit';
 import { say } from './i18n';
 import { registerAutofetch } from './workbench/autofetch';
+import { exportHandover } from './workbench/handover';
 
 export async function activate(context: vscode.ExtensionContext): Promise<void> {
+  // 0.5.1: leave the stored state for JetChange, which replaces this extension under a new ID.
+  void exportHandover(context).catch(() => { /* JetChange then starts with empty state */ });
   if (!vscode.workspace.isTrusted) return;
   // Reads skip a slow PATH wrapper (writes still use it). See branchwork.git.readPath.
   const applyReadGit = () => {

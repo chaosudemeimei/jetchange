@@ -25,6 +25,9 @@
     "view/title": [
       { "command": "branchwork.gitMenu", "when": "view == branchwork.changes || view == branchwork.composer || view == branchwork.shelves", "group": "navigation@0" },
       { "command": "branchwork.updateProject", "when": "view == branchwork.changes || view == branchwork.composer", "group": "navigation@0" }
+    ],
+    "editor/title": [
+      { "command": "branchwork.gitMenu", "when": "isWorkspaceTrusted && branchwork.hasRepo", "group": "navigation@100" }
     ]
   }
 }
