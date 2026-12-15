@@ -316,11 +316,12 @@ test('Type dropdown (Conventional Commits): one pick sets type(scope): at the st
   assert.deepEqual(type().all('option').map(o => o.value), ['', 'feat', 'fix', 'docs', 'style', 'refactor', 'test', 'chore']);
   assert.ok(!ui.app.textContent.includes('Use template'), 'no template text block any more');
   type().fill('fix'); await turn(); assert.equal(ui.message.value, 'fix(): ', 'empty message → type with an empty scope to fill in');
-  ui.message.fill('fix(cart): round totals'); await turn(); assert.equal(type().value, 'fix'); assert.equal(count().textContent, 'Subject 12/50');
+  ui.message.fill('fix(cart): round totals'); await turn(); assert.equal(type().value, 'fix'); assert.equal(count().textContent, '', 'no hint while the first line is short');
   type().fill('feat'); await turn(); assert.equal(ui.message.value, 'feat(cart): round totals', 'the scope and subject stay');
   ui.message.fill('docs: readme'); await turn(); assert.equal(type().value, 'docs', 'the dropdown follows what is typed');
   ui.message.fill('plain message'); await turn(); assert.equal(type().value, '');
-  ui.message.fill('fix: ' + 'x'.repeat(51)); await turn(); assert.ok(count().className.includes('bw-long'), 'over 50 characters is flagged');
+  ui.message.fill('fix: ' + 'x'.repeat(51)); await turn(); assert.ok(count().className.includes('bw-long'), 'over 50 characters is flagged'); assert.equal(count().textContent, 'First line: 51 characters (keep it to 50)');
+  ui.message.fill("Merge branch 'master' of example.com:team/shop into dev_" + 'x'.repeat(40)); await turn(); assert.equal(count().textContent, '', 'a merge message Git wrote is not flagged');
   ui.box(modified.path).click(); ui.message.fill('fix(): round totals'); await turn(); ui.commit.click(); await turn();
   assert.equal(attempts.at(-1)?.message, 'fix: round totals', 'an empty scope is dropped when committing');
 });

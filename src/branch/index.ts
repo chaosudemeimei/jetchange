@@ -418,7 +418,7 @@ export function registerBranches(host: Host): void {
   menu.name = 'Branchwork Git Menu'; menu.text = '$(source-control) Git'; menu.command = menuId;
   menu.tooltip = 'Open Git Menu'; menu.accessibilityInformation = { label: 'Open Git Menu' }; menu.show();
 
-  let generation = 0, previous: Repo | undefined, running = false, disposed = false, timer: ReturnType<typeof setTimeout> | undefined;
+  let generation = 0, previous: Repo | undefined, running = false, disposed = false, timer: ReturnType<typeof setTimeout> | undefined, retry: ReturnType<typeof setTimeout> | undefined;
   // Coalesce host events, including events during a slow read. Never poll or paint a previous worktree.
   const schedule = () => { clearTimeout(timer); timer = setTimeout(() => { timer = undefined; void paint(); }, 160); };
   async function paint() {
@@ -434,16 +434,25 @@ export function registerBranches(host: Host): void {
       status.text = `$(git-branch) ${label(current(a))}${counts} · ${label(path.basename(repo.root))}`;
       status.tooltip = `${display(repo.root)}\n${display(a.branch) || 'Detached HEAD'} @ ${a.head || 'no commits'}\n${tracking} (local tracking data)\nOpen Branches`;
       status.accessibilityInformation = { label: `${display(current(a))}, ${tracking}, open branches` }; status.show();
-    } catch { if (epoch === generation && !disposed) status.hide(); }
+    } catch (e) {
+      // Keep the branch on screen: a slow or failed read is no reason to hide it. Try again shortly.
+      if (epoch !== generation || disposed) return;
+      host.log?.(`Branch status: ${e instanceof Error ? e.message : String(e)}`);
+      if (!status.text) { status.text = `$(git-branch) ${label(path.basename(repo.root))}`; status.tooltip = display(repo.root); status.show(); }
+      if (!retry) retry = setTimeout(() => { retry = undefined; if (!disposed && host.repo === repo) schedule(); }, 5000);
+    }
     finally { running = false; if (!disposed && epoch !== generation && host.repo && !timer) schedule(); }
   }
   const refresh = () => {
     generation++; clearTimeout(timer); timer = undefined;
-    if (!host.repo || previous !== host.repo) status.hide(); previous = host.repo;
+    // Another repository: show its name at once (the branch follows in a moment) instead of an empty slot.
+    if (!host.repo) status.hide();
+    else if (previous !== host.repo) { status.text = `$(git-branch) … · ${label(path.basename(host.repo.root))}`; status.tooltip = display(host.repo.root); status.show(); }
+    previous = host.repo;
     if (host.repo) schedule();
   };
   const subs = host.context.subscriptions;
-  subs.push(status, menu, (host.onDidChangeHistory ?? host.onDidChange)(refresh), { dispose: () => { disposed = true; generation++; clearTimeout(timer); } });
+  subs.push(status, menu, (host.onDidChangeHistory ?? host.onDidChange)(refresh), { dispose: () => { disposed = true; generation++; clearTimeout(timer); clearTimeout(retry); } });
   function register<T>(id: string, task: (...args: unknown[]) => Promise<T>, failure?: T) {
     subs.push(vscode.commands.registerCommand(id, (...args: unknown[]) => task(...args).catch(e => { void say.error(message(e)); return failure; })));
   }

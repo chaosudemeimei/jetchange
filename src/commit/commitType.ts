@@ -32,6 +32,10 @@ export function applyType(message: string, type: CommitType): { text: string; cu
 export function tidyType(message: string): string {
   return message.replace(/^([a-z]+)\(\s*\)(!?):/, '$1$2:');
 }
+/** Messages Git writes itself (merge, revert, fixup/squash): their first line is not a hand-written subject. */
+export function generatedMessage(message: string): boolean {
+  return /^(Merge (branch|remote-tracking branch|pull request|tag|commit)|Revert ")|^(fixup|squash|amend)! /.test(message.split(/\r?\n/, 1)[0] ?? '');
+}
 /** The subject's length (first line, after the `type(scope): ` prefix), for the 50-character hint. */
 export function subjectLength(message: string): number {
   const first = message.split(/\r?\n/, 1)[0] ?? '';

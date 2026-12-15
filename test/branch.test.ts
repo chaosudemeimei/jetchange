@@ -280,7 +280,7 @@ test('native command wiring: status item, branch tags, read-only diff sides, loc
   const dirty: { uri: { scheme: string; fsPath: string }; isClosed: boolean; isDirty: boolean }[] = [];
   const subscriptions: { dispose(): void }[] = [], listeners = new Set<() => void>();
   let shown!: () => void; const ready = new Promise<void>(resolve => { shown = resolve; });
-  const status = { text: '', command: '', tooltip: '', show: () => shown(), hide() {}, dispose() {} };
+  const status = { text: '', command: '', tooltip: '', show() { if (!status.text.includes('…')) shown(); }, hide() {}, dispose() {} };
   const menuStatus = { text: '', command: '', tooltip: '', visible: false, show() { this.visible = true; }, hide() { this.visible = false; }, dispose() {} };
   const api = { StatusBarAlignment: { Left: 1 }, QuickPickItemKind: { Separator: -1 }, workspace: { textDocuments: dirty, notebookDocuments: [] },
     commands: { registerCommand: (id: string, job: () => Promise<void>) => { commands.set(id, job); return { dispose: () => commands.delete(id) }; },

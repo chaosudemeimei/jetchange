@@ -9,8 +9,11 @@ const limit = 1000;
 /** Read only the active ref and a bounded slice of its local tracking graph. A partial
  * clone must not contact its promisor on activation. Missing/slow history is not 0/0. */
 export async function branchStatus(repo: Repo): Promise<BranchStatus> {
+  // The status bar is what the user looks at: its reads use the reserved Git slot (never queued behind a long
+  // Update Project or background fetch), and a busy machine gets 5 s (it was 3) before a read
+  // counts as failed. A failed read keeps the item on screen and is retried (see registerBranches).
   const read = (args: string[], accept: number[] = []) => repo.run(['--no-optional-locks', '--no-replace-objects', ...args], {
-    accept, maxBytes: 8192, timeoutMs: 3000, env: { GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' }
+    accept, maxBytes: 8192, timeoutMs: 5000, priority: true, env: { GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: '' }
   });
   const branch = (await read(['symbolic-ref', '--quiet', 'HEAD'], [1])).replace(/\r?\n$/, '');
   if (!branch) return { branch, head: assertOid((await read(['rev-parse', '--verify', 'HEAD^{commit}'])).trim()) };

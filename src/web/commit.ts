@@ -1,7 +1,7 @@
 import { isReply, messageLimit, validText, type ComposerFile, type ComposerLocale, type ComposerReply, type ComposerRequest, type ComposerState } from '../commit/composerProtocol';
 import { bridge, el, viewState } from './bridge';
 import { dirIcon, dirKind, fileIcon } from './fileIcons';
-import { applyType, commitTypes, detectType, subjectLength, typeLabels, type CommitType } from '../commit/commitType';
+import { applyType, commitTypes, detectType, generatedMessage, subjectLength, typeLabels, type CommitType } from '../commit/commitType';
 import { splitter } from './splitter';
 
 /**
@@ -13,7 +13,7 @@ const strings = {
   en: {
     worktree: 'Worktree', message: 'Commit message', placeholder: 'Commit message',
     signoff: 'Sign-off', signoffTip: 'Add a Signed-off-by line (git commit --signoff)', author: 'Author: Name <email>', authorTip: 'Commit as another author: Name <email>. Empty = your Git identity', authorBad: 'Author must look like Name <email>.',
-    options: 'Commit options', amend: 'Amend', type: 'Type', typeTip: 'Conventional Commits type: sets the start of the first line, type(scope): subject', subject: (n: number) => `Subject ${n}/50`, subjectLong: 'Keep the subject (first line after type(scope): ) to 50 characters or fewer', resize: 'Drag to resize the file list and the message', amendTip: 'Instead of a new commit, rewrite the last one: replace its message and add the checked files (git commit --amend). If it was already pushed, you must force push afterwards.', history: 'Message history (Ctrl+M)', historyShort: 'History',
+    options: 'Commit options', amend: 'Amend', type: 'Type', typeTip: 'Conventional Commits type: sets the start of the first line, type(scope): subject', subject: (n: number) => `First line: ${n} characters (keep it to 50)`, subjectLong: 'Git convention: a short first line (50 characters or fewer) reads well in logs and one-line views. The type(scope): prefix is not counted.', resize: 'Drag to resize the file list and the message', amendTip: 'Instead of a new commit, rewrite the last one: replace its message and add the checked files (git commit --amend). If it was already pushed, you must force push afterwards.', history: 'Message history (Ctrl+M)', historyShort: 'History',
     amendCommit: 'Amend Commit', amendPush: 'Amend and Push…',
     commit: 'Commit', push: 'Commit and Push…', dialog: 'Open Commit Dialog…', tracked: 'Changes', untracked: 'Unversioned Files',
     previous: 'Previous', next: 'Next', loading: 'Loading changes…', pickWorktree: 'Select a worktree…', noWorktrees: 'No worktrees', allRepos: 'All repositories', repoAll: (r: string) => `Check all in repository ${r}`,
@@ -33,7 +33,7 @@ const strings = {
   'zh-cn': {
     worktree: '工作树', message: '提交说明', placeholder: '提交说明',
     signoff: '签名（Sign-off）', signoffTip: '在说明末尾加 Signed-off-by 行（git commit --signoff）', author: '作者：姓名 <邮箱>', authorTip: '以其他作者身份提交：姓名 <邮箱>。留空则用你的 Git 身份', authorBad: '作者格式应为：姓名 <邮箱>。',
-    options: '提交选项', amend: '修改上次提交', type: '类型', typeTip: '提交类型：设置第一行开头的 type(scope):，例如 fix(订单): 修复金额', subject: (n: number) => `主题 ${n}/50`, subjectLong: '主题（第一行 type(scope): 后面的部分）建议不超过 50 个字符', resize: '拖动调整文件列表和提交说明的高度', amendTip: '勾选后，这次不新建提交，而是改写上一次提交：用新的提交说明替换它，并把勾选的文件加进去（Git 的 amend）。上一次提交已经推送过的话，之后要强制推送。', history: '提交说明历史（Ctrl+M）', historyShort: '历史',
+    options: '提交选项', amend: '修改上次提交', type: '类型', typeTip: '提交类型：设置第一行开头的 type(scope):，例如 fix(订单): 修复金额', subject: (n: number) => `第一行 ${n} 字（建议 ≤ 50）`, subjectLong: 'Git 的习惯：提交说明第一行尽量不超过 50 个字，日志和单行视图里才看得全。开头的 type(scope): 不算在内。', resize: '拖动调整文件列表和提交说明的高度', amendTip: '勾选后，这次不新建提交，而是改写上一次提交：用新的提交说明替换它，并把勾选的文件加进去（Git 的 amend）。上一次提交已经推送过的话，之后要强制推送。', history: '提交说明历史（Ctrl+M）', historyShort: '历史',
     amendCommit: '修改提交', amendPush: '修改并推送…',
     commit: '提交', push: '提交并推送…', dialog: '在标签页中打开…', tracked: '更改', untracked: '未受版本控制的文件',
     previous: '上一页', next: '下一页', loading: '正在读取改动…', pickWorktree: '选择工作树…', noWorktrees: '没有工作树', allRepos: '全部仓库', repoAll: (r: string) => `全选仓库 ${r} 中的文件`,
@@ -92,8 +92,9 @@ function renderTypes() {
 /** The dropdown shows the type the message starts with, and the 50-character subject hint. */
 function syncType() {
   typeSelect.value = detectType(message.value);
-  const n = subjectLength(message.value), long = n > 50;
-  subjectCount.textContent = message.value.trim() ? t.subject(n) : ''; subjectCount.classList.toggle('bw-long', long); subjectCount.title = long ? t.subjectLong : '';
+  // Only a hint when it matters: over 50 characters, and never for a message Git generated (merge, revert…).
+  const n = subjectLength(message.value), long = n > 50 && !generatedMessage(message.value);
+  subjectCount.textContent = long ? t.subject(n) : ''; subjectCount.hidden = !long; subjectCount.classList.toggle('bw-long', long); subjectCount.title = long ? t.subjectLong : '';
 }
 options.className = 'bw-commit-options'; amendBox.type = 'checkbox'; amendBox.id = amendLabel.htmlFor = 'commit-amend'; amendLabel.title = t.amendTip;
 history.className = 'bw-history'; history.setAttribute('aria-label', t.history); history.title = t.history;

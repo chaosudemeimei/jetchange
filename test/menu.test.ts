@@ -23,7 +23,7 @@ async function desktop(t: TestContext, initial?: Repo) {
     commands: { registerCommand(id: string, fn: (...args: unknown[]) => Promise<unknown>) { commands.set(id, fn); return { dispose: () => commands.delete(id) }; },
       async executeCommand(id: string, ...args: unknown[]) { calls.push(id); await commands.get(id)?.(...args); } },
     window: { tabGroups: { all: [] }, createStatusBarItem(id: string) {
-      const item = { text: '', tooltip: '', command: '', visible: false, show() { this.visible = true; if (id === 'branchwork.branches') shown(); }, hide() { this.visible = false; }, dispose() {} };
+      const item = { text: '', tooltip: '', command: '', visible: false, show() { this.visible = true; if (id === 'branchwork.branches' && !this.text.includes('…')) shown(); }, hide() { this.visible = false; }, dispose() {} };
       items.set(id, item); return item;
     }, showQuickPick(rows: Row[]) { const next = steps.shift(); assert.ok(next, 'unexpected picker'); return next(rows); },
     showInputBox() { assert.ok(input.length, 'unexpected input'); return input.shift(); }, showErrorMessage: (s: string) => { errors.push(s); }, showInformationMessage() {},
