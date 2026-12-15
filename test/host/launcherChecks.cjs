@@ -73,7 +73,7 @@ if (require.main !== module) {
     const checkout = path.join(base, 'checkout'), extension = path.join(base, 'extracted package', 'extension');
     const launcher = path.join(checkout, 'scripts', 'host-smoke.cjs'), suite = path.join(checkout, 'out/test/hostSmoke.js');
     put(launcher, fs.readFileSync(path.resolve(__dirname, '../../scripts/host-smoke.cjs'))); put(suite, '');
-    put(path.join(extension,'package.json'), JSON.stringify({publisher:'jetchange',name:'jetchange',main:'out/src/extension.js',contributes:{commands:[{command:'jetchange.showLog'}]}}));
+    put(path.join(extension,'package.json'), JSON.stringify({publisher:'chaosudemeimei',name:'jetchange',main:'out/src/extension.js',contributes:{commands:[{command:'jetchange.showLog'}]}}));
     for (const name of ['out/src/extension.js','out/web/log.js','out/web/merge.js','out/web/commit.js']) put(path.join(extension,name), '');
     const pool = path.join(base, 'temp pool'), pids = path.join(base, 'pids'); put(path.join(pool, 'unrelated.keep'), 'untouched');
     for (const [name, failure] of [['no-result', /No extension-host sentinel/], ['stale', /Stale result/], ['failed', /Host failed at fixture/],
