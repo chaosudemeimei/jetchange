@@ -5,6 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 ### Added
+- **Before Commit checks** (IDEA): unsaved changes in the checked files are offered *Save and Commit* instead of refusing the commit; and the lines the commit adds are checked for leftover conflict markers, debug output (`console.log`, `System.out.println`, `printStackTrace()`, `debugger`…) and TODO/FIXME, listed with file and line before *Commit Anyway*. Code that was already committed is not reported. Setting `branchwork.commit.beforeCommitChecks` (default on).
 - **Find Lost Commits (reflog)** (Git menu → Changes and History, or the command palette): where HEAD has been, newest first, with Git's description of each move; commits that no branch, tag or remote branch contains any more are marked ⚠. For a picked commit: *New Branch Here* (the safe way back), *Compare with Local*, *Reset Current Branch Here* (`git reset --keep`: local changes are kept, Git refuses if one would be lost) or *Copy Revision Number*.
 - The **Git menu** is shown in Chinese when the UI language is Chinese.
 - **Find in history by code** (IDEA: Find in history, `git log -S`): the `{ }` button next to the Git Log search box searches the code instead of commit messages and lists the commits that added or removed that text (about 1 s on a repository with years of history). Branch, author, date and path filters still apply.

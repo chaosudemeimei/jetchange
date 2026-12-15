@@ -268,7 +268,8 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
   assert.equal(await readFile(a.workPath(file), 'utf8'), 'disk A');
   await run('revertLocalChanges', moved, [moved, inactive]); assert.match(errors.pop()!, /exactly one/); assert.equal(prompts.at(-1), modal);
   dirty.push({ uri: Uri.file(a.workPath(file)), isDirty: true }); await run('revertLocalChanges', moved); assert.match(errors.pop()!, /dirty editor/);
-  await assert.rejects(callbacks.submit(scopeA, [moved.change], 'unsaved', false), /dirty editor/); dirty.length = 0;
+  // IDEA: an unsaved checked file is offered Save and Commit; declining commits nothing.
+    const asked = prompts.length; assert.equal(await callbacks.submit(scopeA, [moved.change], 'unsaved', false), false); assert.equal(prompts.at(asked)?.action, 'Save and Commit'); assert.equal(commits, 0); dirty.length = 0;
   const click = item(moved).command!; assert.equal(click.command, 'branchwork.openWorkingDiff'); await handlers.get(click.command)!(...click.arguments!);
   // Left: immutable HEAD snapshot. Right: the real working file, so the diff is editable like IDEA's.
   assert.deepEqual(docs, [{ name: 'HEAD-same.txt', text: 'HEAD A' }]);

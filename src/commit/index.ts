@@ -17,6 +17,7 @@ import { CheckedPaths, DirectoryNode, FileNode, fullLabel, LayoutPreference, typ
 import { type Change, type CommitOptions, commitFiles, parts, printable, selectedPaths, validatePath } from './repository';
 import { type Shelf, dropShelf, restoreShelf, shelfFileTexts, shelveFiles, shelfPaths, shelves } from './shelves';
 import { headText } from './workingDiff';
+import { scanChanges } from './beforeCommit';
 import { readFile } from 'node:fs/promises';
 import { changedLineIds, partialLines } from '../diff/lineDiff';
 import { applyRollback, describeRollback, planRollback } from './rollback';
@@ -83,6 +84,12 @@ function editorPath(p: string, budget = 64): string {
     if (lstatSync(p, { throwIfNoEntry: false })?.isSymbolicLink()) return editorPath(path.resolve(dir, readlinkSync(p)), budget - 1);
     return path.join(editorPath(dir, budget - 1), path.basename(p));
   }
+}
+/** Unsaved text editors for these files (the ones Save and Commit can save; other dirty tabs still block). */
+function dirtyEditors(repo: Repo, files: string[]): vscode.TextDocument[] {
+  const norm = (p: string) => process.platform === 'win32' || process.platform === 'darwin' ? p.normalize('NFC').toLowerCase() : p;
+  const targets = new Set(files.map(p => norm(repo.workPath(p))));
+  return vscode.workspace.textDocuments.filter(d => d.isDirty && !d.isClosed && d.uri.scheme === 'file' && targets.has(norm(path.resolve(d.uri.fsPath))));
 }
 function guardSaved(repo: Repo, files: string[]): void {
   const norm = (p: string) => process.platform === 'win32' || process.platform === 'darwin' ? p.normalize('NFC').toLowerCase() : p;
@@ -267,7 +274,29 @@ export function registerCommit(host: Host): void {
       }
       submitting.add(repo);
       try {
+        // IDEA: unsaved changes in the checked files are saved first (after asking), instead of refusing the commit.
+        const unsaved = dirtyEditors(repo, files);
+        if (unsaved.length) {
+          const zh = uiLocale() === 'zh-cn', names = unsaved.map(d => path.relative(repo.root, d.uri.fsPath)).slice(0, 8).join('\n');
+          const save = zh ? '保存并提交' : 'Save and Commit';
+          if (await say.warn(zh ? `${unsaved.length} 个勾选的文件有未保存的修改` : `${unsaved.length} checked file(s) have unsaved changes`,
+            { modal: true, detail: (zh ? '先保存这些文件，再把保存后的内容提交：\n' : 'Save them, then commit what was saved:\n') + names }, save) !== save) return false;
+          if (!(await Promise.all(unsaved.map(d => d.save()))).every(Boolean)) throw new Error('Save the selected dirty editor buffers before changing these files.');
+        }
         guard();
+        // IDEA "Before Commit": leftover conflict markers, debug output and TODO/FIXME in the lines this commit adds.
+        if (expected.length && vscode.workspace.getConfiguration('branchwork.commit', vscode.Uri.file(repo.root)).get<boolean>('beforeCommitChecks', true)) {
+          const findings = await scanChanges(repo, expected).catch(() => []);
+          if (findings.length) {
+            const zh = uiLocale() === 'zh-cn', count = (k: string) => findings.filter(x => x.kind === k).length;
+            const kinds = ([['conflict', zh ? '冲突标记' : 'conflict markers'], ['debug', zh ? '调试输出' : 'debug output'], ['todo', 'TODO/FIXME']] as const).filter(([k]) => count(k)).map(([k, name]) => `${name} ${count(k)}`).join(zh ? '、' : ', ');
+            const sample = findings.slice(0, 12).map(x => `${x.file}:${x.line}  ${x.text}`).join('\n') + (findings.length > 12 ? (zh ? `\n…还有 ${findings.length - 12} 处` : `\n…and ${findings.length - 12} more`) : '');
+            const go = zh ? '仍然提交' : 'Commit Anyway';
+            if (await say.warn(zh ? `提交前检查：新增的代码里有 ${kinds}` : `Before commit: the added lines contain ${kinds}`,
+              { modal: true, detail: sample + (zh ? '\n\n可以在设置 branchwork.commit.beforeCommitChecks 里关掉这项检查。' : '\n\nTurn this check off with the setting branchwork.commit.beforeCommitChecks.') }, go) !== go) return false;
+            guard();
+          }
+        }
         // The explicit Commit button is confirmation for ordinary edits. Do not silently replace a
         // different staged version when both sides of the index/worktree boundary have changes.
         const partial = expected.filter(c => c.xy !== '??' && c.xy[0] !== ' ' && c.xy[1] !== ' ');
