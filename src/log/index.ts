@@ -66,7 +66,7 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
    * branches that contain it depend on the refs and are dropped whenever the refs are read again. */
   const details = new Map<string, { s: Promise<Selection>; branches: Promise<string[]> }>();
   const detailsOf = (target: Repo, commit: Commit, parent: number) => {
-    const k = `\0\0`; let hit = details.get(k);
+    const k = `${target.root}\0${commit.oid}\0${parent}`; let hit = details.get(k);
     if (!hit) {
       hit = { s: selectCommit(target, commit.oid, parent, commit.parents), branches: containing(target, commit.oid) };
       hit.branches.catch(() => { /* optional */ }); hit.s.catch(() => details.delete(k));
@@ -75,13 +75,20 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
     return hit;
   };
   /** Show one commit's details (single-repository log). Shared by the queued path and the immediate click path. */
+  let selectTicket = 0;
   const selectOne = async (target: Repo, commit: Commit, parent: number) => {
+    // Only the newest click is answered: a slower reply for an earlier click is never sent after it.
+    const ticket = ++selectTicket;
     // IDEA's "In 5 branches: HEAD, feature, master, origin/master, origin/feature" is read at the same time and shown when ready.
-    const hit = detailsOf(target, commit, parent), s = await hit.s; assertCurrent(target); selected = s;
+    let hit = detailsOf(target, commit, parent), s = await hit.s;
+    // Never answer a click with another commit's details (a wrong cache entry would leave the pane waiting).
+    if (s.detail.oid !== commit.oid || s.detail.parent !== parent) { details.clear(); hit = detailsOf(target, commit, parent); s = await hit.s; }
+    if (ticket !== selectTicket) return;
+    assertCurrent(target); selected = s;
     const rev = revision; send({ type: 'detail', rev, detail: s.detail });
     // Arrow Down is the usual next step: read the next commit's details in the background.
     const next = commits[commits.indexOf(commit) + 1]; if (next && parent === 0) void detailsOf(target, next, 0).s.catch(() => { /* optional */ });
-    void hit.branches.then(branches => { if (selected === s && repo === target) send({ type: 'detail', rev: revision, detail: { ...s.detail, branches } }); }, () => { /* optional */ });
+    void hit.branches.then(branches => { if (ticket === selectTicket && selected === s && repo === target) send({ type: 'detail', rev: revision, detail: { ...s.detail, branches } }); }, () => { /* optional */ });
   };
   const resetRows = () => { revision++; commits = []; displayed = []; more = false; capped = false; selected = undefined; };
   const load = async () => {

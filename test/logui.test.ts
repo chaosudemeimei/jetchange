@@ -106,10 +106,16 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     await changed.fire();
     assert.equal(state().rev, s.rev, 'no ref moved: same revision, so a click in flight is not dropped');
     assert.equal(out.filter(m => m.type === 'state').length, states, 'and no repaint');
-    await send({ type: 'select', rev: s.rev, oid: s.rows[1].oid, parent: 0 });
-    const got = () => out.some(m => m.type === 'detail' && m.detail.oid === s.rows[1].oid);
-    for (let i = 0; i < 50 && !got(); i++) await new Promise(r => setTimeout(r, 20));
-    assert.ok(got(), 'details of the clicked commit');
+    // Each click is answered with THAT commit's details, also when going back to one read before
+    // (a shared cache key once answered every click with the first commit read, leaving the pane waiting).
+    for (const row of [s.rows[1], s.rows[0], s.rows[1]]) {
+      const before = out.length;
+      await send({ type: 'select', rev: s.rev, oid: row.oid, parent: 0 });
+      const reply = () => out.slice(before).filter((m): m is Extract<PanelReply, { type: 'detail' }> => m.type === 'detail');
+      for (let i = 0; i < 100 && !reply().length; i++) await new Promise(r => setTimeout(r, 20));
+      assert.ok(reply().length, 'a reply arrives');
+      assert.ok(reply().every(m => m.detail.oid === row.oid), `only details of ${row.oid.slice(0, 8)}`);
+    }
   });
 
   await t.test('picker reads are lazy, cached and gated by revision, worktree, visibility and trust', async () => {
