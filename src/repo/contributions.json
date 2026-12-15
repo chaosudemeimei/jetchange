@@ -6,7 +6,8 @@
     { "command": "branchwork.remotes", "title": "Manage Remotes…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
     { "command": "branchwork.createPatch", "title": "Create Patch from Local Changes…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
     { "command": "branchwork.applyPatch", "title": "Apply Patch…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.newWorktree", "title": "New Worktree…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" }
+    { "command": "branchwork.newWorktree", "title": "New Worktree…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
+    { "command": "branchwork.reflog", "title": "Find Lost Commits (Reflog)…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" }
   ],
   "menus": {
     "commandPalette": [{ "command": "branchwork.annotate.openCommit", "when": "false" }],

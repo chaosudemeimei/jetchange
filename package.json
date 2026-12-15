@@ -414,6 +414,12 @@
         "title": "%command.branchwork.newWorktree%",
         "category": "%category.branchwork%",
         "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+      },
+      {
+        "command": "branchwork.reflog",
+        "title": "%command.branchwork.reflog%",
+        "category": "%category.branchwork%",
+        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
       }
     ],
     "views": {

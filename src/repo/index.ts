@@ -6,7 +6,7 @@ import type { Repo } from '../git';
 import { uiLocale } from '../commit/composer';
 import { blameFile, commitDiff } from '../insight/blame';
 import { fileWithin } from '../insight/paths';
-import { addRemote, addWorktree, applyPatch, createTag, deleteTag, localPatch, pushTag, remotes, removeRemote, renameRemote, setRemoteUrl, tags } from './git';
+import { addRemote, addWorktree, applyPatch, branchAt, createTag, deleteTag, localPatch, pushTag, readReflog, remotes, removeRemote, renameRemote, resetKeep, setRemoteUrl, tags } from './git';
 import { say } from '../i18n';
 
 type Item<T> = vscode.QuickPickItem & { value: T };
@@ -157,6 +157,46 @@ async function newWorktreeCommand(host: Host) {
   if (await say.info(t(`已创建工作树 ${dir}`, `Created worktree ${dir}`), open) === open) await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dir), { forceNewWindow: true });
 }
 
+// ---- Find lost commits (reflog): get work back after a reset, rebase, amend or deleted branch ----
+const when = (ms: number) => { if (!ms) return ''; const d = new Date(ms), p = (n: number) => String(n).padStart(2, '0'); return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+async function reflogCommand(host: Host) {
+  const repo = await repoOf(host); if (!repo) return;
+  const entries = await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title: t('正在读取 reflog…', 'Reading the reflog…') }, () => readReflog(repo));
+  if (!entries.length) { void say.info(t('这个仓库没有 reflog 记录。', 'This repository has no reflog entries.')); return; }
+  const lost = entries.filter(e => e.lost).length;
+  type Pick = { oid: string; index: number };
+  const items: Item<Pick>[] = entries.map(e => ({
+    label: `${e.lost ? '$(warning) ' : '$(git-commit) '}${e.subject || e.oid.slice(0, 10)}`,
+    description: `${e.oid.slice(0, 10)} · ${e.action}`,
+    detail: `HEAD@{${e.index}} · ${when(e.time)} · ${e.author}${e.lost ? t(' · 不在任何分支上（只有 reflog 还记得它）', ' · on no branch (only the reflog still has it)') : ''}`,
+    value: { oid: e.oid, index: e.index } }));
+  const chosen = await vscode.window.showQuickPick(items, { title: t(`找回提交（reflog）· ${path.basename(repo.root)}`, `Find Lost Commits (reflog) · ${path.basename(repo.root)}`),
+    placeHolder: lost ? t(`HEAD 去过的位置，最新的在前。${lost} 个提交不在任何分支上（⚠）。选一个来找回。`, `Where HEAD has been, newest first. ${lost} commit(s) are on no branch (⚠). Pick one to get it back.`)
+      : t('HEAD 去过的位置，最新的在前。选一个来找回。', 'Where HEAD has been, newest first. Pick one to get it back.'),
+    ignoreFocusOut: true, matchOnDescription: true, matchOnDetail: true });
+  if (!chosen) return;
+  const { oid } = chosen.value, short = oid.slice(0, 10);
+  type Act = 'branch' | 'compare' | 'reset' | 'copy';
+  const act = await pick<Act>([
+    { label: t('$(git-branch) 在这里新建分支…', '$(git-branch) New Branch Here…'), description: t('最安全：保住这个提交，什么都不会被改动', 'The safe way: keeps this commit, changes nothing else'), value: 'branch' },
+    { label: t('$(diff) 与本地比较', '$(diff) Compare with Local'), description: t('看它和你现在的文件有什么不同', 'See how it differs from your files now'), value: 'compare' },
+    { label: t('$(history) 把当前分支重置到这里…', '$(history) Reset Current Branch Here…'), description: t('git reset --keep：保留本地修改，会丢的话 Git 会拒绝', 'git reset --keep: local changes are kept; Git refuses if they would be lost'), value: 'reset' },
+    { label: t('$(copy) 复制提交号', '$(copy) Copy Revision Number'), value: 'copy' }], `${short} · ${chosen.label.replace(/^\$\([^)]+\) /, '')}`);
+  if (!act) return;
+  if (act.value === 'copy') { await vscode.env.clipboard.writeText(oid); void say.info(t(`已复制 ${oid}`, `Copied ${oid}`)); return; }
+  if (act.value === 'compare') { await (await import('../diff/compareLocal')).compareWithLocal(host, repo, oid, short); return; }
+  if (act.value === 'branch') {
+    const name = await ask(t('在这里新建分支', 'New Branch Here'), t('分支名', 'Branch name'), `rescue-${oid.slice(0, 7)}`); if (!name) return;
+    const b = await host.runWrite(repo, () => branchAt(repo, name, oid)).finally(() => host.refresh());
+    void say.info(t(`已在 ${short} 新建分支 ${b}，这个提交找回来了。`, `Created branch ${b} at ${short}; the commit is safe.`)); return;
+  }
+  if (!await confirm(t(`把当前分支重置到 ${short}？`, `Reset the current branch to ${short}?`),
+    t(`${repo.root}\n当前分支（或分离的 HEAD）移到 ${oid}。本地修改会保留；如果某个修改会被覆盖，Git 会拒绝并且什么都不改。原来的位置仍然记在 reflog 里，可以再找回。`,
+      `${repo.root}\nMove the current branch (or detached HEAD) to ${oid}. Local changes are kept; if one would be overwritten, Git refuses and changes nothing. The old position stays in the reflog, so you can come back.`),
+    t('重置', 'Reset'))) return;
+  await host.runWrite(repo, () => resetKeep(repo, oid)).finally(() => host.refresh());
+  void say.info(t(`当前分支已重置到 ${short}。`, `The current branch now points at ${short}.`));
+}
 export function registerRepoTools(host: Host): void {
   registerAnnotate(host);
   const run = (job: (host: Host) => Promise<void>) => () => job(host).catch(e => void say.error(errorText(e)));
@@ -165,5 +205,6 @@ export function registerRepoTools(host: Host): void {
     vscode.commands.registerCommand('branchwork.remotes', run(remotesCommand)),
     vscode.commands.registerCommand('branchwork.createPatch', run(createPatchCommand)),
     vscode.commands.registerCommand('branchwork.applyPatch', run(applyPatchCommand)),
-    vscode.commands.registerCommand('branchwork.newWorktree', run(newWorktreeCommand)));
+    vscode.commands.registerCommand('branchwork.newWorktree', run(newWorktreeCommand)),
+    vscode.commands.registerCommand('branchwork.reflog', run(reflogCommand)));
 }

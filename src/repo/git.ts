@@ -75,3 +75,38 @@ export async function removeWorktree(repo: Repo, dir: string, force: boolean): P
   if (option(dir)) throw new Error('Unexpected worktree path.');
   await repo.run(['worktree', 'remove', ...(force ? ['--force'] : []), '--', dir]);
 }
+
+// ---- reflog: find lost commits (after a reset, rebase, amend or deleted branch) ----
+export interface ReflogEntry {
+  readonly oid: string; readonly index: number;
+  /** Git's description of the move, e.g. "reset: moving to HEAD~2", "rebase (finish): …", "commit (amend): …". */
+  readonly action: string; readonly time: number; readonly subject: string; readonly author: string;
+  /** No branch, tag or remote branch contains this commit any more: only the reflog still knows it. */
+  readonly lost: boolean;
+}
+/** Where HEAD has been, newest first (up to `limit` moves), with the commits no ref contains marked as lost. */
+export async function readReflog(repo: Repo, limit = 300): Promise<ReflogEntry[]> {
+  const r = await repo.result(['reflog', 'show', '--no-abbrev', '--date=unix', `--max-count=${limit}`, '--format=%H%x00%gd%x00%gs%x00%s%x00%an%x1e', 'HEAD', '--'], { accept: [128], maxBytes: 8 << 20 });
+  if (r.code !== 0) return []; // no commits yet, or no reflog (core.logAllRefUpdates=false)
+  const rows = r.stdout.toString('utf8').split('\x1e').map(s => s.replace(/^\n/, '')).filter(Boolean).map(s => s.split('\0'));
+  const parsed = rows.filter(f => f.length === 5 && /^[0-9a-f]{40,64}$/.test(f[0])).map((f, index) => ({
+    oid: f[0], index, action: f[2].slice(0, 500), time: Number(/@\{(\d+)\}$/.exec(f[1])?.[1] ?? 0) * 1000, subject: f[3].slice(0, 500), author: f[4].slice(0, 200) }));
+  const unique = [...new Set(parsed.map(p => p.oid))];
+  // Commits garbage-collected since cannot be restored; leave them out. Then: which ones does no ref contain?
+  const kinds = unique.length ? (await repo.run(['cat-file', '--batch-check=%(objectname) %(objecttype)'], { input: unique.join('\n') + '\n', maxBytes: 1 << 20 })).split('\n') : [];
+  const present = new Set(kinds.map(l => l.split(' ')).filter(([, type]) => type === 'commit').map(([oid]) => oid));
+  const alive = unique.filter(o => present.has(o));
+  const unreachable = alive.length ? new Set((await repo.run(['rev-list', '--stdin', '--not', '--branches', '--tags', '--remotes'], { input: alive.join('\n') + '\n', maxBytes: 16 << 20, timeoutMs: 60000 })).split('\n').filter(Boolean)) : new Set<string>();
+  return parsed.filter(p => present.has(p.oid)).map(p => ({ ...p, lost: unreachable.has(p.oid) }));
+}
+/** Restore a lost commit as a new branch (nothing else changes: no checkout, no reset). */
+export async function branchAt(repo: Repo, name: string, oid: string): Promise<string> {
+  if (!/^[0-9a-f]{40,64}$/.test(oid)) throw new Error('Expected a full commit or object ID.');
+  const b = await refName(repo, 'heads', name);
+  await repo.run(['branch', '--no-track', b, oid]); return b;
+}
+/** Move the current branch (or a detached HEAD) to `oid`, keeping local changes; Git refuses if they would be lost. */
+export async function resetKeep(repo: Repo, oid: string): Promise<void> {
+  if (!/^[0-9a-f]{40,64}$/.test(oid)) throw new Error('Expected a full commit or object ID.');
+  await repo.run(['reset', '--keep', oid]);
+}

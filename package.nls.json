@@ -55,6 +55,7 @@
   "command.branchwork.createPatch": "Create Patch from Local Changes…",
   "command.branchwork.applyPatch": "Apply Patch…",
   "command.branchwork.newWorktree": "New Worktree…",
+  "command.branchwork.reflog": "Find Lost Commits (Reflog)…",
   "view.branchwork.composer.name": "Commit",
   "view.branchwork.composer.title": "Git Workbench: Commit",
   "view.branchwork.changes.name": "Changes by Repository",

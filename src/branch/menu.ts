@@ -14,7 +14,8 @@ export function gitSections(hasRepo: boolean, mac: boolean): MenuSection[] {
       action('Merge into Current…', 'mergeBranch'), action('Rebase Current onto…', 'rebaseBranch'), action('Tags…', 'tags', 'New, push, delete'), action('Create Tag…', 'createTag'), action('Worktrees…', 'worktrees'), action('New Worktree…', 'newWorktree')] },
     { label: 'Changes and History', actions: [action('Git Log', 'showLog', mac ? 'Cmd+9' : 'Alt+9'), action('Open Working Diff', 'openWorkingDiff', 'Selected Changes row'),
       action('Show History', 'fileHistory', 'Active file'), action('Compare with Branch…', 'compareWithBranch', 'Active file'), action('Annotate with Git Blame', 'annotate', 'Active file'),
-      action('Show Local History', 'insight.showLocalHistory', 'Active file'), action('Resolve Conflicts…', 'resolveConflicts')] },
+      action('Show Local History', 'insight.showLocalHistory', 'Active file'), action('Resolve Conflicts…', 'resolveConflicts'),
+      action('Find Lost Commits (Reflog)…', 'reflog', 'After a reset, rebase, amend or deleted branch')] },
     { label: 'Patches and Remotes', actions: [action('Create Patch…', 'createPatch', 'From local changes'), action('Apply Patch…', 'applyPatch'), action('Manage Remotes…', 'remotes')] },
     { label: 'Shelf and Stash', actions: [action('Show Shelf', 'shelves.focus'), action('Shelve Checked Files…', 'shelveSelected'),
       action('Restore Shelf…', 'restoreShelf'), action('Git Stashes…', 'stashes')] }, repos
