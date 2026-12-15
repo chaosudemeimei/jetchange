@@ -15,7 +15,8 @@ export interface Controls {
   /** false = run safe operations without a confirmation (IDEA). Undefined keeps asking. */
   askSafe?: boolean;
 }
-export type Action = { kind: 'create'; name: string } | { kind: 'switch' | 'merge' | 'rebase'; ref: string };
+/** `create` with `from`: IDEA "New Branch from 'X'". `checkoutRebase`: IDEA "Checkout and Rebase onto 'current'" (one `git rebase current X`). */
+export type Action = { kind: 'create'; name: string; from?: string } | { kind: 'switch' | 'merge' | 'rebase' | 'checkoutRebase'; ref: string };
 
 function sameCheckout(s: Branches, live: Branches): void {
   if (live.operation) throw new Error(recovery(live.operation));
@@ -201,6 +202,23 @@ const withNote = (detail: string, plan: LocalPlan) => plan.note ? `${detail}\n\n
 export async function changeBranch(s: Branches, action: Action, ui: Controls): Promise<string | undefined> {
   if (s.operation) throw new Error(recovery(s.operation));
   const repo = s.repo, at = `${current(s)}${s.head ? ` @ ${short(s.head)}` : ''}`;
+  if (action.kind === 'create' && action.from) {
+    // IDEA "New Branch from 'X'": a new branch at X, then switch to it (like a checkout, local changes are checked).
+    const from = selected(s, action.from), name = action.name;
+    await branchName(repo, name);
+    let plan = await planLocal(s, from, 'switch');
+    const approved = plan;
+    const check = async () => {
+      const [live, fresh] = await Promise.all([checkState(s, from), planLocal(s, from, 'switch'), s.head ? protectIgnored(s, from, false) : undefined]);
+      if (live.refs.some(b => b.ref === `refs/heads/${name}`)) throw new Error('A local branch with that name already exists.');
+      samePlan(approved, fresh); plan = fresh;
+    };
+    const prompt = { title: `Create ${name} from ${from.name} and switch to it?`, detail: withNote(`New local branch ${name} at ${from.ref} @ ${short(from.oid)}, then check it out (leaving ${at}). No existing branch is reset.`, plan), button: 'Create and Switch', safe: !plan.overlap.length };
+    let note = '';
+    if (await confirmed(s, ui, prompt, check, async () => { note = await withAutostash(repo, plan, () => repo.run(['switch', '--no-track', '--no-guess', '--no-recurse-submodules', '--no-overwrite-ignore', '-c', name, '--', from.oid])); }))
+      return `Switched to new local branch ${name} (from ${from.name}).${note}`;
+    return;
+  }
   if (action.kind === 'create') {
     if (!s.head) throw new Error('Make an initial commit before creating a branch from HEAD.');
     await branchName(repo, action.name);
@@ -215,7 +233,8 @@ export async function changeBranch(s: Branches, action: Action, ui: Controls): P
   }
   const target = selected(s, action.ref), dest = `${target.ref} @ ${short(target.oid)}`;
   if (target.ref === s.branch) throw new Error('Select a branch other than the current branch.');
-  const kind: Kind = action.kind;
+  // Checkout and Rebase starts like a checkout of the other branch: that is what the local changes meet first.
+  const kind: Kind = action.kind === 'checkoutRebase' ? 'switch' : action.kind;
   if (kind !== 'switch') named(s); // merge and rebase need a checked-out local branch before any diff is read
   let plan = await planLocal(s, target, kind);
   let prompt: Approval, run: () => Promise<string>, extra: (() => Promise<void>) | undefined;
@@ -238,6 +257,16 @@ export async function changeBranch(s: Branches, action: Action, ui: Controls): P
       named(s); extra = () => protectIgnored(s, target, true);
       prompt = { title: `Rebase ${current(s)} onto ${target.name}?`, detail: withNote(`Replay commits from ${at} onto ${dest}. This rewrites local commit IDs and may pause for conflicts. Do not rewrite shared history without coordinating. No push.`, plan), button: 'Rebase' };
       run = () => repo.run(rebaseArgs(target.oid, plan.autostash)); break;
+    case 'checkoutRebase': {
+      named(s);
+      if (target.kind !== 'local') throw new Error('Switch requires an advertised local branch. Remote-tracking refs are not local checkouts.');
+      await branchName(repo, target.name);
+      extra = () => protectIgnored(s, target, true);
+      prompt = { title: `Check out ${target.name} and rebase it onto ${current(s)}?`, detail: withNote(`Switch to ${dest}, then replay its own commits onto ${at}. This rewrites the commit IDs of ${target.name} and may pause for conflicts. Do not rewrite shared history without coordinating. No push.`, plan), button: 'Checkout and Rebase', safe: false };
+      // git rebase <upstream> <branch>: checks out <branch> first, then rebases it onto <upstream>, in one command.
+      const args = rebaseArgs(s.head, plan.autostash);
+      run = () => repo.run([...args, target.name]); break;
+    }
     default: throw new Error('Unsupported branch operation.');
   }
   const approved = plan;

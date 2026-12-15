@@ -64,11 +64,12 @@ export async function applyPatch(repo: Repo, patch: string): Promise<void> {
 }
 
 // ---- worktrees ----
-/** git worktree add: a new branch at HEAD (`newBranch`), or an existing branch. */
-export async function addWorktree(repo: Repo, dir: string, branch: string, newBranch: boolean): Promise<void> {
+/** git worktree add: a new branch at HEAD or at `start` (`newBranch`), or an existing branch. */
+export async function addWorktree(repo: Repo, dir: string, branch: string, newBranch: boolean, start?: string): Promise<void> {
   if (option(dir)) throw new Error('Choose a folder for the worktree.');
   const b = await refName(repo, 'heads', branch);
-  await repo.run(['worktree', 'add', ...(newBranch ? ['-b', b, '--', dir] : ['--', dir, b])]);
+  if (start !== undefined && !/^[0-9a-f]{40,64}$/.test(start)) throw new Error('Expected a full commit or object ID.');
+  await repo.run(['worktree', 'add', ...(newBranch ? ['-b', b, '--', dir, ...(start ? [start] : [])] : ['--', dir, b])]);
 }
 export async function removeWorktree(repo: Repo, dir: string, force: boolean): Promise<void> {
   if (option(dir)) throw new Error('Unexpected worktree path.');

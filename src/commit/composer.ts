@@ -16,8 +16,6 @@ export interface ComposerScope {
   notes?: ReadonlyMap<string, string>;
   /** HEAD's full message ('' when there is no commit) and recent messages, for Amend and the message history. */
   headMessage?: string; recent?: readonly string[]; authors?: readonly string[];
-  /** The commit message template (setting, git commit.template, or the built-in one). */
-  template?: string;
   /** All repositories at once (IDEA): one sub-scope per repository; `owners[i]` is the part of `rows[i]`. */
   parts?: readonly ComposerScope[]; owners?: readonly number[];
 }
@@ -32,7 +30,7 @@ export interface ComposerActions {
   diff?(scope: ComposerScope, row: Change): Promise<void>;
 }
 import { localize, uiLocale } from '../i18n';
-import { cleanMessage } from './template';
+import { tidyType } from './commitType';
 export { uiLocale };
 const key = (s?: ComposerScope) => s ? JSON.stringify([s.repo.root, s.list]) : '';
 const stale = () => new Error('The worktree, changelist or selection changed. Review the current files and try again.');
@@ -111,7 +109,7 @@ export function registerComposer(host: Host, actions: ComposerActions) {
       const shared = { revision: rev, frame: frame.id, root: active ? visiblePath(active.root) : '',
         list: scope ? printable(scope.list) : '', branch: scope?.branch ? printable(scope.branch) : '', slot: scope?.slot,
         version: typeof version === 'string' ? version : '', repos: repos.map(r => visiblePath(r.root)), activeRepo: index < 0 ? null : index,
-        checked, busy, all: !!scope?.parts, draft: d.draft, draftVersion: d.draftVersion, locale: uiLocale(), headMessage: scope?.headMessage, recent: scope?.recent, authors: scope?.authors, template: scope?.template };
+        checked, busy, all: !!scope?.parts, draft: d.draft, draftVersion: d.draftVersion, locale: uiLocale(), headMessage: scope?.headMessage, recent: scope?.recent, authors: scope?.authors };
       for (const s of surfaces) if (visible(s)) {
         const files = !s.needsFiles && s.last?.frame === frame ? undefined : frame.files;
         if (s.last && key(s.last.scope) !== k) { s.previousScope = key(s.last.scope); s.notice = ''; }
@@ -163,14 +161,8 @@ export function registerComposer(host: Host, actions: ComposerActions) {
       if (!rows.length && !input.amend) throw new Error('Check at least one file in this changelist.');
       const k = key(next), d = draft(k);
       if (d.draft !== input.text) throw new Error('The commit message changed. Review it before committing.');
-      // A message from the commit template: what git would record (no # lines, no untouched placeholders).
-      let text = input.text;
-      if (input.template && next.template) {
-        const c = cleanMessage(input.text, next.template);
-        if ('error' in c) throw new Error(c.error === 'empty' ? 'The commit message is only the template. Write the message first.' : `Replace ${c.token} in the first line of the template first.`);
-        text = c.text;
-      }
-      // The parent owns dirty-buffer checks, the native confirmation, the Git transaction and any push review.
+      // The Type dropdown leaves `fix(): ` when no scope was typed; record it as `fix: `.
+      const text = tidyType(input.text);
       if (await actions.submit(next, rows, text, input.push, input.amend === true, { author: input.author, signoff: input.signoff === true }) && draft(k).draftVersion === d.draftVersion) save(k, '');
     } catch (e) { const text = errorText(e); if (s.session === session) s.notice = text; host.log(text); }
     finally {

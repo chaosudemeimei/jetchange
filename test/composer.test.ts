@@ -39,7 +39,7 @@ async function fixture(t: TestContext, initial = [modified, added, loose] as Cha
   const one = new Repo('/work/one'), two = new Repo('/elsewhere/one');
   const diffs: string[] = [];
   const model = { active: one as Repo | undefined, repos: [one, two], presentation: 'sidebar', language: 'auto', reads: 0,
-    outcome: 'commit' as 'commit' | 'cancel' | 'dirty', hold: undefined as Promise<void> | undefined, readError: '', template: '' };
+    outcome: 'commit' as 'commit' | 'cancel' | 'dirty', hold: undefined as Promise<void> | undefined, readError: '' };
   const work = new Map([one, two].map((r, i) => [r, { branch: i ? 'topic' : 'main', list: 'Default', rows: [...initial], checks: new Set<string>() }]));
   const panels: Dock[] = [], side = new Dock(bundle), commands: string[] = [], choices: Repo[] = [], log: string[] = [];
   const attempts: { root: string; files: string[]; message: string; push: boolean }[] = [], toggles: string[] = [];
@@ -65,7 +65,7 @@ async function fixture(t: TestContext, initial = [modified, added, loose] as Cha
       const repo = model.active; if (!repo) return;
       const single = (r: Repo): ComposerScope => {
         const w = work.get(r)!, checked = [...new Set(w.rows.filter(c => w.checks.has(c.path)).map(c => c.path))];
-        return { repo: r, list: w.list, branch: w.branch, slot: r === one ? 2 : 5, rows: w.rows, checked, ...(model.template ? { template: model.template } : {}) };
+        return { repo: r, list: w.list, branch: w.branch, slot: r === one ? 2 : 5, rows: w.rows, checked };
       };
       if (!all) return single(repo);
       const parts = model.repos.map(single);
@@ -184,9 +184,9 @@ test('large inventories page by group and color both filename and status with th
   const tracked = Array.from({ length: 600 }, (_, i) => ({ xy: ' M', path: `tracked/${i}` }));
   const extra = Array.from({ length: 1200 }, (_, i) => ({ xy: '??', path: `loose/${i}` }));
   const { side, work, one } = await fixture(t, [modified, added, deleted, conflict, renamed, loose, ...tracked, ...extra]), ui = side.browser;
-  // One page of 100 file checkboxes per open group, a check-all box per group, and the options: Amend, Use template, Sign-off, Author.
-  assert.equal(ui.app.all('input').length, 106); assert.equal(ui.app.all('img').length, 0);
-  ui.labelled('Unversioned Files (1201)').click(); assert.equal(ui.app.all('input').length, 206);
+  // One page of 100 file checkboxes per open group, a check-all box per group, and the options: Amend, Sign-off, Author.
+  assert.equal(ui.app.all('input').length, 105); assert.equal(ui.app.all('img').length, 0);
+  ui.labelled('Unversioned Files (1201)').click(); assert.equal(ui.app.all('input').length, 205);
   const css = await readFile(path.join(__dirname, '../../media/commit.css'), 'utf8');
   assert.match(css, /\.bw-file-name,\s*\.bw-file-status\s*\{\s*color:\s*inherit/);
   for (const [name, token, status, base, folder] of [[modified.path, 'charts.blue', '[M] Worktree: modified', '<file>.ts', 'nested'], [added.path, 'charts.green', '[A] Index: added', 'new.ts', ''],
@@ -200,7 +200,7 @@ test('large inventories page by group and color both filename and status with th
     assert.equal(s.textContent, status.slice(1, 2)); assert.ok(s.title.startsWith(status));
     assert.ok(box.attrs.get('aria-label')?.includes(name)); assert.ok(css.includes(`[data-color="${token}"] { color: var(--vscode-${token.replace('.', '-')});`));
   }
-  ui.at('button', 'Next').click(); assert.equal(ui.app.all('input').length, 206); ui.box('tracked/135').click(); await turn();
+  ui.at('button', 'Next').click(); assert.equal(ui.app.all('input').length, 205); ui.box('tracked/135').click(); await turn();
   assert.deepEqual([...work.get(one)!.checks], ['tracked/135']); assert.equal(side.state.files, undefined, 'a checkbox ack need not resend thousands of filenames');
   ui.at('button', 'Previous').click(); ui.at('button', 'Next').click(); assert.ok(ui.box('tracked/135').checked);
   // IDEA's group box checks every file of the group, across pages, with one request.
@@ -295,25 +295,33 @@ test('host messages, modal details and buttons follow the UI language; the click
   assert.equal(localize('Check files in the active changelist first.'), '请先在当前更改列表里勾选文件。');
   assert.equal(localize(`Committed 2 checked change(s) in ${one.root}: 0123456789ab. Push completed.`), `已在 ${one.root} 提交勾选的 2 个改动：0123456789ab。推送完成。`);
   assert.equal(localize('Text Git printed that has no translation'), 'Text Git printed that has no translation');
+  // The branch popup (IDEA's menu): whole labels are translated; a short word never changes inside other text.
+  assert.equal(localize("New Branch from 'master'…"), "从 'master' 新建分支…");
+  assert.equal(localize("Checkout and Rebase onto 'dev'"), "签出并变基到 'dev'");
+  assert.equal(localize("New Worktree from 'master'…"), "来自 'master' 的新工作树…");
+  assert.equal(localize("Merge 'master' into 'dev'"), "将 'master' 合并到 'dev' 中");
+  assert.equal(localize('$(arrow-down) Update'), '$(arrow-down) 更新');
+  assert.equal(localize('$(arrow-down) Update Project…'), '$(arrow-down) 更新项目…');
+  assert.equal(localize('Track Branch…'), '跟踪分支…'); assert.equal(localize('Checkout'), '签出');
+  assert.equal(localize('Checkout something else'), 'Checkout something else', 'only the whole label');
   asked.length = 0;
   assert.equal(await say.warn('Delete branch topic?', { modal: true, detail: 'Only the local branch is deleted. Its commits stay reachable from other branches and the reflog.' }, 'Resolve Conflicts'), 'Resolve Conflicts');
   assert.deepEqual(asked[0], ['删除分支 topic？', { modal: true, detail: '只删除本地分支。它的提交仍然可以从其他分支和 reflog 找到。' }, '解决冲突']);
 });
 
-test('Use template (IDEA commit template): an empty message is pre-filled; the commit records the cleaned message and the box is remembered', async t => {
-  const { side, model, composer, attempts } = await fixture(t), ui = side.browser;
-  const box = () => ui.app.all('input').find(i => i.id === 'commit-template')!;
-  assert.ok(box(), 'Use template checkbox'); assert.equal(box().disabled, true, 'no template → disabled');
-  model.template = 'fix(<scope>): <subject>\n\n<body>\n\n# type: feat | fix'; composer.refresh(); await turn();
-  assert.equal(box().disabled, false); assert.equal(ui.message.value, '', 'nothing is filled until the box is ticked');
-  box().click(); await turn();
-  assert.equal(ui.message.value, model.template, 'ticking fills the empty message');
-  ui.box(modified.path).click(); await turn();
-  ui.commit.click(); await turn();
-  assert.equal(attempts.length, 0, 'an unfilled template is refused before Git runs'); assert.match(ui.notice, /<scope>/);
-  ui.message.fill('fix(cart): round totals\n\n<body>\n\n# type: feat | fix'); await turn();
-  ui.commit.click(); await turn();
-  assert.deepEqual(attempts.at(-1)?.message, 'fix(cart): round totals', '# lines and the untouched <body> line are not committed');
-  assert.equal(ui.message.value, model.template, 'after the commit the empty message is the template again');
-  box().click(); await turn(); assert.equal(ui.message.value, '', 'unticking removes the untouched template');
+test('Type dropdown (Conventional Commits): one pick sets type(scope): at the start, keeps the scope, follows typing; an empty scope is not committed', async t => {
+  const { side, attempts } = await fixture(t), ui = side.browser;
+  const type = () => ui.app.all('select').find(s => s.id === 'commit-type')!;
+  const count = () => ui.app.all('span').find(s => s.className.split(' ').includes('bw-subject-count'))!;
+  assert.deepEqual(type().all('option').map(o => o.value), ['', 'feat', 'fix', 'docs', 'style', 'refactor', 'test', 'chore']);
+  assert.ok(!ui.app.textContent.includes('Use template'), 'no template text block any more');
+  type().fill('fix'); await turn(); assert.equal(ui.message.value, 'fix(): ', 'empty message → type with an empty scope to fill in');
+  ui.message.fill('fix(cart): round totals'); await turn(); assert.equal(type().value, 'fix'); assert.equal(count().textContent, 'Subject 12/50');
+  type().fill('feat'); await turn(); assert.equal(ui.message.value, 'feat(cart): round totals', 'the scope and subject stay');
+  ui.message.fill('docs: readme'); await turn(); assert.equal(type().value, 'docs', 'the dropdown follows what is typed');
+  ui.message.fill('plain message'); await turn(); assert.equal(type().value, '');
+  ui.message.fill('fix: ' + 'x'.repeat(51)); await turn(); assert.ok(count().className.includes('bw-long'), 'over 50 characters is flagged');
+  ui.box(modified.path).click(); ui.message.fill('fix(): round totals'); await turn(); ui.commit.click(); await turn();
+  assert.equal(attempts.at(-1)?.message, 'fix: round totals', 'an empty scope is dropped when committing');
 });
+

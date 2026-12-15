@@ -108,7 +108,6 @@ macOS 上用 `Cmd` 代替 `Ctrl`。要关闭全部快捷键，设置 `"branchwor
 | --- | --- | --- |
 | `branchwork.ideaShortcuts` | `true` | IDEA 快捷键 |
 | `branchwork.language` | `auto` | 窗口、表单和提示的语言：`auto` 跟随电脑（Windows 显示语言、macOS / Linux 区域设置），`editor` 跟随编辑器，或固定为 `en` / `zh-cn`。命令和菜单名称由编辑器翻译，始终跟随编辑器语言。 |
-| `branchwork.commit.template` | （空） | 提交表单“使用模板”用的模板；留空则用仓库的 `git config commit.template`，再没有就用内置的规范模板（`fix(<模块>): <描述>`） |
 | `branchwork.commit.presentation` | `sidebar` | `Ctrl+K` 打开侧边栏表单（`sidebar`）还是对话框（`dialog`） |
 | `branchwork.log.openOnStartup` | `true` | 启动时显示一次 Git 日志 |
 | `branchwork.inlineBlame.enabled` | `true` | 当前行 Blame |

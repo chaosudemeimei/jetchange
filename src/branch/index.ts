@@ -11,7 +11,8 @@ import { compare, comparisonSides } from './compare';
 import { changeBranch, UntrackedInTheWay, type Controls } from './operations';
 import type { UntrackedOperation } from './untrackedProtocol';
 import type { Blocked } from './untrackedDialog';
-import { say, uiLocale } from '../i18n';
+import { localize, say, uiLocale } from '../i18n';
+import { addWorktree } from '../repo/git';
 const openUpdateInfo = async (host: Host, ranges: import('./updateInfoData').UpdateRange[]) => (await import('./updateInfo')).showUpdateInfo(host, ranges);
 /** Loaded on first use: the dialog module is only needed when files are in the way. */
 const showUntracked = async (host: Host, operation: UntrackedOperation, blocked: Blocked[]) => (await import('./untrackedDialog')).showUntracked(host, operation, blocked);
@@ -27,7 +28,9 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).sli
 const title = (s: Branches) => `${path.basename(s.repo.root)} · ${current(s)}`;
 type Item<K> = vscode.QuickPickItem & { value: K };
 function pick<K>(items: Item<K>[], heading: string, hint: string) {
-  return vscode.window.showQuickPick(items, { title: heading, placeHolder: hint, matchOnDescription: true, matchOnDetail: true, ignoreFocusOut: true });
+  // Shown in the UI language; the chosen item is returned as passed (its value never changes).
+  const shown = items.map(i => ({ ...i, label: localize(i.label), ...(i.description ? { description: localize(i.description) } : {}), ...(i.detail ? { detail: localize(i.detail) } : {}) }));
+  return vscode.window.showQuickPick(shown, { title: localize(heading), placeHolder: localize(hint), matchOnDescription: true, matchOnDetail: true, ignoreFocusOut: true });
 }
 function checkEditors(repo: Repo, ignoreUntitled = false): void {
   const dirty = new Set<vscode.Uri>();
@@ -262,7 +265,8 @@ async function branchPicker(ctx: Session): Promise<void> {
   if (b === 'update') { await updateAll(ctx.host); return; }
   if (b === 'create') { await create(ctx, s); return; }
   if (b.ref === s.branch) { await currentBranchActions(ctx, s); return; }
-  type Action = 'switch' | 'compare' | 'merge' | 'rebase' | 'update' | 'updateMerge' | 'checkoutRemote' | 'pullMerge' | 'pullRebase' | 'rename' | 'delete' | 'deleteRemote' | 'worktree';
+  type Action = 'switch' | 'compare' | 'merge' | 'rebase' | 'update' | 'updateMerge' | 'checkoutRemote' | 'pullMerge' | 'pullRebase' | 'rename' | 'delete' | 'deleteRemote' | 'worktree'
+  | 'createFrom' | 'checkoutRebase' | 'newWorktree' | 'track';
   const actions: Item<Action>[] = [];
   const here = label(current(s)), there = label(b.name);
   const remoteUpstream = b.kind === 'local' && !!b.upstream && b.upstream.remote !== '.';
@@ -271,6 +275,8 @@ async function branchPicker(ctx: Session): Promise<void> {
   const slash = b.name.indexOf('/'), remoteName = b.kind === 'remote' ? b.name.slice(0, slash) : '', remoteBranch = b.kind === 'remote' ? b.name.slice(slash + 1) : '';
   if (!s.operation && b.kind === 'local') actions.push({ label: 'Checkout', description: 'Switch to this local branch', value: 'switch' });
   if (!s.operation && b.kind === 'remote') actions.push({ label: 'Checkout', description: `New local branch '${label(remoteBranch)}' that tracks ${there}`, value: 'checkoutRemote' });
+  if (!s.operation) actions.push({ label: `New Branch from '${there}'…`, description: 'Create a new local branch here and switch to it', value: 'createFrom' });
+  if (!s.operation && b.kind === 'local' && s.branch && s.head) actions.push({ label: `Checkout and Rebase onto '${here}'`, description: `Switch to ${there}, then replay its commits onto ${here}`, value: 'checkoutRebase' });
   if (!s.operation && remoteUpstream) actions.push({ label: '$(arrow-down) Update', description: `Fetch ${label(shortRef(b.upstream!.ref))}, then fast-forward ${there}${trackNote}`, detail: 'Like IDEA (git fetch origin master:master). No checkout; a diverged branch is left alone.', value: 'update' });
   if (!s.operation && s.branch && s.head) {
     if (remoteUpstream) actions.push({ label: `Update '${there}', then Merge into '${here}'`, description: behind ? `${there} is ${track}` : undefined, detail: `The usual "sync my branch with ${there}" in one step`, value: 'updateMerge' });
@@ -280,6 +286,8 @@ async function branchPicker(ctx: Session): Promise<void> {
   }
   if (s.head) actions.push({ label: `Compare with '${here}'`, detail: `${current(s)} (left) → ${b.name} (right)`, value: 'compare' });
   actions.push({ label: 'Show Diff with Working Tree', detail: `${b.name} (left) → your working files (right, editable)`, value: 'worktree' });
+  if (!s.operation) actions.push({ label: `New Worktree from '${there}'…`, description: 'Check it out (or a new branch from it) in another folder', value: 'newWorktree' });
+  if (!s.operation && b.kind === 'local') actions.push({ label: 'Track Branch…', description: b.upstream && b.upstream.remote !== '.' ? `Now: ${label(shortRef(b.upstream.ref))}` : 'Not tracking a remote branch', value: 'track' });
   if (!s.operation && b.kind === 'local') actions.push({ label: 'Rename…', value: 'rename' }, { label: '$(trash) Delete', value: 'delete' });
   if (!s.operation && b.kind === 'remote') actions.push({ label: '$(trash) Delete Remote Branch…', description: `git push ${label(remoteName)} --delete ${label(remoteBranch)}`, value: 'deleteRemote' });
   if (!actions.length) { void say.info('No action is available for this branch until HEAD has a commit.'); return; }
@@ -299,6 +307,40 @@ async function branchPicker(ctx: Session): Promise<void> {
       () => write(async () => runPull(await readBranches(ctx.repo), { remote: remoteName, branch: remoteBranch, rebase, ffOnly: false, noFf: false, squash: false, noCommit: false, noVerify: false })));
     if (r.kind === 'conflict') { if (await say.warn(r.text, 'Resolve Conflicts') === 'Resolve Conflicts') await vscode.commands.executeCommand(resolveId); return; }
     inform(r.text); return;
+  }
+  if (action.value === 'createFrom') {
+    const name = await vscode.window.showInputBox({ title: localize(`New Branch from '${there}'`), prompt: localize('New branch name'), value: b.kind === 'remote' ? remoteBranch : '', ignoreFocusOut: true });
+    if (!name) return; ctx.check();
+    const result = await movable(ctx, 'checkout', () => changeBranch(s, { kind: 'create', name, from: b.ref }, ctx.ui)); if (result) inform(result); return;
+  }
+  if (action.value === 'checkoutRebase') {
+    const result = await movable(ctx, 'rebase', () => changeBranch(s, { kind: 'checkoutRebase', ref: b.ref }, ctx.ui)); if (result) inform(result); return;
+  }
+  if (action.value === 'newWorktree') {
+    const [parent] = await vscode.window.showOpenDialog({ title: localize('Choose the parent folder of the new worktree'), canSelectFiles: false, canSelectFolders: true, defaultUri: vscode.Uri.file(path.dirname(ctx.repo.root)), openLabel: localize('Use This Folder') }) ?? [];
+    if (!parent) return;
+    const own = b.kind === 'local' && b.ref !== s.branch;
+    const how = own ? await pick<'existing' | 'new'>([{ label: `Check out '${there}'`, value: 'existing' }, { label: `New branch from '${there}'…`, value: 'new' }], localize(`New Worktree from '${there}'`), '') : { value: 'new' as const };
+    if (!how) return;
+    const name = how.value === 'existing' ? b.name : await vscode.window.showInputBox({ title: localize(`New Worktree from '${there}'`), prompt: localize('New branch name'), value: b.kind === 'remote' ? remoteBranch : `${b.name}-worktree`, ignoreFocusOut: true });
+    if (!name) return; ctx.check();
+    const dir = path.join(parent.fsPath, `${path.basename(ctx.repo.root)}-${name.replace(/[\\/:*?"<>|]+/g, '-')}`);
+    await write(() => addWorktree(ctx.repo, dir, name, how.value === 'new', how.value === 'new' ? b.oid : undefined));
+    const open = localize('Open in New Window');
+    if (await say.info(`Created worktree ${dir}`, open) === open) await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(dir), { forceNewWindow: true });
+    return;
+  }
+  if (action.value === 'track') {
+    type Track = { name: string } | 'none';
+    const now = b.upstream && b.upstream.remote !== '.' ? shortRef(b.upstream.ref) : '';
+    const items: Item<Track>[] = s.refs.filter(r => r.kind === 'remote' && !/\/HEAD$/.test(r.name)).map(r => ({ label: `${r.name === now ? '$(check) ' : ''}${r.name}`, value: { name: r.name } }));
+    items.push({ label: '$(circle-slash) Stop Tracking', description: localize('git branch --unset-upstream'), value: 'none' });
+    const choice = await pick(items, localize(`Track Branch: ${there}`), now ? `Now: ${now}` : 'Not tracking a remote branch');
+    if (!choice) return; ctx.check();
+    const v = choice.value, args = v === 'none' ? ['branch', '--unset-upstream', '--', b.name] : ['branch', `--set-upstream-to=${v.name}`, '--', b.name];
+    const r = await write(() => ctx.repo.result(args, { accept: [1, 128] }));
+    if (r.code !== 0 && !(v === 'none' && !now)) throw new Error(r.stderr.trim() || 'Could not change the tracked branch.');
+    inform(v === 'none' ? `${b.name} no longer tracks a remote branch.` : `${b.name} now tracks ${v.name}.`); return;
   }
   if (action.value === 'rename') {
     const name = await vscode.window.showInputBox({ title: `Rename ${b.name}`, prompt: 'New branch name', value: b.name, ignoreFocusOut: true });

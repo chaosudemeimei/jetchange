@@ -108,7 +108,6 @@ Requirements: an editor with VS Code API 1.90 or newer, and Git on PATH (2.38+ f
 | --- | --- | --- |
 | `branchwork.ideaShortcuts` | `true` | IDEA key bindings |
 | `branchwork.language` | `auto` | Language of the windows, forms and messages: `auto` follows the computer (Windows display language, macOS / Linux locale), `editor` follows the editor, or `en` / `zh-cn`. Command and menu names always follow the editor language. |
-| `branchwork.commit.template` | (empty) | Template for **Use template** in the commit form; empty = `git config commit.template`, else a built-in Conventional Commits template |
 | `branchwork.commit.presentation` | `sidebar` | Where `Ctrl+K` opens the commit form: `sidebar` or `dialog` |
 | `branchwork.log.openOnStartup` | `true` | Show the Git Log once at startup |
 | `branchwork.inlineBlame.enabled` | `true` | Blame on the current line |

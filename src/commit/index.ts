@@ -17,9 +17,7 @@ import { CheckedPaths, DirectoryNode, FileNode, fullLabel, LayoutPreference, typ
 import { type Change, type CommitOptions, commitFiles, parts, printable, selectedPaths, validatePath } from './repository';
 import { type Shelf, dropShelf, restoreShelf, shelfFileTexts, shelveFiles, shelfPaths, shelves } from './shelves';
 import { headText } from './workingDiff';
-import { readFile, stat } from 'node:fs/promises';
-import * as os from 'node:os';
-import { builtinTemplate } from './template';
+import { readFile } from 'node:fs/promises';
 import { changedLineIds, partialLines } from '../diff/lineDiff';
 import { applyRollback, describeRollback, planRollback } from './rollback';
 
@@ -245,35 +243,13 @@ export function registerCommit(host: Host): void {
     const part = scope.parts[scope.owners[scope.rows.indexOf(row)]]; if (!part) throw stale();
     return part;
   }
-  /**
-   * The commit message template, like IDEA: the branchwork.commit.template setting, else the repository's
-   * `git config commit.template` file, else the built-in Conventional Commits template. Cached per file and mtime.
-   */
-  const templates = new Map<string, { mtime: number; text: string }>();
-  async function templateFor(repo: Repo): Promise<string> {
-    const own = vscode.workspace.getConfiguration('branchwork.commit', vscode.Uri.file(repo.root)).get<string>('template', '');
-    if (own.trim()) return own.slice(0, 65536);
-    const r = await repo.result(['config', '--get', '--path', 'commit.template'], { accept: [1] }).catch(() => undefined);
-    let file = r?.code === 0 ? r.stdout.toString('utf8').trim() : '';
-    if (file) {
-      if (file.startsWith('~')) file = path.join(os.homedir(), file.slice(1));
-      if (!path.isAbsolute(file)) file = path.join(repo.root, file);
-      const s = await stat(file).catch(() => undefined);
-      if (s?.isFile() && s.size <= 65536) {
-        const hit = templates.get(file); if (hit && hit.mtime === s.mtimeMs) return hit.text;
-        const text = (await readFile(file, 'utf8').catch(() => '')).replace(/\r\n?/g, '\n').replace(/\n+$/, '');
-        if (text.trim()) { templates.set(file, { mtime: s.mtimeMs, text }); return text; }
-      }
-    }
-    return builtinTemplate(uiLocale());
-  }
   async function readOne(repo: Repo, root: WorktreeNode, wanted: () => boolean): Promise<ComposerScope | undefined> {
       const [snapshot, branch] = await Promise.all([tree.snapshot(root, wanted), tree.branch(root)]);
       if (!snapshot || !wanted() || !tree.current(snapshot.view)) return;
       const notes = new Map<string, string>(); let zh: boolean | undefined;
       for (const r of snapshot.rows) { const p = partials.get(partialKey(repo, r.path)); if (p) notes.set(r.path, (zh ??= uiLocale() === 'zh-cn') ? `部分提交 ${p.selected.length}/${p.total} 行` : `partial ${p.selected.length}/${p.total} lines`); }
-      const [info, template] = await Promise.all([messageInfo(repo).catch(() => ({ text: '', recent: [] as string[], authors: [] as string[] })), templateFor(repo).catch(() => builtinTemplate(uiLocale()))]);
-      const scope = { repo, list: snapshot.view.list, branch, slot: root.slot, rows: snapshot.rows, checked: [...new Set(selected(repo, snapshot.rows).map(c => c.path))], notes, headMessage: info.text, recent: info.recent, authors: info.authors, template };
+      const info = await messageInfo(repo).catch(() => ({ text: '', recent: [] as string[], authors: [] as string[] }));
+      const scope = { repo, list: snapshot.view.list, branch, slot: root.slot, rows: snapshot.rows, checked: [...new Set(selected(repo, snapshot.rows).map(c => c.path))], notes, headMessage: info.text, recent: info.recent, authors: info.authors };
       sessions.set(scope, snapshot.view); return scope;
   }
   let wantAll = false; // Inactive worktrees are normally cached; the all-repositories form needs them fresh.
@@ -354,7 +330,7 @@ export function registerCommit(host: Host): void {
         for (const [k, v] of p.notes ?? []) notes.set(`${i}\0${k}`, v);
       });
       return { repo, list: uiLocale() === 'zh-cn' ? '全部仓库' : 'All repositories', branch: '', slot: main.slot, rows, owners, parts, checked, notes,
-        headMessage: main.headMessage, recent: main.recent, authors: main.authors, template: main.template };
+        headMessage: main.headMessage, recent: main.recent, authors: main.authors };
     },
     toggle(scope, row, checked) {
       const part = partOf(scope, row), snapshot = session(part, part !== scope);
