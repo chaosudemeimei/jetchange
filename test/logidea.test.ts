@@ -111,3 +111,17 @@ test('logPreset: the Show History / Show in Git Log handoff is validated, never 
   assert.deepEqual(logPreset({ search: 'x', junk: true }), { search: 'x' }, 'unknown keys are ignored');
   for (const bad of [{}, { search: '' }, { path: '../x' }, { path: 'a', lines: [9, 3] }, { path: 'a', lines: ['1', 2] }, 'x', 5]) assert.equal(logPreset(bad), undefined, JSON.stringify(bad));
 });
+
+test('Find in history (git log -S): code search finds the commits that added and removed the text, not those that only mention it', async t => {
+  const r = await fixture(t);
+  await put(r, 'a.ts', 'const x = 1;\n'); await r.run(['add', '--', 'a.ts']); await r.run(['commit', '-qm', 'base']);
+  await put(r, 'a.ts', 'const x = 1;\nfunction roundTotals() {}\n'); await r.run(['commit', '-qam', 'add helper']); const added = (await r.run(['rev-parse', 'HEAD'])).trim();
+  await put(r, 'b.ts', 'other\n'); await r.run(['add', '--', 'b.ts']); await r.run(['commit', '-qm', 'mention roundTotals in a message only']);
+  await put(r, 'a.ts', 'const x = 1;\n'); await r.run(['commit', '-qam', 'drop helper']); const removed = (await r.run(['rev-parse', 'HEAD'])).trim();
+  const snap = await snapshot(r);
+  const code = (await page(r, snap, '', 'roundTotals', 0, 50, EMPTY_FILTERS, true)).commits.map(c => c.oid);
+  assert.deepEqual(code, [removed, added], 'added and removed, newest first');
+  const message = (await page(r, snap, '', 'roundTotals', 0, 50, EMPTY_FILTERS)).commits.map(c => c.subject);
+  assert.deepEqual(message, ['mention roundTotals in a message only'], 'a message search is unchanged');
+  assert.deepEqual((await page(r, snap, '', added.slice(0, 8), 0, 50, EMPTY_FILTERS, true)).commits, [], 'in code mode a hash is just text');
+});

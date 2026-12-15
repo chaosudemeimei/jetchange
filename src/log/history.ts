@@ -76,7 +76,8 @@ export function scopeTips(snap: Snapshot, ref: string): string[] {
   }
   return [...new Set(tips)];
 }
-export async function page(repo: Repo, snap: Snapshot, ref: string, search: string, skip: number, count = PAGE, filters: LogFilters = EMPTY_FILTERS): Promise<{ commits: Commit[]; more: boolean; capped: boolean }> {
+/** `code`: `search` is code, not a message: commits whose diff adds or removes that text (git log -S, IDEA's "Find in history"). */
+export async function page(repo: Repo, snap: Snapshot, ref: string, search: string, skip: number, count = PAGE, filters: LogFilters = EMPTY_FILTERS, code = false): Promise<{ commits: Commit[]; more: boolean; capped: boolean }> {
   if (!queryText(search) || !validFilters(filters) || !Number.isInteger(count) || count < 1 || count > PAGE || !Number.isInteger(skip) || skip < 0 || skip >= MAX_COMMITS) throw new Error('Invalid history query or page.');
   const tips = scopeTips(snap, ref);
   const size = Math.min(count, MAX_COMMITS - skip);
@@ -86,10 +87,11 @@ export async function page(repo: Repo, snap: Snapshot, ref: string, search: stri
   const margin = 2 * 86400, start = since ? localDayStart(since) - margin : 0, end = until ? localDayStart(until, true) + margin : Infinity;
   if (!tips.length || end <= 0) return { commits: [], more: false, capped: false };
   const log = ['log', ...pretty, '--no-use-mailmap', '-z'];
-  const input = (ids: string[]) => ({ env: offline, input: ids.map(assertOid).join('\n') + '\n', maxBytes: 4 << 20, timeoutMs: 15000 });
+  // -S compares every commit's diff: allow it more time than a message search.
+  const input = (ids: string[]) => ({ env: offline, input: ids.map(assertOid).join('\n') + '\n', maxBytes: 4 << 20, timeoutMs: code && search ? 120000 : 15000 });
   // IDEA's search box also takes a commit hash: a full or abbreviated hash that names a commit reachable from
   // the scope shows that commit (other filters still apply to text searches only).
-  if (/^[0-9a-f]{4,64}$/i.test(search) && !author && !since && !until && !path) {
+  if (!code && /^[0-9a-f]{4,64}$/i.test(search) && !author && !since && !until && !path) {
     const hit = (await repo.result(['rev-parse', '--verify', '--quiet', '--end-of-options', `${search}^{commit}`], { env: offline, accept: [1, 128] })).stdout.toString('utf8').trim();
     if (/^[0-9a-f]{40,64}$/.test(hit)) {
       const reachable = tips.includes(hit) || (await Promise.all(tips.slice(0, 64).map(t => repo.result(['merge-base', '--is-ancestor', hit, t], { env: offline, accept: [1, 128] })))).some(r => r.code === 0);
@@ -102,7 +104,7 @@ export async function page(repo: Repo, snap: Snapshot, ref: string, search: stri
   }
   const walk = (format: string, offset: number, limit: number) => repo.run([...log, '--topo-order', format,
     `--skip=${offset}`, `--max-count=${limit}`, '--fixed-strings', '--regexp-ignore-case',
-    ...(search ? [`--grep=${search}`] : []), ...(author ? [`--author=${author}`] : []),
+    ...(search ? [code ? `-S${search}` : `--grep=${search}`] : []), ...(author ? [`--author=${author}`] : []),
     ...(start > 0 ? [`--since-as-filter=@${start} +0000`] : []), ...(until ? [`--until=@${end - 1} +0000`] : []),
     // Repo supplies global --literal-pathspecs. Neither a path nor user text can become an option.
     ...(path ? ['--no-follow'] : []), '--stdin', '--', ...(path ? [path] : [])], input(tips));

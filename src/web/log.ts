@@ -88,6 +88,19 @@ function field(label: string, type: string, hint: string, max = MAX_QUERY_TEXT) 
 const messageField = field(T('Message', '信息'), 'search', T('Text or hash', '文本或哈希')), authorField = field('Custom author', 'text', 'Name or email');
 const fromField = field('From (local)', 'date', 'First included commit date'), throughField = field('Through (local)', 'date', 'Last included commit date');
 const pathField = field('Custom path', 'text', 'Literal repo-relative file or directory', MAX_QUERY_PATH);
+// IDEA "Find in history": the same box searches code instead of commit messages (git log -S, added or removed text).
+const codeToggle = makeButton('{ }', () => { setCode(!codeMode()); messageField.input.focus(); if (state?.repo && (messageField.input.value || state.search)) applyInputs(); });
+codeToggle.className = 'log-icon-button log-code-toggle';
+let codeOn = false;
+const codeMode = () => codeOn;
+function setCode(on: boolean): void {
+  codeOn = on; codeToggle.setAttribute('aria-pressed', String(on));
+  codeToggle.title = on ? T('Searching code: commits that added or removed this text (git log -S). Click to search commit messages.', '正在按代码搜索：找出新增或删除了这段文字的提交（git log -S）。点击改回按提交说明搜索。')
+    : T('Search code instead of commit messages: commits that added or removed this text (git log -S)', '改为按代码内容搜索：找出新增或删除了这段文字的提交（git log -S）');
+  codeToggle.setAttribute('aria-label', codeToggle.title);
+  messageField.input.placeholder = on ? T('Code, e.g. a method name', '代码，例如方法名') : T('Text or hash', '文本或哈希'); messageField.input.title = messageField.input.placeholder;
+}
+setCode(false);
 const inputs = { search: messageField.input, author: authorField.input, since: fromField.input, until: throughField.input, path: pathField.input };
 const dateLabel = el('label'), dateSelect = el('select'); dateLabel.className = 'log-field log-date-choice';
 const dates: Record<DatePreset | 'custom', string> = zh ? { all: '日期：全部', today: '今天', yesterday: '昨天', last7: '最近 7 天', last30: '最近 30 天', custom: '选择日期…' }
@@ -110,7 +123,7 @@ const submit = el('button', 'Apply filters'); submit.type = 'submit';
 const clear = makeButton(T('Clear all', '清除'), () => removeScope()); clear.title = T('Clear every filter and show all refs', '清除所有筛选，显示全部');
 const refresh = makeButton('⟳', () => { if (state) port.send({ type: 'refresh', rev: state.rev }); }); refresh.title = T('Refresh', '刷新'); refresh.setAttribute('aria-label', refresh.title); refresh.className = 'log-icon-button';
 tools.noValidate = true; // Report malformed or half-entered dates even if the browser exposes their value as ''.
-tools.append(repository, toggle, scope, messageField.wrap, authorPick, authorField.wrap, dateLabel, fromField.wrap, throughField.wrap, pathPick, pathField.wrap, submit, clear, refresh);
+tools.append(repository, toggle, scope, messageField.wrap, codeToggle, authorPick, authorField.wrap, dateLabel, fromField.wrap, throughField.wrap, pathPick, pathField.wrap, submit, clear, refresh);
 authorField.wrap.hidden = pathField.wrap.hidden = fromField.wrap.hidden = throughField.wrap.hidden = true;
 // IDEA's filter bar: one search box (Enter applies), then dropdown chips. Labels stay for screen readers only.
 tools.classList.add('log-compact'); messageField.wrap.classList.add('log-search'); dateLabel.classList.add('log-chip-field'); submit.hidden = true;
@@ -119,11 +132,11 @@ for (const input of [messageField.input, authorField.input, pathField.input]) in
 type FilterQuery = AppliedQuery & { datePreset?: DatePreset };
 let sent: FilterQuery | undefined, next: FilterQuery | undefined, queryId = 0;
 // Rapid selections (notably the two custom calendar bounds) compose instead of racing the same revision.
-const currentQuery = (): FilterQuery => next ?? sent ?? { ref: state!.ref, search: state!.search, filters: state!.filters };
+const currentQuery = (): FilterQuery => next ?? sent ?? { ref: state!.ref, search: state!.search, filters: state!.filters, ...(state!.code ? { code: true } : {}) };
 function sendQuery(q: FilterQuery): void {
   if (!state?.repo) return;
   if (sent) { next = q; return; }
-  sent = q; port.send({ type: 'query', rev: state.rev, repo: state.repo, queryId: ++queryId, ref: q.ref, search: q.search, filters: q.filters, datePreset: q.datePreset });
+  sent = q; port.send({ type: 'query', rev: state.rev, repo: state.repo, queryId: ++queryId, ref: q.ref, search: q.search, filters: q.filters, datePreset: q.datePreset, ...(q.code && q.search ? { code: true } : {}) });
 }
 const applyRef = (ref: string) => { if (state?.repo) sendQuery({ ...currentQuery(), ref }); };
 function setDraft(q: AppliedQuery, only?: ScopeKey): void {
@@ -213,15 +226,17 @@ for (const input of [inputs.since, inputs.until]) input.addEventListener('change
   if (!state?.repo || fromField.wrap.hidden || !validDates()) return;
   const q = currentQuery(); sendQuery({ ...q, datePreset: undefined, filters: { ...q.filters, since: inputs.since.value, until: inputs.until.value } });
 });
-tools.addEventListener('submit', e => {
-  e.preventDefault(); if (!state?.repo) return;
+tools.addEventListener('submit', e => { e.preventDefault(); applyInputs(); });
+/** Apply the search box and the custom fields (Enter in a field, the form's submit, the { } code toggle). */
+function applyInputs(): unknown {
+  if (!state?.repo) return;
   const { search, author, since, until, path } = inputs, base = currentQuery();
   for (const input of [search, author]) if (!queryText(input.value)) return invalid(input, `Enter a single line of up to ${MAX_QUERY_TEXT} characters.`);
   if (!fromField.wrap.hidden && !validDates()) return;
   if (!queryPath(path.value)) return invalid(path, 'Use a literal repository-relative path with forward slashes. Do not use absolute paths, backslashes, empty segments, or components named ".", ".." or ".git".');
-  sendQuery({ ref: base.ref, search: search.value, datePreset: fromField.wrap.hidden ? base.datePreset : undefined,
+  sendQuery({ ref: base.ref, search: search.value, ...(codeMode() ? { code: true } : {}), datePreset: fromField.wrap.hidden ? base.datePreset : undefined,
     filters: { author: author.value, since: fromField.wrap.hidden ? base.filters.since : since.value, until: throughField.wrap.hidden ? base.filters.until : until.value, path: path.value } });
-});
+}
 scope.addEventListener('change', () => applyRef(scope.value));
 rail.addEventListener('keydown', e => {
   if (e.key === 'Escape' && state?.ref) { e.preventDefault(); rail.querySelector<HTMLButtonElement>('button')?.focus(); applyRef(''); }
@@ -322,7 +337,7 @@ function renderScopes(s: PanelState, previous?: PanelState): void {
   }
 }
 function renderApplied(s: PanelState, previous?: PanelState): void {
-  if (previous && s.repo === previous.repo && s.ref === previous.ref && s.search === previous.search &&
+  if (previous && s.repo === previous.repo && s.ref === previous.ref && s.search === previous.search && !!s.code === !!previous.code &&
     (Object.keys(s.filters) as (keyof typeof s.filters)[]).every(key => s.filters[key] === previous.filters[key])) return;
   const focused = document.hasFocus() && document.activeElement instanceof HTMLButtonElement && applied.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
   const scopes = activeScopes(s); applied.hidden = !s.repo;
@@ -563,6 +578,8 @@ function render(s: PanelState): void {
     setDraft(s); authorField.wrap.hidden = pathField.wrap.hidden = fromField.wrap.hidden = throughField.wrap.hidden = true;
   }
   const desired = again ?? currentQuery();
+  // Follow the applied query, but keep a toggle the user just pressed (nothing searched yet) across refreshes.
+  if (!previous || switched || !!s.code !== !!previous.code || s.search !== previous.search) setCode(!!desired.code);
   if (authorField.wrap.hidden) inputs.author.value = desired.filters.author;
   if (pathField.wrap.hidden) inputs.path.value = desired.filters.path;
   if (fromField.wrap.hidden) {

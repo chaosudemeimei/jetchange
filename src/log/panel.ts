@@ -21,16 +21,16 @@ export function panelReply(x: unknown): x is PanelReply {
   return (x.datePreset === undefined || isDatePreset(x.datePreset)) && (x.planToken === null || token(x.planToken)) && fromHost(x.ref === HEAD_SCOPE ? { ...x, ref: '' } : x);
 }
 
-export type AppliedQuery = Pick<State, 'ref' | 'search' | 'filters'>;
+export type AppliedQuery = Pick<State, 'ref' | 'search' | 'filters' | 'code'>;
 export type ScopeKey = 'ref' | 'search' | keyof LogFilters;
 const scopeLabels: Record<ScopeKey, string> = { ref: 'Ref', search: 'Message', author: 'Author', since: 'From', until: 'Through', path: 'Path' };
 export function activeScopes(q: AppliedQuery): { key: ScopeKey; label: string; value: string }[] {
-  return (Object.keys(scopeLabels) as ScopeKey[]).map(key => ({ key, label: scopeLabels[key], value: key === 'ref' || key === 'search' ? q[key] : q.filters[key] })).filter(s => s.value !== '');
+  return (Object.keys(scopeLabels) as ScopeKey[]).map(key => ({ key, label: key === 'search' && q.code ? 'Code' : scopeLabels[key], value: key === 'ref' || key === 'search' ? q[key] : q.filters[key] })).filter(s => s.value !== '');
 }
 /** Remove one applied constraint, or return to All refs with no constraints. Never mutate a snapshot. */
 export function clearedQuery(q: AppliedQuery, key?: ScopeKey): AppliedQuery {
   if (!key) return { ref: '', search: '', filters: EMPTY_FILTERS };
-  return { ref: key === 'ref' ? '' : q.ref, search: key === 'search' ? '' : q.search,
+  return { ref: key === 'ref' ? '' : q.ref, search: key === 'search' ? '' : q.search, ...(key !== 'search' && q.code ? { code: true } : {}),
     filters: key === 'ref' || key === 'search' ? q.filters : { ...q.filters, [key]: '' } };
 }
 

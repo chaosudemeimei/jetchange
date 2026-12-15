@@ -30,9 +30,10 @@ export interface PlanItem { oid: string; message: string }
 export interface Recovery { label: string; id?: string }
 export interface State { type: 'state'; rev: number; repo: string; head: string; branch: string; refs: Ref[]; ref: string; search: string; filters: LogFilters; rows: Row[]; more: boolean; capped: boolean; recovery: Recovery; /** Several repositories in one log: their folder names, indexed by Row.repo. */ repos?: string[];
   /** IDEA "Show History for Selection": rows are the commits that touched these lines, not a paged walk. */ pinned?: { path: string; from: number; to: number };
-  /** The repository's user.name / user.email: IDEA shows your own commits in bold. */ me?: { name: string; email: string } }
+  /** The repository's user.name / user.email: IDEA shows your own commits in bold. */ me?: { name: string; email: string };
+  /** The search text is code, not a message: commits that added or removed it (git log -S). */ code?: boolean }
 export type ToView = State | ChoiceReply | ChoiceError | { type: 'detail'; rev: number; detail: Details } | { type: 'plan'; rev: number; token: string; branch: string; commits: PlanItem[] } | { type: 'notice'; rev: number; text: string; error: boolean };
-export type ToHost = ChoiceRequest | { type: 'ready' | 'repository' } | { type: 'query'; rev: number; repo?: string; queryId?: number; ref: string; search: string; filters?: LogFilters; datePreset?: DatePreset } | { type: 'copyRevision'; rev: number; oid: string } | { type: 'more'; rev: number } | { type: 'select'; rev: number; oid: string; parent: number } | { type: 'diff'; rev: number; oid: string; parent: number; file: number } | { type: 'act'; rev: number; oid: string; action: Action } | { type: 'apply'; rev: number; token: string; steps: Step[] } | { type: 'recover'; rev: number; id: string; mode: 'abort' | 'continue' };
+export type ToHost = ChoiceRequest | { type: 'ready' | 'repository' } | { type: 'query'; rev: number; repo?: string; queryId?: number; ref: string; search: string; filters?: LogFilters; datePreset?: DatePreset; code?: boolean } | { type: 'copyRevision'; rev: number; oid: string } | { type: 'more'; rev: number } | { type: 'select'; rev: number; oid: string; parent: number } | { type: 'diff'; rev: number; oid: string; parent: number; file: number } | { type: 'act'; rev: number; oid: string; action: Action } | { type: 'apply'; rev: number; token: string; steps: Step[] } | { type: 'recover'; rev: number; id: string; mode: 'abort' | 'continue' };
 
 const record = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
 const text = (x: unknown, max: number): x is string => typeof x === 'string' && x.length <= max && !x.includes('\0');
@@ -69,7 +70,7 @@ export function fromView(x: unknown): x is ToHost {
   if (!int(x.rev)) return false;
   switch (x.type) {
     case 'choices': return choiceShape(x, false);
-    case 'query': return only(x, ['type', 'rev', 'repo', 'queryId', 'ref', 'search', 'filters', 'datePreset']) && (x.queryId === undefined || int(x.queryId)) && (x.repo === undefined || repoName(x.repo)) && refName(x.ref) && queryText(x.search) && (x.filters === undefined || validFilters(x.filters)) && (x.datePreset === undefined || isDatePreset(x.datePreset));
+    case 'query': return only(x, ['type', 'rev', 'repo', 'queryId', 'ref', 'search', 'filters', 'datePreset', 'code']) && (x.code === undefined || typeof x.code === 'boolean') && (x.queryId === undefined || int(x.queryId)) && (x.repo === undefined || repoName(x.repo)) && refName(x.ref) && queryText(x.search) && (x.filters === undefined || validFilters(x.filters)) && (x.datePreset === undefined || isDatePreset(x.datePreset));
     case 'copyRevision': return oid(x.oid);
     case 'more': return true;
     case 'select': return oid(x.oid) && int(x.parent, MAX_LANES);
@@ -90,7 +91,7 @@ const item = (x: unknown): x is PlanItem => record(x) && oid(x.oid) && text(x.me
 export function fromHost(x: unknown): x is ToView {
   if (!record(x) || !int(x.rev)) return false;
   switch (x.type) {
-    case 'state': return (x.me === undefined || (record(x.me) && only(x.me, ['name', 'email']) && text(x.me.name, 320) && text(x.me.email, 320))) && (x.repos === undefined || list(x.repos, 64, (r: unknown) => text(r, 1024))) &&
+    case 'state': return (x.code === undefined || typeof x.code === 'boolean') && (x.me === undefined || (record(x.me) && only(x.me, ['name', 'email']) && text(x.me.name, 320) && text(x.me.email, 320))) && (x.repos === undefined || list(x.repos, 64, (r: unknown) => text(r, 1024))) &&
       (x.pinned === undefined || (record(x.pinned) && only(x.pinned, ['path', 'from', 'to']) && queryPath(x.pinned.path) && !!x.pinned.path && int(x.pinned.from, 1000000) && int(x.pinned.to, 1000000) && x.pinned.from >= 1 && x.pinned.from <= x.pinned.to)) && text(x.repo, 32768) && (x.head === '' || oid(x.head)) && text(x.branch, 1024) && list(x.refs, MAX_REFS, ref) && refName(x.ref) && queryText(x.search) && validFilters(x.filters) && list(x.rows, MAX_COMMITS, row) && typeof x.more === 'boolean' && typeof x.capped === 'boolean' && record(x.recovery) && text(x.recovery.label, 4096) && (x.recovery.id === undefined || token(x.recovery.id));
     case 'choices': return choiceShape(x, true);
     case 'choiceError': return stamped(x) && only(x, [...stampKeys, 'text']) && text(x.text, 1024);

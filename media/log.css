@@ -243,3 +243,7 @@ body:has(> #app.bw-log) { padding: 0; }
 @media (prefers-reduced-motion: reduce) { .bw-log .log-spinner { animation: none; } }
 /* IDEA: your own commits in bold (author email = user.email). */
 .bw-log tr.log-mine .log-summary .log-subject, .bw-log tr.log-mine .log-author { font-weight: 700; }
+
+/* IDEA "Find in history": the { } toggle next to the search box searches code (git log -S). */
+.bw-log .log-code-toggle { font-family: var(--vscode-editor-font-family, monospace); font-size: .9em; padding: 0 5px; }
+.bw-log .log-code-toggle[aria-pressed='true'] { color: var(--vscode-inputOption-activeForeground, var(--vscode-foreground)); background: var(--vscode-inputOption-activeBackground, rgba(53,146,196,.35)); border: 1px solid var(--vscode-inputOption-activeBorder, var(--vscode-focusBorder)); border-radius: 3px; }

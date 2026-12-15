@@ -149,3 +149,15 @@ test('shipped Date presets, custom calendars, manual fallback and reset use the 
   v.button('Clear all').click(); assert.deepEqual(v.query().filters, EMPTY_FILTERS); assert.equal(v.query().search, ''); assert.equal(v.query().ref, ''); v.ack();
   assert.ok(from.parent?.hidden && through.parent?.hidden && manual.parent?.hidden); assert.equal(date.value, 'all');
 });
+
+test('Find in history: the { } toggle sends the search as code (git log -S) and the chip says Code', async () => {
+  const v = await logView();
+  const toggle = v.get(n => n.tag === 'button' && n.className.includes('log-code-toggle')), box = v.get(n => n.tag === 'input' && n.type === 'search');
+  assert.equal(toggle.attrs['aria-pressed'], 'false');
+  box.value = 'roundTotals'; toggle.click();
+  assert.equal(toggle.attrs['aria-pressed'], 'true'); assert.match(box.attrs.placeholder ?? (box as unknown as { placeholder: string }).placeholder ?? '', /Code/);
+  const q = v.query(); assert.equal(q.search, 'roundTotals'); assert.equal(q.code, true);
+  v.ack(); v.post({ ...v.state, code: true });
+  assert.ok(v.root.all().some(n => n.tag === 'button' && n.textContent.startsWith('Code: roundTotals')), 'the chip names the code search');
+  assert.equal(toggle.attrs['aria-pressed'], 'true', 'stays on after the reply');
+});

@@ -5,6 +5,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 ### Added
+- **Find in history by code** (IDEA: Find in history, `git log -S`): the `{ }` button next to the Git Log search box searches the code instead of commit messages and lists the commits that added or removed that text (about 1 s on a repository with years of history). Branch, author, date and path filters still apply.
 - **Commit type dropdown** (Conventional Commits): the commit form's **Type** list (feat, fix, docs, style, refactor, test, chore, each with its meaning) sets `type(scope): ` at the start of the first line and keeps a scope you already typed; it also shows the type the message starts with. An empty scope (`fix(): x`) is committed as `fix: x`. A *Subject n/50* counter turns orange past 50 characters.
 - **Draggable divider** between the changed files and the commit message (drag, arrow keys, double-click for the default height; remembered).
 - **Branch popup like IDEA**: *New Branch from 'X'…*, *Checkout and Rebase onto 'current'* (one `git rebase current X`), *New Worktree from 'X'…* (check X out, or a new branch from X, in another folder) and *Track Branch…* (choose the remote branch, or stop tracking). The popup's entries are shown in Chinese when the UI language is Chinese.
