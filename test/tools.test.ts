@@ -136,7 +136,7 @@ test('tags are local, explicitly confirmed, lightweight even under signing confi
 });
 
 async function linked(t: TestContext, repo: Repo) {
-  const root = await fs.realpath(await fs.mkdtemp(path.join(tmpdir(), 'branchwork-test-linked with space-'))); t.after(() => cleanup(root));
+  const root = await fs.realpath(await fs.mkdtemp(path.join(tmpdir(), 'jetchange-test-linked with space-'))); t.after(() => cleanup(root));
   await repo.run(['worktree', 'add', '-q', '--detach', root, 'HEAD']); return new Repo(await fs.realpath(root));
 }
 test('worktree porcelain keeps literal paths, detached/bare/locked/prunable states and trust boundaries', async t => {
@@ -176,12 +176,12 @@ async function harness(t: TestContext, active?: Repo, repos: Repo[] = active ? [
   provideVscode(api);
   compileFunction(await fs.readFile(entry, 'utf8'), ['exports', 'require'], { filename: entry })(tools, (id: string) => id === 'vscode' ? api : local(id));
   tools.registerTools(host as unknown as Host); t.after(() => subscriptions.forEach(x => x.dispose()));
-  return { state, workspace, calls, steps, errors, copied, dirt, handlers, host, run: (id: string, ...args: unknown[]) => handlers.get(`branchwork.${id}`)!(...args) };
+  return { state, workspace, calls, steps, errors, copied, dirt, handlers, host, run: (id: string, ...args: unknown[]) => handlers.get(`jetchange.${id}`)!(...args) };
 }
 
 test('registration is passive; clone delegates without arguments only on request, fallback does not clone', async t => {
   const h = await harness(t); assert.equal(h.state.count, 0); assert.deepEqual(h.calls, []);
-  assert.deepEqual([...h.handlers.keys()].sort(), ['branchwork.clone', 'branchwork.createTag', 'branchwork.stashes', 'branchwork.worktrees']);
+  assert.deepEqual([...h.handlers.keys()].sort(), ['jetchange.clone', 'jetchange.createTag', 'jetchange.stashes', 'jetchange.worktrees']);
   h.state.builtins = ['git.clone']; await h.run('clone', 'ignored URL', 'ignored directory'); assert.deepEqual(h.calls, [{ id: 'git.clone', args: [] }]);
   h.state.builtins = []; await h.run('clone'); assert.match(h.state.notices.at(-1)!, /No clone was started/); assert.equal(h.calls.length, 1);
   h.state.noticeAction = 'Show Built-in Git Extension'; await h.run('clone'); assert.deepEqual(h.calls.at(-1), { id: 'workbench.extensions.search', args: ['@builtin git'] });

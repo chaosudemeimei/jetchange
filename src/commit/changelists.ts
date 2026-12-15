@@ -13,7 +13,7 @@ export class Changelists {
   constructor(private readonly storage: Storage) {}
   private key(root: string): string {
     const dir = path.resolve(root);
-    return 'branchwork.changelists.v1:' + (process.platform === 'win32' ? dir.toLowerCase() : dir);
+    return 'jetchange.changelists.v1:' + (process.platform === 'win32' ? dir.toLowerCase() : dir);
   }
   state(root: string): State {
     const s = this.storage.get<State>(this.key(root));

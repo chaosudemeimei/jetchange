@@ -58,15 +58,15 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     runWrite: async (repo: Repo, job: () => Promise<unknown>) => { assert.equal(repo, host.repo); writes++; beforeWrite?.(); return job(); }, log: () => {} };
   const api = { Uri, env: { clipboard: { writeText: async (id: string) => { copied.push(id); } } }, workspace: { isTrusted: true,
     getConfiguration: (section: string) => ({ get: (key: string, fallback: boolean) => {
-      if (section + '.' + key === 'branchwork.language') return 'en'; // the Log's display language
-      assert.equal(section + '.' + key, 'branchwork.log.openOnStartup'); assert.equal(fallback, true); return startup ?? fallback;
+      if (section + '.' + key === 'jetchange.language') return 'en'; // the Log's display language
+      assert.equal(section + '.' + key, 'jetchange.log.openOnStartup'); assert.equal(fallback, true); return startup ?? fallback;
     } }), textDocuments: docs, notebookDocuments: notes }, window: { tabGroups: { all: [{ tabs }] }, // The Git Log repository picker (several may be chosen): pick `choice` alone.
       showQuickPick: async (items: { repo?: unknown }[]) => items.filter(i => i.repo === choice),
     registerWebviewViewProvider: (_id: string, provider: { resolveWebviewView: typeof mount }, options: { webviewOptions: { retainContextWhenHidden: boolean } }) => {
       assert.ok(options.webviewOptions.retainContextWhenHidden); mount = provider.resolveWebviewView;
     }, showWarningMessage: (_title: string, _options: unknown, button: string) => { prompts.push(button); return approve ? button : undefined; },
     showInputBox: () => 'created-with-dirty-editor' }, commands: {
-    registerCommand: (id: string, job: () => Promise<void>) => { if (id === 'branchwork.showLog') manualShow = job; },
+    registerCommand: (id: string, job: () => Promise<void>) => { if (id === 'jetchange.showLog') manualShow = job; },
     executeCommand: async (...args: unknown[]) => { focusCalls.push(args); } } };
   const original = Module.prototype.require;
   const shim = t.mock.method(Module.prototype, 'require', function(this: NodeJS.Module, id: string) { return id === 'vscode' ? api : original.call(this, id); });
@@ -74,7 +74,7 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     const { registerLog } = await import('../src/log'); const register = (h: unknown) => registerLog(h as Host);
     api.workspace.isTrusted = false; register(host); api.workspace.isTrusted = true; register({ ...host, repo: undefined });
     startup = false; register(host); assert.deepEqual(focusCalls, []);
-    startup = undefined; register(host); assert.deepEqual(focusCalls, [['branchwork.log.focus', { preserveFocus: true }]]);
+    startup = undefined; register(host); assert.deepEqual(focusCalls, [['jetchange.log.focus', { preserveFocus: true }]]);
   } finally { shim.mock.restore(); }
   mount(view); t.after(() => { disposed.fire(); });
   const last = <T extends PanelReply['type']>(type: T) => {
@@ -167,8 +167,8 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     const q = clearedQuery(state(), 'search'); assert.deepEqual(await query(q.ref, q.search, q.filters), [tip, first]); assert.equal(state().filters.path, 'work');
     assert.deepEqual(await query('refs/tags/release', '', { ...filters, path: 'no such file' }), []); assert.equal(state().more, false);
     const clear = clearedQuery(state()); assert.deepEqual(await query(clear.ref, clear.search, clear.filters), [tip, first]); assert.deepEqual(activeScopes(state()), []);
-    assert.deepEqual(focusCalls, [['branchwork.log.focus', { preserveFocus: true }]], 'refresh and queries must not reveal a panel');
-    await manualShow!(); assert.deepEqual(focusCalls.at(-1), ['branchwork.log.focus'], 'only explicit Show requests focus');
+    assert.deepEqual(focusCalls, [['jetchange.log.focus', { preserveFocus: true }]], 'refresh and queries must not reveal a panel');
+    await manualShow!(); assert.deepEqual(focusCalls.at(-1), ['jetchange.log.focus'], 'only explicit Show requests focus');
   });
 
   await t.test('focus/save, hidden view, empty search, picker cancellation and declined Refresh preserve the edited plan', async () => {

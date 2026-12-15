@@ -36,7 +36,7 @@ export async function applyConfirmed(s: Session, parts: string[], assertEditorSa
     try { await handle.writeFile(idx.bytes); } finally { await handle.close(); }
     await checkIndex(s); // closes the race between the first snapshot check and acquiring index.lock
     const gitDir = await gitPath(repo, '--absolute-git-dir');
-    scratch = await mkdtemp(path.join(gitDir, 'branchwork-merge-'));
+    scratch = await mkdtemp(path.join(gitDir, 'jetchange-merge-'));
     backup = path.join(scratch, 'original'); candidate = path.join(scratch, 'result');
     await checkAttrs();
     const oid = assertOid((await repo.run(['hash-object', '-w', `--path=${s.file}`, '--stdin'], { input: bytes })).trim());

@@ -17,7 +17,7 @@ import { datePresets, EMPTY_FILTERS, filteredHistory, logPreset, presetRange, ty
 import { SnapshotChoices } from './choices';
 import { say } from '../i18n';
 
-const ID = 'branchwork.log';
+const ID = 'jetchange.log';
 const abbrev = (id: string) => id.slice(0, 12);
 const shortBranch = (ref: string) => ref.replace(/^refs\/heads\//, '') || '(detached HEAD)';
 const clipped = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 16000);
@@ -377,7 +377,7 @@ function resolveLog(host: Host, operations: LogOperations, view: vscode.WebviewV
     }
     if (m.type === 'more') { if (more) { await load(); emit(); } return; }
     if (m.type === 'recover') {
-      if (!recovery.id || recovery.id !== m.id) throw new Error('This operation is not owned by Branchwork.');
+      if (!recovery.id || recovery.id !== m.id) throw new Error('This operation is not owned by JetChange.');
       const label = m.mode === 'abort' ? 'Abort' : 'Continue';
       await write(target, 'recover', [`${label} the paused Git operation?`, `${target.root}\n${m.mode === 'abort' ? 'Restore the original branch tip. Conflict resolutions and in-progress changes may be lost.' : 'Commit the staged resolution and resume the confirmed operation.'}`, label], () => operations.recover(target, m.id, m.mode));
       return;
@@ -460,15 +460,15 @@ export function registerLog(host: Host): void {
   host.context.subscriptions.push(vscode.window.registerWebviewViewProvider(ID, { resolveWebviewView: view => {
     const reload: (preset?: LogPreset) => Promise<void> = resolveLog(host, operations, view, () => { if (revisit === reload) revisit = undefined; }, handoff);
     revisit = reload;
-  } }, { webviewOptions: { retainContextWhenHidden: true } }), vscode.commands.registerCommand('branchwork.showLog', async (arg?: unknown) => {
+  } }, { webviewOptions: { retainContextWhenHidden: true } }), vscode.commands.registerCommand('jetchange.showLog', async (arg?: unknown) => {
     await openLog(logPreset(arg));
-  }), vscode.commands.registerCommand('branchwork.showGitHistory', async (arg?: unknown) => {
+  }), vscode.commands.registerCommand('jetchange.showGitHistory', async (arg?: unknown) => {
     await showHistory(arg, false).catch(e => say.error(clipped(e)));
-  }), vscode.commands.registerCommand('branchwork.showGitHistorySelection', async () => {
+  }), vscode.commands.registerCommand('jetchange.showGitHistorySelection', async () => {
     await showHistory(undefined, true).catch(e => say.error(clipped(e)));
   }));
   // Registration runs once, after repository discovery. Never subscribe to focus/save/repo changes to open a panel.
-  if (vscode.workspace.isTrusted && host.repo && vscode.workspace.getConfiguration('branchwork.log').get('openOnStartup', true)) {
+  if (vscode.workspace.isTrusted && host.repo && vscode.workspace.getConfiguration('jetchange.log').get('openOnStartup', true)) {
     void vscode.commands.executeCommand(`${ID}.focus`, { preserveFocus: true }).then(undefined, e => host.log(`Could not reveal Git Log: ${clipped(e)}`));
   }
 }

@@ -7,9 +7,9 @@ import { registerInline } from './inline';
 import { fileWithin, localAbsolute } from './paths';
 import { say } from '../i18n';
 
-const prefix = 'branchwork.insight.';
+const prefix = 'jetchange.insight.';
 function options(uri: vscode.Uri): HistoryOptions {
-  const c = vscode.workspace.getConfiguration('branchwork.localHistory', uri);
+  const c = vscode.workspace.getConfiguration('jetchange.localHistory', uri);
   const exclude = c.get<unknown>('exclude', []);
   return { enabled: c.get('enabled', defaults.enabled), exclude: Array.isArray(exclude) ? exclude : [],
     maxFileBytes: c.get('maxFileBytes', defaults.maxFileBytes), maxVersions: c.get('maxVersions', defaults.maxVersions),
@@ -113,18 +113,18 @@ export function registerInsight(host: Host): void {
   }
   async function toggle(key: string) {
     const uri = activeComparison()?.t.doc.uri ?? vscode.window.activeTextEditor?.document.uri;
-    const cfg = vscode.workspace.getConfiguration('branchwork', uri), level = cfg.inspect<boolean>(key);
+    const cfg = vscode.workspace.getConfiguration('jetchange', uri), level = cfg.inspect<boolean>(key);
     const scope = level?.workspaceFolderValue !== undefined ? vscode.ConfigurationTarget.WorkspaceFolder :
       level?.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
     try { await cfg.update(key, !cfg.get(key, true), scope); }
-    catch { void say.warn('Could not update the Branchwork setting.'); }
+    catch { void say.warn('Could not update the JetChange setting.'); }
   }
   function invalidate() { epoch++; comparisons.clear(); updateContext(); }
   subscriptions.push(vscode.commands.registerCommand(prefix + 'showLocalHistory', () => show(false)),
     vscode.commands.registerCommand(prefix + 'restoreSnapshot', () => show(true)),
     vscode.commands.registerCommand(prefix + 'toggleLocalHistory', () => toggle('localHistory.enabled')),
     vscode.commands.registerCommand(prefix + 'toggleInlineBlame', () => toggle('inlineBlame.enabled')),
-    vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('branchwork.localHistory')) invalidate(); }),
+    vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('jetchange.localHistory')) invalidate(); }),
     vscode.workspace.onDidChangeWorkspaceFolders(invalidate), { dispose: invalidate },
     vscode.window.tabGroups.onDidChangeTabs(e => { for (const tab of e.closed) comparisons.delete(diffKey(tab.input)); updateContext(); }),
     vscode.window.tabGroups.onDidChangeTabGroups(updateContext),

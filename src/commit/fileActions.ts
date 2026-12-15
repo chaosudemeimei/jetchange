@@ -117,7 +117,7 @@ export async function applyFileAction(plan: FileActionPlan, guard: () => void): 
       }
       // Claim the old inode first, then compare it *after* the move. Any simultaneous replacement at target wins.
       // Recovery is outside withIndex's temporary directory. Even an editor holding the old inode can still save there.
-      const recovery = await mkdtemp(path.join(path.dirname(scratch), 'branchwork-revert-')), held = path.join(recovery, 'original');
+      const recovery = await mkdtemp(path.join(path.dirname(scratch), 'jetchange-revert-')), held = path.join(recovery, 'original');
       try { guard(); await rename(target, held); } catch (e) { await rmdir(recovery); throw e; }
       try {
         const original = await lstat(held), bytes = await readRegular(new Repo(recovery), 'original', original, 16 << 20);

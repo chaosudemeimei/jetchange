@@ -25,7 +25,7 @@ body:
     id: extension-version
     attributes:
       label: Extension version
-      description: Shown at the top of the Git Workbench commit form, or in the Extensions view
+      description: Shown at the top of the JetChange commit form, or in the Extensions view
     validations:
       required: true
   - type: input
@@ -48,7 +48,7 @@ body:
       label: Steps to reproduce
       placeholder: |
         1. Open a repository with ...
-        2. In Git Workbench → Commit, check ...
+        2. In JetChange → Commit, check ...
         3. Click ...
     validations:
       required: true
@@ -62,11 +62,11 @@ body:
     id: logs
     attributes:
       label: Output channel
-      description: View → Output → "Branchwork Git"
+      description: View → Output → "JetChange"
       render: text
   - type: checkboxes
     id: shortcuts
     attributes:
       label: Shortcut conflicts
       options:
-        - label: The problem also happens with `branchwork.ideaShortcuts` set to `false`
+        - label: The problem also happens with `jetchange.ideaShortcuts` set to `false`

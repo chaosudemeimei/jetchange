@@ -28,7 +28,7 @@ async function chooseRemote(repo: Repo, title: string): Promise<string | undefin
 const shades = ['rgba(53,146,196,.30)', 'rgba(53,146,196,.22)', 'rgba(53,146,196,.15)', 'rgba(53,146,196,.09)', 'rgba(128,128,128,.07)'];
 function registerAnnotate(host: Host) {
   const kinds = shades.map(bg => vscode.window.createTextEditorDecorationType({ before: { width: '26ch', margin: '0 1ch 0 0', backgroundColor: bg, color: new vscode.ThemeColor('descriptionForeground') } }));
-  const shown = new Set<vscode.TextEditor>(), openId = 'branchwork.annotate.openCommit';
+  const shown = new Set<vscode.TextEditor>(), openId = 'jetchange.annotate.openCommit';
   // Hover links carry only an ephemeral key; the target (repository, commit, path at that commit) stays here.
   let links = new Map<string, { repo: Repo; oid: string; file: string }>(), run = 0;
   const clear = (e: vscode.TextEditor) => { for (const k of kinds) e.setDecorations(k, []); shown.delete(e); };
@@ -62,7 +62,7 @@ function registerAnnotate(host: Host) {
   host.context.subscriptions.push(...kinds,
     // An edit makes the blame stale; closed editors are dropped at the same time.
     vscode.workspace.onDidChangeTextDocument(e => { for (const ed of [...shown]) if (ed.document === e.document) clear(ed); else if (ed.document.isClosed) shown.delete(ed); }),
-    vscode.commands.registerCommand('branchwork.annotate', () => toggle().catch(e => void say.error(errorText(e)))),
+    vscode.commands.registerCommand('jetchange.annotate', () => toggle().catch(e => void say.error(errorText(e)))),
     vscode.commands.registerCommand(openId, async (key?: unknown) => {
       const target = typeof key === 'string' ? links.get(key) : undefined;
       if (!target) { void say.info(t('注释已过期，请重新打开 Blame。', 'The annotation is out of date. Annotate again.')); return; }
@@ -201,10 +201,10 @@ export function registerRepoTools(host: Host): void {
   registerAnnotate(host);
   const run = (job: (host: Host) => Promise<void>) => () => job(host).catch(e => void say.error(errorText(e)));
   host.context.subscriptions.push(
-    vscode.commands.registerCommand('branchwork.tags', run(tagsCommand)),
-    vscode.commands.registerCommand('branchwork.remotes', run(remotesCommand)),
-    vscode.commands.registerCommand('branchwork.createPatch', run(createPatchCommand)),
-    vscode.commands.registerCommand('branchwork.applyPatch', run(applyPatchCommand)),
-    vscode.commands.registerCommand('branchwork.newWorktree', run(newWorktreeCommand)),
-    vscode.commands.registerCommand('branchwork.reflog', run(reflogCommand)));
+    vscode.commands.registerCommand('jetchange.tags', run(tagsCommand)),
+    vscode.commands.registerCommand('jetchange.remotes', run(remotesCommand)),
+    vscode.commands.registerCommand('jetchange.createPatch', run(createPatchCommand)),
+    vscode.commands.registerCommand('jetchange.applyPatch', run(applyPatchCommand)),
+    vscode.commands.registerCommand('jetchange.newWorktree', run(newWorktreeCommand)),
+    vscode.commands.registerCommand('jetchange.reflog', run(reflogCommand)));
 }

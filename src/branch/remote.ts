@@ -54,7 +54,7 @@ async function outgoing(s: Branches, u: Binding): Promise<string[]> {
   if (ff.code) throw new Error('The upstream is ahead or the branches have diverged. Fetch and compare them first. Push will not force or overwrite remote history.');
   const raw = await s.repo.run([...git, 'rev-list', '--topo-order', `--max-count=${previewLimit + 1}`, `${base}..${s.head}`, '--'], local);
   const commits = raw.trimEnd().split('\n').map(assertOid);
-  if (commits.length > previewLimit) throw new Error(`More than ${previewLimit} outgoing commits. Review the full range and push with Git; Branchwork will not ask you to approve an incomplete list.`);
+  if (commits.length > previewLimit) throw new Error(`More than ${previewLimit} outgoing commits. Review the full range and push with Git; JetChange will not ask you to approve an incomplete list.`);
   return commits;
 }
 export interface PushReport { pushed: boolean; message: string }

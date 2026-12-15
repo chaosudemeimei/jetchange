@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const {parseArgs} = require('node:util');
 
-const project = path.resolve(__dirname, '..'), id = 'branchwork.branchwork-git';
+const project = path.resolve(__dirname, '..'), id = 'chaosudemeimei.jetchange';
 const win = process.platform === 'win32', mac = process.platform === 'darwin';
 const help = `Usage: node scripts/host-smoke.cjs [--editor code|cursor|kiro | --binary <absolute GUI executable>]
           [--extension-dir <already extracted VSIX/extension directory>] [--git <absolute git executable>]
@@ -74,7 +74,7 @@ function preflight(dir) {
     const rel = path.relative(dir, real(file));
     if (rel === '..' || rel.startsWith('..' + path.sep) || path.isAbsolute(rel)) throw Error(`Extension payload points outside its package: ${file}`);
   }
-  if (!manifest.contributes?.commands?.some(c => c.command === 'branchwork.showLog')) throw Error('Wait for the integrated manifest before running this smoke test.');
+  if (!manifest.contributes?.commands?.some(c => c.command === 'jetchange.showLog')) throw Error('Wait for the integrated manifest before running this smoke test.');
   return tests;
 }
 function makeEnv(root, git) {
@@ -103,7 +103,7 @@ function prepare(root, git, env, extension, app) {
   fs.writeFileSync(path.join(user, 'settings.json'), JSON.stringify({
     'telemetry.telemetryLevel': 'off', 'update.mode': 'none', 'extensions.autoUpdate': false, 'extensions.autoCheckUpdates': false,
     'extensions.ignoreRecommendations': true, 'workbench.enableExperiments': false, 'workbench.startupEditor': 'none',
-    'window.title': `Branchwork Smoke ${nonce}`, 'window.restoreWindows': 'none', 'window.confirmBeforeClose': 'never', 'workbench.localHistory.enabled': false,
+    'window.title': `JetChange Smoke ${nonce}`, 'window.restoreWindows': 'none', 'window.confirmBeforeClose': 'never', 'workbench.localHistory.enabled': false,
     'files.autoSave': 'off', 'git.path': git, 'git.autofetch': false, 'git.openRepositoryInParentFolders': 'never',
     'git.terminalAuthentication': false, 'git.useIntegratedAskPass': false, 'http.proxy': env.HTTPS_PROXY
   }));
@@ -117,7 +117,7 @@ function prepare(root, git, env, extension, app) {
   run(['add', '--', 'notes.txt']);
   run(['-c', 'user.name=Smoke Fixture', '-c', 'user.email=smoke@example.invalid', '-c', 'commit.gpgSign=false', 'commit', '-qm', `Fixture ${nonce}`]);
   const head = run(['rev-parse', 'HEAD']);
-  Object.assign(env, {BRANCHWORK_SMOKE_ROOT: root, BRANCHWORK_SMOKE_NONCE: nonce, GIT_TRACE2_EVENT: path.join(root, 'git.jsonl').split(path.sep).join('/')});
+  Object.assign(env, {JETCHANGE_SMOKE_ROOT: root, JETCHANGE_SMOKE_NONCE: nonce, GIT_TRACE2_EVENT: path.join(root, 'git.jsonl').split(path.sep).join('/')});
   fs.writeFileSync(path.join(root, 'request.json'), JSON.stringify({nonce, head, extension, app}), {flag: 'wx'});
   return {repo, profile, extensions, nonce, head};
 }
@@ -165,18 +165,18 @@ public static class SmokeJob {
 [SmokeJob]::Enter()
 $start = New-Object System.Diagnostics.ProcessStartInfo
 $start.UseShellExecute = $false
-$start.FileName = $env:BRANCHWORK_JOB_EXE
+$start.FileName = $env:JETCHANGE_JOB_EXE
 # Encode argv for CreateProcess, not for a shell. Neither paths nor arguments are PowerShell source.
-$start.Arguments = (@(foreach ($arg in (ConvertFrom-Json $env:BRANCHWORK_JOB_ARGV)) {
+$start.Arguments = (@(foreach ($arg in (ConvertFrom-Json $env:JETCHANGE_JOB_ARGV)) {
   '"' + (($arg -replace '(\\*)"', '$1$1\"') -replace '(\\+)$', '$1$1') + '"'
 }) -join ' ')
-$start.EnvironmentVariables.Remove('BRANCHWORK_JOB_EXE'); $start.EnvironmentVariables.Remove('BRANCHWORK_JOB_ARGV')
+$start.EnvironmentVariables.Remove('JETCHANGE_JOB_EXE'); $start.EnvironmentVariables.Remove('JETCHANGE_JOB_ARGV')
 $p = [Diagnostics.Process]::Start($start); $p.WaitForExit(); exit $p.ExitCode`;
 async function launch(binary, args, cwd, env, timeout) {
   const options = {cwd, env, detached: !win, stdio: ['ignore', 'pipe', 'pipe']};
   const child = win ? spawn(path.join(env.SystemRoot, 'System32/WindowsPowerShell/v1.0/powershell.exe'),
     ['-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(windowsJob, 'utf16le').toString('base64')],
-    {...options, windowsHide: true, env: {...env, BRANCHWORK_JOB_EXE: binary, BRANCHWORK_JOB_ARGV: JSON.stringify(args)}}) : spawn(binary, args, options);
+    {...options, windowsHide: true, env: {...env, JETCHANGE_JOB_EXE: binary, JETCHANGE_JOB_ARGV: JSON.stringify(args)}}) : spawn(binary, args, options);
   let tail = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', data => { tail = (tail + data.toString()).slice(-2500); });
   const closed = new Promise(resolve => {
@@ -215,7 +215,7 @@ async function main() {
   const binary = o.binary ? executable(o.binary) : findGui(o.editor || 'code');
   const {app, disabled} = appInfo(binary), git = findGit(o.git);
   // The only recursive removal in this runner targets this invocation's mkdtemp return value.
-  const root = fs.mkdtempSync(path.join(real(os.tmpdir()), 'branchwork-host-'));
+  const root = fs.mkdtempSync(path.join(real(os.tmpdir()), 'jetchange-host-'));
   let report;
   try {
     const env = makeEnv(root, git), f = prepare(root, git, env, extension, app);
@@ -233,15 +233,15 @@ async function main() {
     assert.equal(report.id, id); assert.equal(path.relative(extension, report.extension), ''); assert.equal(report.activated, true);
     assert.ok(Array.isArray(report.commands) && Array.isArray(report.views), 'Missing host registry evidence');
     for (const suffix of ['showLog', 'branches', 'commit', 'resolveConflicts', 'insight.showLocalHistory']) {
-      assert.ok(report.commands?.includes(`branchwork.${suffix}`), `Missing command evidence: ${suffix}`);
+      assert.ok(report.commands?.includes(`jetchange.${suffix}`), `Missing command evidence: ${suffix}`);
     }
-    for (const view of ['branchwork.changes', 'branchwork.shelves', 'branchwork.log']) assert.ok(report.views?.includes(view), `Missing view evidence: ${view}`);
+    for (const view of ['jetchange.changes', 'jetchange.shelves', 'jetchange.log']) assert.ok(report.views?.includes(view), `Missing view evidence: ${view}`);
     assert.equal(report.logSelection, f.head, 'Missing fixture webview round-trip');
     assert.equal(report.savedVersions, 2, 'Missing saved history evidence');
   } finally {
     // The async remover also handles Windows read-only loose Git objects; rmSync can return EPERM here.
     await fs.promises.rm(root, {recursive: true, force: true, maxRetries: 8, retryDelay: 200});
   }
-  console.log('BRANCHWORK_HOST_SMOKE ' + JSON.stringify(report));
+  console.log('JETCHANGE_HOST_SMOKE ' + JSON.stringify(report));
 }
 main().catch(error => { console.error('Host smoke failed: ' + error.message); process.exitCode = 1; });

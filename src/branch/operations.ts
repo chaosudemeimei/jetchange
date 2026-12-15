@@ -65,7 +65,7 @@ export class UntrackedInTheWay extends Error {
   constructor(readonly paths: readonly string[], message: string, readonly branch = '', readonly incoming = '') { super(message); }
 }
 /**
- * Move untracked files that block an operation into `<git dir>/branchwork-untracked/<time>/`, keeping their
+ * Move untracked files that block an operation into `<git dir>/jetchange-untracked/<time>/`, keeping their
  * folders. Nothing is deleted, and the folder is outside the worktree, so Git never sees or overwrites it.
  * Refuses if any path became tracked meanwhile. Returns the backup folder.
  */
@@ -75,7 +75,7 @@ export async function moveAside(repo: Repo, paths: readonly string[]): Promise<s
   const tracked = await repo.run(['ls-files', '--cached', '-z', '--', ...rel], { maxBytes: 1 << 20 });
   if (tracked) throw new Error('A file to move is now tracked by Git. Nothing was moved; review the repository and try again.');
   const dir = (await repo.run(['rev-parse', '--absolute-git-dir'])).replace(/\r?\n$/, '');
-  const base = path.join(dir, 'branchwork-untracked', new Date().toISOString().replace(/[:.]/g, '-'));
+  const base = path.join(dir, 'jetchange-untracked', new Date().toISOString().replace(/[:.]/g, '-'));
   for (const p of rel) {
     const from = repo.workPath(p), to = path.join(base, ...p.split('/'));
     await mkdir(path.dirname(to), { recursive: true });
@@ -166,8 +166,8 @@ function mergeMessage(target: Branch, into: string): string {
 export function merge(s: Branches, target: Branch, ffOnly: boolean, autostash = false): Promise<string> {
   // --config-env (unlike -c key=value) supports literal '=' inside a branch name.
   // Ignore per-branch mergeOptions; never bypass hooks or accept extra heads/strategies.
-  return s.repo.run([`--config-env=branch.${current(s)}.mergeOptions=BRANCHWORK_MERGE_DEFAULTS`, '-c', 'submodule.recurse=false', 'merge', ffOnly ? '--ff-only' : '--ff', '--no-edit', autostash ? '--autostash' : '--no-autostash', '--no-overwrite-ignore', '--verify',
-    ...(ffOnly ? [] : ['-m', mergeMessage(target, s.branch)]), '--', target.oid], { env: { BRANCHWORK_MERGE_DEFAULTS: '--verify' } });
+  return s.repo.run([`--config-env=branch.${current(s)}.mergeOptions=JETCHANGE_MERGE_DEFAULTS`, '-c', 'submodule.recurse=false', 'merge', ffOnly ? '--ff-only' : '--ff', '--no-edit', autostash ? '--autostash' : '--no-autostash', '--no-overwrite-ignore', '--verify',
+    ...(ffOnly ? [] : ['-m', mergeMessage(target, s.branch)]), '--', target.oid], { env: { JETCHANGE_MERGE_DEFAULTS: '--verify' } });
 }
 export const rebaseArgs = (onto: string, autostash: boolean) =>
   ['-c', 'submodule.recurse=false', 'rebase', '--merge', '--rebase-merges', autostash ? '--autostash' : '--no-autostash', '--no-update-refs', '--no-autosquash', '--no-fork-point', '--verify', '--', onto];

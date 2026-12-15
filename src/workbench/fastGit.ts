@@ -3,7 +3,7 @@ import * as path from 'node:path';
 
 /**
  * Find a direct Git for reads when PATH's `git` is a wrapper. Returns '' when PATH's git is already a real Git, or no
- * other Git is installed. `explicit` (setting branchwork.git.readPath) wins; "off" disables the detection.
+ * other Git is installed. `explicit` (setting jetchange.git.readPath) wins; "off" disables the detection.
  */
 export function detectReadGit(explicit: string, env: NodeJS.ProcessEnv = process.env, platform = process.platform, exists: (file: string) => boolean = existsSync): string {
   if (explicit === 'off') return '';

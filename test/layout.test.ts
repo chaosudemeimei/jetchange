@@ -100,7 +100,7 @@ class ReadRepo extends Repo {
   }
 }
 async function readRepo(t: TestContext) {
-  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'branchwork-preview-')));
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'jetchange-preview-')));
   t.after(() => cleanup(root)); return new ReadRepo(await realpath(root));
 }
 
@@ -177,10 +177,10 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
     ThemeIcon: Icon, ThemeColor: class { constructor(readonly id: string) {} }, TreeItemCollapsibleState: { Collapsed: 1, Expanded: 2, None: 0 }, TreeItemCheckboxState: { Unchecked: 0, Checked: 1 },
     workspace: { textDocuments: dirty, notebookDocuments: [], getConfiguration: () => ({ get: <T>(key: string, fallback: T) => (key === 'viewer' ? 'editor' : fallback) as T }) }, // the editor's diff path
     commands: { registerCommand: (id: string, fn: (...args: unknown[]) => Promise<void>) => handlers.set(id, fn), executeCommand: (...args: unknown[]) => {
-      calls.push(args); if (args[0] === 'branchwork.push') { assert.equal(writeDepth, 0); if (pushFailure) throw Error('push refused'); return false; }
+      calls.push(args); if (args[0] === 'jetchange.push') { assert.equal(writeDepth, 0); if (pushFailure) throw Error('push refused'); return false; }
     } }, window: { tabGroups: { all: [] }, registerFileDecorationProvider: (p: typeof decorations) => { decorations = p; return { dispose() {} }; },
       createTreeView: (id: string, options: { treeDataProvider: Provider; manageCheckboxStateManually: boolean }) => {
-      if (id === 'branchwork.changes') { provider = options.treeDataProvider; assert.equal(options.manageCheckboxStateManually, true); }
+      if (id === 'jetchange.changes') { provider = options.treeDataProvider; assert.equal(options.manageCheckboxStateManually, true); }
       return { onDidChangeCheckboxState: boxes.event, onDidCollapseElement: collapses.event, selection };
     }, showErrorMessage: (s: string) => errors.push(s), showInformationMessage: () => {},
     async showWarningMessage(s: string, options?: { modal: boolean; detail: string }, action?: string) {
@@ -201,11 +201,11 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
     return mod;
   });
   try { const { registerCommit } = await import('../src/commit'); registerCommit(host as unknown as Host); } finally { shim.mock.restore(); }
-  const run = (id: string, ...args: unknown[]) => handlers.get('branchwork.' + id)!(...args);
+  const run = (id: string, ...args: unknown[]) => handlers.get('jetchange.' + id)!(...args);
   const children = async (node?: ChangesNode) => provider.getChildren(node);
   const item = (node: ChangesNode) => { const i = provider.getTreeItem(node); assert.ok(!(i instanceof Promise)); return i; };
   function decoration(i: TreeItem) {
-    assert.equal(i.resourceUri?.scheme, 'branchwork-changes');
+    assert.equal(i.resourceUri?.scheme, 'jetchange-changes');
     const d = decorations.provideFileDecoration(i.resourceUri!); assert.ok(d?.color);
     assert.equal(d.color, (i.iconPath as Icon).color); assert.equal(d.propagate, false); return d;
   }
@@ -226,7 +226,7 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
   const [tracked, untracked] = await groups(ra); assert.deepEqual([tracked.label, untracked.label], ['Tracked Changes', 'Unversioned Files']);
   assert.equal(item(tracked).collapsibleState, 2); assert.equal(item(untracked).collapsibleState, 1); assert.equal(b.statusReads, 0);
   assert.equal(item(tracked).resourceUri, undefined); assert.equal(item(untracked).resourceUri, undefined);
-  const log = (await contents(true))[0]; assert.equal(item(log).label, noise); assert.equal(item(log).checkboxState, 0); assert.equal(item(log).contextValue, 'branchworkFileUntracked');
+  const log = (await contents(true))[0]; assert.equal(item(log).label, noise); assert.equal(item(log).checkboxState, 0); assert.equal(item(log).contextValue, 'jetchangeFileUntracked');
   assert.equal((item(log).iconPath as Icon).color?.id, 'charts.red'); assert.equal(decoration(item(log)).badge, '?');
   assert.equal(item(log).description, '[?] Untracked'); assert.ok(!item(log).resourceUri!.path.includes(noise));
   await run('addToGitignore', log, [log]); assert.equal(prompts.at(-1)?.action, 'Add to .gitignore'); assert.ok(prompts.at(-1)?.detail.includes('/other.log'));
@@ -270,7 +270,7 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
   dirty.push({ uri: Uri.file(a.workPath(file)), isDirty: true }); await run('revertLocalChanges', moved); assert.match(errors.pop()!, /dirty editor/);
   // IDEA: an unsaved checked file is offered Save and Commit; declining commits nothing.
     const asked = prompts.length; assert.equal(await callbacks.submit(scopeA, [moved.change], 'unsaved', false), false); assert.equal(prompts.at(asked)?.action, 'Save and Commit'); assert.equal(commits, 0); dirty.length = 0;
-  const click = item(moved).command!; assert.equal(click.command, 'branchwork.openWorkingDiff'); await handlers.get(click.command)!(...click.arguments!);
+  const click = item(moved).command!; assert.equal(click.command, 'jetchange.openWorkingDiff'); await handlers.get(click.command)!(...click.arguments!);
   // Left: immutable HEAD snapshot. Right: the real working file, so the diff is editable like IDEA's.
   assert.deepEqual(docs, [{ name: 'HEAD-same.txt', text: 'HEAD A' }]);
   assert.deepEqual(calls.pop(), ['vscode.diff', docs[0], Uri.file(a.workPath(file)), `${file} (HEAD ↔ Working Tree)`, { preview: true }]);
@@ -296,7 +296,7 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
     const submit = () => callbacks.submit(scope, [...scope.rows], 'selected only', true); const pending = submit();
     await assert.rejects(submit(), /already in progress/); wait.release(); modalPause = undefined;
     assert.equal(await pending, true, 'push cancellation or failure does not undo or retry the local commit');
-    assert.deepEqual(calls.pop(), ['branchwork.push', a.root, oid]); assert.match(warnings.pop()!, /local commit is kept/);
+    assert.deepEqual(calls.pop(), ['jetchange.push', a.root, oid]); assert.match(warnings.pop()!, /local commit is kept/);
     assert.deepEqual((await callbacks.read())!.checked, []); await assert.rejects(submit(), /view changed/);
   }
   assert.equal(commits, 2); assert.deepEqual(errors, []);
@@ -305,12 +305,12 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
   assert.equal(ordinary.rows[0].xy,' M'); const promptsBefore = prompts.length; consent = false;
   assert.ok(await callbacks.submit(ordinary, [...ordinary.rows], 'selected only', false)); assert.equal(prompts.length, promptsBefore); assert.equal(commits, 3);
   const manifest = JSON.parse(await readFile(path.resolve(__dirname, '../../src/commit/contributions.json'), 'utf8')) as {
-    commands: { command: string }[]; menus: Record<string, { command: string; when: string }[]>; views: { branchwork: { id: string; type?: string }[] };
+    commands: { command: string }[]; menus: Record<string, { command: string; when: string }[]>; views: { jetchange: { id: string; type?: string }[] };
     configuration: { properties: Record<string, { enum: string[]; default: string }> } };
-  const expected = ['commit', 'openCommitDialog', 'activateCommitRepository', 'createChangelist', 'switchChangelist', 'moveToChangelist', 'shelveSelected', 'shelveAll', 'restoreShelf', 'deleteShelf', 'toggleChangesLayout', 'openWorkingDiff', 'revertLocalChanges', 'addToGitignore'].map(id => 'branchwork.' + id);
+  const expected = ['commit', 'openCommitDialog', 'activateCommitRepository', 'createChangelist', 'switchChangelist', 'moveToChangelist', 'shelveSelected', 'shelveAll', 'restoreShelf', 'deleteShelf', 'toggleChangesLayout', 'openWorkingDiff', 'revertLocalChanges', 'addToGitignore'].map(id => 'jetchange.' + id);
   for (const id of expected) { assert.ok(handlers.has(id)); assert.ok(manifest.commands.some(c => c.command === id)); }
-  assert.deepEqual(manifest.views.branchwork.map(v => v.id), ['branchwork.composer', 'branchwork.changes', 'branchwork.shelves']); assert.equal(manifest.views.branchwork[0].type, 'webview');
-  const setting = manifest.configuration.properties['branchwork.commit.presentation']; assert.deepEqual(setting.enum, ['sidebar', 'dialog']); assert.equal(setting.default, 'sidebar');
-  assert.ok(manifest.menus['view/title'].some(m => m.command === 'branchwork.toggleChangesLayout' && m.when === 'view == branchwork.changes'));
-  assert.ok(manifest.menus['view/item/context'].some(m => m.command === click.command && m.when.includes('branchworkFile')));
+  assert.deepEqual(manifest.views.jetchange.map(v => v.id), ['jetchange.composer', 'jetchange.changes', 'jetchange.shelves']); assert.equal(manifest.views.jetchange[0].type, 'webview');
+  const setting = manifest.configuration.properties['jetchange.commit.presentation']; assert.deepEqual(setting.enum, ['sidebar', 'dialog']); assert.equal(setting.default, 'sidebar');
+  assert.ok(manifest.menus['view/title'].some(m => m.command === 'jetchange.toggleChangesLayout' && m.when === 'view == jetchange.changes'));
+  assert.ok(manifest.menus['view/item/context'].some(m => m.command === click.command && m.when.includes('jetchangeFile')));
 });

@@ -57,7 +57,7 @@ async function stashPicker(s: Session): Promise<void> {
   const rows: Row<'create' | 'clear' | Stash>[] = [{ label: 'Create Git Stash…', description: 'Tracked changes; opt in separately to untracked files', value: 'create' }];
   if (stack.entries.length > 1) rows.push({ label: 'Clear All Stashes…', description: `Remove all ${stack.entries.length} entries`, value: 'clear' });
   for (const entry of stack.entries) rows.push({ label: `stash@{${entry.index}} · ${label(entry.subject)}`, description: short(entry.oid), value: entry });
-  const picked = await pick(rows, `Git Stashes · ${label(s.repo.root)}`, `${stack.entries.length} native Git stash entries · Branchwork Shelves are separate`);
+  const picked = await pick(rows, `Git Stashes · ${label(s.repo.root)}`, `${stack.entries.length} native Git stash entries · JetChange Shelves are separate`);
   if (!picked) return; s.check();
   const entry = picked.value, ui = controls(s, true);
   if (entry === 'clear') { if (await clearStashes(stack, ui)) void say.info('Cleared all Git stashes.'); return; }
@@ -154,8 +154,8 @@ async function clone(): Promise<void> {
 /** Registers handlers only: no Git, clipboard, network, openFolder or clone on activation. */
 export function registerTools(host: Host): void {
   const handlers: Record<string, () => Promise<void>> = {
-    'branchwork.stashes': () => scoped(host, stashPicker), 'branchwork.worktrees': () => scoped(host, worktreePicker),
-    'branchwork.createTag': () => scoped(host, tagPicker), 'branchwork.clone': clone
+    'jetchange.stashes': () => scoped(host, stashPicker), 'jetchange.worktrees': () => scoped(host, worktreePicker),
+    'jetchange.createTag': () => scoped(host, tagPicker), 'jetchange.clone': clone
   };
   for (const [id, handler] of Object.entries(handlers)) host.context.subscriptions.push(vscode.commands.registerCommand(id, async () => {
     try { await handler(); } catch (error) { void say.error(stripVTControlCharacters(error instanceof Error ? error.message : String(error)).slice(0, 4000)); }

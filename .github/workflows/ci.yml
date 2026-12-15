@@ -45,7 +45,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          tmp=$(mktemp -d "$RUNNER_TEMP/branchwork-editor.XXXXXX")
+          tmp=$(mktemp -d "$RUNNER_TEMP/jetchange-editor.XXXXXX")
           curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 2 \
             https://update.code.visualstudio.com/1.90.2/linux-x64/stable -o "$tmp/editor.tgz"
           tar -xzf "$tmp/editor.tgz" -C "$tmp"
@@ -54,5 +54,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: matrix.os == 'ubuntu-latest'
         with:
-          name: branchwork-git-vsix
+          name: jetchange-vsix
           path: dist/*.vsix

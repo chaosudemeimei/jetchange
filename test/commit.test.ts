@@ -47,7 +47,7 @@ test('empty and rejected commits leave the real index, HEAD and working files un
   const r = await fixture(t); await seed(r, { other: 'unchanged' });
   await put(r, 'other', 'staged'); await r.run(['add', '--', 'other']); await put(r, 'other', 'working'); await put(r, odd, bytes);
   const rows = await pick(r, odd), index = await realIndex(r), head = await r.run(['rev-parse', 'HEAD']);
-  const hooks = path.join(r.root, '.git', 'branchwork-test-hooks'); await mkdir(hooks); await r.run(['config', 'core.hooksPath', hooks]);
+  const hooks = path.join(r.root, '.git', 'jetchange-test-hooks'); await mkdir(hooks); await r.run(['config', 'core.hooksPath', hooks]);
   const hook = path.join(hooks, 'commit-msg'); await writeFile(hook, '#!/bin/sh\necho "hook rejected message" >&2\nexit 1\n'); await chmod(hook, 0o755);
   await assert.rejects(commitFiles(r, rows, ' '), /message/i); await assert.rejects(commitFiles(r, [], 'message'), /check/i);
   await assert.rejects(commitFiles(r, rows, 'reject me'), /hook rejected message/);

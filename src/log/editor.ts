@@ -39,8 +39,8 @@ export async function checkTodo(data: EditorData): Promise<number> {
   return done.length;
 }
 async function editor(mode: string, filename: string): Promise<void> {
-  const statePath = process.env.BRANCHWORK_LOG_EDITOR;
-  if (!statePath || !filename) throw new Error('Missing Branchwork editor state.');
+  const statePath = process.env.JETCHANGE_LOG_EDITOR;
+  if (!statePath || !filename) throw new Error('Missing JetChange editor state.');
   const data: EditorData = JSON.parse(await smallFile(statePath, 12 << 20));
   if (!path.isAbsolute(data.gitDir) || !Array.isArray(data.source) || data.source.length > MAX_PLAN || !data.source.every(oid) || !Array.isArray(data.rows) || data.rows.length !== data.source.length || !data.rows.every(r => oid(r.oid) && verbs.includes(r.verb) && typeof r.result === 'string' && r.result.length <= MAX_MESSAGE)) throw new Error('Invalid editor state.');
   const actual = await fs.realpath(path.resolve(filename));

@@ -1,11 +1,11 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-<p align="center"><img src="media/icon.png" width="96" alt="Git Workbench icon"></p>
+<p align="center"><img src="media/icon.png" width="96" alt="JetChange icon"></p>
 
-<h1 align="center">Git Workbench — IntelliJ IDEA Git for VS Code, Cursor and Kiro</h1>
+<h1 align="center">JetChange — IntelliJ IDEA Git for VS Code, Cursor and Kiro</h1>
 
 <p align="center"><b>Moved from IntelliJ IDEA, WebStorm or PyCharm to an AI editor and miss its Git tools?</b><br>
-Git Workbench brings the IDEA Git workflow you already know — commit without staging, changelists, shelf, the Git Log graph, the three-pane merge window, Update Project — to VS Code and the editors built on it.</p>
+JetChange brings the IDEA Git workflow you already know — commit without staging, changelists, shelf, the Git Log graph, the three-pane merge window, Update Project — to VS Code and the editors built on it.</p>
 
 <p align="center">
   <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
@@ -19,7 +19,7 @@ Git Workbench brings the IDEA Git workflow you already know — commit without s
 
 ## Why
 
-AI editors such as Cursor and Kiro are forks of VS Code, so they come with VS Code's Git UI: a staging area, a flat Source Control list and no real log window. If your fingers expect **Ctrl+K** to commit the checked files and **Alt+9** to open the log, Git Workbench gives that back, with the same names, layout and shortcuts as IntelliJ IDEA.
+AI editors such as Cursor and Kiro are forks of VS Code, so they come with VS Code's Git UI: a staging area, a flat Source Control list and no real log window. If your fingers expect **Ctrl+K** to commit the checked files and **Alt+9** to open the log, JetChange gives that back, with the same names, layout and shortcuts as IntelliJ IDEA.
 
 It is a standard VS Code extension: one `.vsix` works in VS Code, Cursor, Kiro and other VS Code-based editors. It runs the `git` on your PATH, needs no account, sends no telemetry and has no runtime dependencies. It works next to the built-in Git extension; nothing has to be disabled.
 
@@ -59,15 +59,15 @@ It is a standard VS Code extension: one `.vsix` works in VS Code, Cursor, Kiro a
 
 *All screenshots are rendered from the extension's own UI code with a fictional demo project (`npm run screenshots`).*
 
-## IntelliJ IDEA → Git Workbench
+## IntelliJ IDEA → JetChange
 
-| In IntelliJ IDEA | In Git Workbench | Shortcut |
+| In IntelliJ IDEA | In JetChange | Shortcut |
 | --- | --- | --- |
 | Commit tool window | Activity Bar **G** icon → **Commit** | `Ctrl+K` |
 | Commit dialog | **Open Commit Dialog…** (same form in an editor tab) | — |
 | Local Changes / Unversioned Files | **Changes by Repository** view | — |
 | Changelists, Shelf | Changes view toolbar, **Shelves** view | — |
-| Git tool window → Log | Bottom panel **Git Workbench → Git Log** | `Alt+9` (`Cmd+9`) |
+| Git tool window → Log | Bottom panel **JetChange → Git Log** | `Alt+9` (`Cmd+9`) |
 | Update Project | Status bar **Git** → Update Project | `Ctrl+T` |
 | Push | Status bar **Git** → Push | `Ctrl+Shift+K` |
 | Branches popup | Status bar branch item | ``Ctrl+Shift+` `` |
@@ -79,20 +79,22 @@ It is a standard VS Code extension: one `.vsix` works in VS Code, Cursor, Kiro a
 | Annotate with Git Blame | Shown on the current line | — |
 | Local History | Editor title → **Show Local History** | — |
 
-On macOS use `Cmd` instead of `Ctrl`. Turn all shortcuts off with `"branchwork.ideaShortcuts": false`.
+On macOS use `Cmd` instead of `Ctrl`. Turn all shortcuts off with `"jetchange.ideaShortcuts": false`.
 
 ## Install
 
-1. Download `branchwork-git-<version>.vsix` from [Releases](https://github.com/chaosudemeimei/git-workbench/releases).
+> **Upgrading from Branchwork / Git Workbench?** Install JetChange, then uninstall Branchwork. Your settings, local history, changelists and commit message history are taken over on first start; shelves keep working.
+
+1. Download `jetchange-<version>.vsix` from [Releases](https://github.com/chaosudemeimei/jetchange/releases).
 2. In VS Code, Cursor or Kiro: Extensions (`Ctrl+Shift+X`) → `…` → **Install from VSIX…** and pick the file.
-   From a terminal: `code --install-extension branchwork-git-<version>.vsix` (use `cursor` or `kiro` instead of `code` for those editors).
+   From a terminal: `code --install-extension jetchange-<version>.vsix` (use `cursor` or `kiro` instead of `code` for those editors).
 3. Reload when asked, open a Git folder and click the **G** icon in the Activity Bar.
 
 Requirements: an editor with VS Code API 1.90 or newer, and Git on PATH (2.38+ for interactive rebase). Trusted local folders only.
 
 ## FAQ
 
-**Which status bar items are Git Workbench?** `⑂ Git` (Git menu) and `⑂ <branch> ↑n ↓n · <repo>` (branches popup). The repository name, `branch*` and sync icon next to them belong to the editor's built-in Git.
+**Which status bar items are JetChange?** `⑂ Git` (Git menu) and `⑂ <branch> ↑n ↓n · <repo>` (branches popup). The repository name, `branch*` and sync icon next to them belong to the editor's built-in Git.
 
 **Commit… vs Open Commit Dialog…?** The same form with the same checked files and message. **Commit…** (`Ctrl+K`) focuses it in the sidebar; **Open Commit Dialog…** opens it in an editor tab when you want more room.
 
@@ -100,20 +102,20 @@ Requirements: an editor with VS Code API 1.90 or newer, and Git on PATH (2.38+ f
 
 **Does it replace the built-in Git?** No. Both run side by side. Hide the built-in Source Control icon if you like (right-click it → Hide).
 
-**Shortcut conflicts?** `Ctrl+K` is the prefix of many built-in chords and `Ctrl+T` opens symbol search. They are only remapped in trusted Git workspaces, outside terminals and text inputs. Set `branchwork.ideaShortcuts` to `false` to keep the editor's own keys.
+**Shortcut conflicts?** `Ctrl+K` is the prefix of many built-in chords and `Ctrl+T` opens symbol search. They are only remapped in trusted Git workspaces, outside terminals and text inputs. Set `jetchange.ideaShortcuts` to `false` to keep the editor's own keys.
 
 ## Settings
 
 | Setting | Default | |
 | --- | --- | --- |
-| `branchwork.ideaShortcuts` | `true` | IDEA key bindings |
-| `branchwork.language` | `auto` | Language of the windows, forms and messages: `auto` follows the computer (Windows display language, macOS / Linux locale), `editor` follows the editor, or `en` / `zh-cn`. Command and menu names always follow the editor language. |
-| `branchwork.commit.beforeCommitChecks` | `true` | Before committing, ask when the added lines contain conflict markers, debug output or TODO/FIXME |
-| `branchwork.git.autofetchMinutes` | `15` | Fetch the remotes in the background every N minutes (0 = off) |
-| `branchwork.commit.presentation` | `sidebar` | Where `Ctrl+K` opens the commit form: `sidebar` or `dialog` |
-| `branchwork.log.openOnStartup` | `true` | Show the Git Log once at startup |
-| `branchwork.inlineBlame.enabled` | `true` | Blame on the current line |
-| `branchwork.localHistory.enabled` | `true` | Snapshot files on save |
+| `jetchange.ideaShortcuts` | `true` | IDEA key bindings |
+| `jetchange.language` | `auto` | Language of the windows, forms and messages: `auto` follows the computer (Windows display language, macOS / Linux locale), `editor` follows the editor, or `en` / `zh-cn`. Command and menu names always follow the editor language. |
+| `jetchange.commit.beforeCommitChecks` | `true` | Before committing, ask when the added lines contain conflict markers, debug output or TODO/FIXME |
+| `jetchange.git.autofetchMinutes` | `15` | Fetch the remotes in the background every N minutes (0 = off) |
+| `jetchange.commit.presentation` | `sidebar` | Where `Ctrl+K` opens the commit form: `sidebar` or `dialog` |
+| `jetchange.log.openOnStartup` | `true` | Show the Git Log once at startup |
+| `jetchange.inlineBlame.enabled` | `true` | Blame on the current line |
+| `jetchange.localHistory.enabled` | `true` | Snapshot files on save |
 
 ## Build from source
 
@@ -121,7 +123,7 @@ Requirements: an editor with VS Code API 1.90 or newer, and Git on PATH (2.38+ f
 npm ci
 npm run compile      # type-check, compile and bundle the webviews
 npm test             # unit tests against real Git in temporary repositories
-npm run package      # dist/branchwork-git-<version>.vsix
+npm run package      # dist/jetchange-<version>.vsix
 ```
 
 Press `F5` in VS Code to try it in an Extension Development Host. See [CONTRIBUTING.md](CONTRIBUTING.md).
@@ -136,7 +138,7 @@ Back up before rewriting history (Reset --hard, interactive rebase). Every such 
 
 ## Related projects
 
-[IdeaGitTool](https://github.com/PGshen/vs-idea-gittool) recreates the Rebased/IntelliJ Git UI with an even wider feature set. [GitLens](https://github.com/gitkraken/vscode-gitlens) is the most complete blame and history explorer. Git Workbench is an independent implementation (see [NOTICE](NOTICE)).
+[IdeaGitTool](https://github.com/PGshen/vs-idea-gittool) recreates the Rebased/IntelliJ Git UI with an even wider feature set. [GitLens](https://github.com/gitkraken/vscode-gitlens) is the most complete blame and history explorer. JetChange is an independent implementation (see [NOTICE](NOTICE)).
 
 ## License
 

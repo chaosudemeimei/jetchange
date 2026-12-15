@@ -14,7 +14,7 @@ function uri({ scheme, path = '', authority = '', query = '', fragment = '' }: P
 }
 const api = { Uri: { from: uri }, ThemeColor: Color, ThemeIcon: Icon };
 function rendered(provider: ChangesDecorations, item: TreeItem) {
-  const resource = item.resourceUri; assert.ok(resource); assert.equal(resource.scheme, 'branchwork-changes');
+  const resource = item.resourceUri; assert.ok(resource); assert.equal(resource.scheme, 'jetchange-changes');
   const icon = item.iconPath, decoration = provider.provideFileDecoration(resource);
   assert.ok(icon instanceof Icon && decoration?.color instanceof Color);
   assert.equal(decoration.color, icon.color); assert.equal(decoration.propagate, false);
@@ -62,7 +62,7 @@ test('worktree names and repo icons keep stable accents across inventory changes
 test('decoration lookup ignores foreign and unissued URIs and releases styles on disposal', () => {
   const provider = new ChangesDecorations(api), item: TreeItem = {};
   provider.file(item, statusAppearance(' M')); const { scheme, path } = rendered(provider, item).resource;
-  for (const other of [{ scheme: 'file', path }, { scheme: 'vscode-remote', path }, { scheme: 'branchwork-snapshot', path },
+  for (const other of [{ scheme: 'file', path }, { scheme: 'vscode-remote', path }, { scheme: 'jetchange-snapshot', path },
     { scheme, path, authority: 'other' }, { scheme, path, query: 'other' }, { scheme, path, fragment: 'other' },
     { scheme, path: '/status' }, { scheme, path: path + '/child' }, { scheme, path: '/worktree/charts.blue' }]) {
     assert.equal(provider.provideFileDecoration(uri(other)), undefined);

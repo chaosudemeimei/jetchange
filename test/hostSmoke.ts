@@ -6,9 +6,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
-const id = 'branchwork.branchwork-git';
-const commands = ['branchwork.showLog', 'branchwork.branches', 'branchwork.commit', 'branchwork.resolveConflicts', 'branchwork.insight.showLocalHistory'];
-const trees = ['branchwork.changes', 'branchwork.shelves'];
+const id = 'chaosudemeimei.jetchange';
+const commands = ['jetchange.showLog', 'jetchange.branches', 'jetchange.commit', 'jetchange.resolveConflicts', 'jetchange.insight.showLocalHistory'];
+const trees = ['jetchange.changes', 'jetchange.shelves'];
 interface Request { nonce: string; head: string; extension: string; app: string }
 interface Contributions { commands?: { command: string }[]; views?: Record<string, { id: string; type?: string }[]> }
 const real = fs.realpathSync.native;
@@ -24,7 +24,7 @@ function dirs(dir: string): fs.Dirent[] {
   try { return fs.readdirSync(dir, { withFileTypes: true }); }
   catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return []; throw e; }
 }
-// Look ONLY in this editor profile's Branchwork workspace storage, never the fixture file, VS Code timeline,
+// Look ONLY in this editor profile's JetChange workspace storage, never the fixture file, VS Code timeline,
 // or a live workspaceStorage. Require the exact bytes, not just a filename, timestamp or a save event.
 function hasSnapshot(root: string, text: string): boolean {
   const storage = path.join(root, 'profile', 'User', 'workspaceStorage');
@@ -47,13 +47,13 @@ async function exerciseSave(root: string, nonce: string) {
   const doc = await vscode.workspace.openTextDocument(uri);
   const editor = await vscode.window.showTextDocument(doc, { preview: false });
   assert.equal(doc.getText(), 'fixture\n');
-  const saves = [1, 2].map(n => `Branchwork smoke save ${n}: ${nonce}\n`);
+  const saves = [1, 2].map(n => `JetChange smoke save ${n}: ${nonce}\n`);
   for (const text of saves) {
     assert.ok(!hasSnapshot(root, text), 'Snapshot must not predate its edit');
     const range = new vscode.Range(doc.positionAt(0), doc.positionAt(doc.getText().length));
     assert.ok(await editor.edit(edit => edit.replace(range, text))); assert.ok(doc.isDirty);
     assert.ok(await doc.save(), 'Editor save failed'); assert.equal(fs.readFileSync(uri.fsPath, 'utf8'), text);
-    await until('Branchwork to persist this editor save', () => hasSnapshot(root, text));
+    await until('JetChange to persist this editor save', () => hasSnapshot(root, text));
   }
   assert.ok(saves.every(text => hasSnapshot(root, text)), 'Both saves must remain after the second replaces the working file');
   return saves.length;
@@ -74,7 +74,7 @@ function successfulGitCommands(root: string, from = 0): string[][] {
 }
 function didRun(argv: string[][], ...args: string[]): boolean { return argv.some(a => args.every(s => a.includes(s))); }
 async function exerciseViews(root: string, head: string) {
-  for (const name of [...trees, 'branchwork.composer']) await vscode.commands.executeCommand(`${name}.focus`);
+  for (const name of [...trees, 'jetchange.composer']) await vscode.commands.executeCommand(`${name}.focus`);
   await until('Changes and Shelves tree providers to query the fixture', () => {
     const argv = successfulGitCommands(root);
     return didRun(argv, 'status', '--porcelain=v1', '--find-renames') && didRun(argv, 'for-each-ref', 'refs/branchwork/shelves/');
@@ -83,7 +83,7 @@ async function exerciseViews(root: string, head: string) {
   // Its browser bundle sends ready, receives state, renders rows and selects the first commit. Only that
   // return message requests these detail queries for our exact fixture HEAD. This is not a pixel/DOM test.
   const beforeShowLog = gitEvents(root).length;
-  await vscode.commands.executeCommand('branchwork.showLog');
+  await vscode.commands.executeCommand('jetchange.showLog');
   await until('the Git Log webview to request details for the fixture commit', () => {
     const argv = successfulGitCommands(root, beforeShowLog);
     return didRun(argv, 'log', '--topo-order', '--stdin') && didRun(argv, 'show', '--no-patch', head) &&
@@ -93,8 +93,8 @@ async function exerciseViews(root: string, head: string) {
 
 /** VS Code's native test runner awaits this promise and exits the isolated desktop process. */
 export async function run(): Promise<void> {
-  const root = process.env.BRANCHWORK_SMOKE_ROOT, nonce = process.env.BRANCHWORK_SMOKE_NONCE;
-  assert.ok(root && path.isAbsolute(root) && /^branchwork-host-[a-z0-9]+$/i.test(path.basename(root)), 'Use scripts/host-smoke.cjs');
+  const root = process.env.JETCHANGE_SMOKE_ROOT, nonce = process.env.JETCHANGE_SMOKE_NONCE;
+  assert.ok(root && path.isAbsolute(root) && /^jetchange-host-[a-z0-9]+$/i.test(path.basename(root)), 'Use scripts/host-smoke.cjs');
   assert.ok(nonce && /^[\da-f-]{36}$/.test(nonce) && samePath(os.tmpdir(), path.join(root, 'tmp')), 'Not an isolated test environment');
   const request: Request = JSON.parse(fs.readFileSync(path.join(root, 'request.json'), 'utf8'));
   assert.equal(request.nonce, nonce); assert.match(request.head, /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/);
@@ -103,7 +103,7 @@ export async function run(): Promise<void> {
   try {
     assert.equal(vscode.env.uiKind, vscode.UIKind.Desktop); assert.ok(!vscode.env.remoteName);
     assert.ok(samePath(vscode.env.appRoot, request.app), 'Unexpected editor binary');
-    assert.equal(vscode.workspace.getConfiguration('window').inspect<string>('title')?.globalValue, `Branchwork Smoke ${nonce}`,
+    assert.equal(vscode.workspace.getConfiguration('window').inspect<string>('title')?.globalValue, `JetChange Smoke ${nonce}`,
       'Effective user settings are not from this run. Do not edit any file.');
     const folders = vscode.workspace.workspaceFolders;
     assert.ok(folders?.length === 1 && folders[0].uri.scheme === 'file' && !folders[0].uri.authority &&
@@ -126,13 +126,13 @@ export async function run(): Promise<void> {
     }
     const views = Object.values(manifest.views ?? {}).flat();
     for (const tree of trees) assert.ok(views.some(v => v.id === tree && (!v.type || v.type === 'tree')), `Missing tree ${tree}`);
-    assert.ok(views.some(v => v.id === 'branchwork.log' && v.type === 'webview'), 'Missing Git Log webview contribution');
+    assert.ok(views.some(v => v.id === 'jetchange.log' && v.type === 'webview'), 'Missing Git Log webview contribution');
     stage = 'eligible editor save';
     const savedVersions = await exerciseSave(root, nonce);
     stage = 'view entrypoints and Git Log round-trip';
     await exerciseViews(root, request.head);
     result({status: 'passed', id, activated: ext.isActive, extension: real(ext.extensionPath), version: ext.packageJSON.version, editor: vscode.env.appName,
-      vscode: vscode.version, commands, views: [...trees, 'branchwork.log'], logSelection: request.head, savedVersions});
+      vscode: vscode.version, commands, views: [...trees, 'jetchange.log'], logSelection: request.head, savedVersions});
   } catch (error) {
     result({status: 'failed', stage, error: error instanceof Error ? error.message : String(error)}); throw error;
   }

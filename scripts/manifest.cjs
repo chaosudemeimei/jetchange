@@ -8,32 +8,32 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '..'), file = path.join(root, 'package.json');
 const p = JSON.parse(fs.readFileSync(file, 'utf8'));
 const check = process.argv.includes('--check');
-const keyboard = 'isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)';
+const keyboard = 'isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)';
 const c = {
   viewsContainers: {
-    activitybar: [{ id: 'branchwork', title: '%branchwork.workbench.title%', icon: 'media/branch.svg' }],
-    panel: [{ id: 'branchwork-history', title: '%branchwork.workbench.title%', icon: 'media/branch.svg' }]
+    activitybar: [{ id: 'jetchange', title: '%jetchange.workbench.title%', icon: 'media/branch.svg' }],
+    panel: [{ id: 'jetchange-history', title: '%jetchange.workbench.title%', icon: 'media/branch.svg' }]
   },
   commands: [
-    { command: 'branchwork.selectRepository', title: 'Select Repository…', category: 'Branchwork', icon: '$(repo)' },
-    { command: 'branchwork.refresh', title: 'Refresh Repositories', category: 'Branchwork', icon: '$(refresh)' }
+    { command: 'jetchange.selectRepository', title: 'Select Repository…', category: 'JetChange', icon: '$(repo)' },
+    { command: 'jetchange.refresh', title: 'Refresh Repositories', category: 'JetChange', icon: '$(refresh)' }
   ],
   views: {}, viewsWelcome: [],
   menus: { 'view/title': [
-    { command: 'branchwork.selectRepository', when: 'view == branchwork.changes || view == branchwork.log', group: 'navigation@8' },
-    { command: 'branchwork.refresh', when: 'view == branchwork.changes || view == branchwork.shelves', group: 'navigation@9' }
+    { command: 'jetchange.selectRepository', when: 'view == jetchange.changes || view == jetchange.log', group: 'navigation@8' },
+    { command: 'jetchange.refresh', when: 'view == jetchange.changes || view == jetchange.shelves', group: 'navigation@9' }
   ] },
-  configuration: { title: 'Branchwork Git', properties: {
-    'branchwork.ideaShortcuts': { type: 'boolean', default: true, description: 'Enable IntelliJ-inspired keyboard shortcuts in trusted Git workspaces. Turn off to restore native key chords.' }
+  configuration: { title: 'JetChange', properties: {
+    'jetchange.ideaShortcuts': { type: 'boolean', default: true, description: 'Enable IntelliJ-inspired keyboard shortcuts in trusted Git workspaces. Turn off to restore native key chords.' }
   } },
-  keybindings: [['branchwork.commit', 'ctrl+k', 'cmd+k'], ['branchwork.push', 'ctrl+shift+k', 'cmd+shift+k'], ['branchwork.updateProject', 'ctrl+t', 'cmd+t'],
-    ['branchwork.showLog', 'alt+9', 'cmd+9'], ['branchwork.branches', 'ctrl+shift+`', 'ctrl+shift+`'], ['branchwork.gitMenu', 'alt+`', 'ctrl+v']]
+  keybindings: [['jetchange.commit', 'ctrl+k', 'cmd+k'], ['jetchange.push', 'ctrl+shift+k', 'cmd+shift+k'], ['jetchange.updateProject', 'ctrl+t', 'cmd+t'],
+    ['jetchange.showLog', 'alt+9', 'cmd+9'], ['jetchange.branches', 'ctrl+shift+`', 'ctrl+shift+`'], ['jetchange.gitMenu', 'alt+`', 'ctrl+v']]
     .map(([command, key, mac]) => ({ command, key, mac, when: keyboard })).concat(
     // IDEA in the Changes view: Ctrl+D Show Diff, Ctrl+Alt+Z Rollback. In the editor, Ctrl+Alt+Z rolls back the open file.
     // (The commit form handles both keys itself; the editor keeps its own Ctrl+D.)
-    { command: 'branchwork.openWorkingDiff', key: 'ctrl+d', mac: 'cmd+d', when: `${keyboard} && focusedView == 'branchwork.changes'` },
-    { command: 'branchwork.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', when: `${keyboard} && focusedView == 'branchwork.changes'` },
-    { command: 'branchwork.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', args: { editor: true }, when: `${keyboard} && editorTextFocus && resourceScheme == 'file' && !editorReadonly` })
+    { command: 'jetchange.openWorkingDiff', key: 'ctrl+d', mac: 'cmd+d', when: `${keyboard} && focusedView == 'jetchange.changes'` },
+    { command: 'jetchange.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', when: `${keyboard} && focusedView == 'jetchange.changes'` },
+    { command: 'jetchange.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', args: { editor: true }, when: `${keyboard} && editorTextFocus && resourceScheme == 'file' && !editorReadonly` })
 };
 for (const mod of ['commit', 'log', 'merge', 'insight', 'branch', 'tools', 'history', 'repo']) {
   const f = JSON.parse(fs.readFileSync(path.join(root, 'src', mod, 'contributions.json'), 'utf8'));
@@ -45,11 +45,11 @@ const ids = c.commands.map(x => x.command);
 if (new Set(ids).size !== ids.length) throw Error('Duplicate contributed command');
 
 // Externalize visible strings. Keys are stable identifiers, not English text.
-const nls = { 'branchwork.workbench.title': 'Git Workbench' };
+const nls = { 'jetchange.workbench.title': 'JetChange' };
 const ref = (key, text) => { if (nls[key] !== undefined && nls[key] !== text) throw Error(`Conflicting text for ${key}`); nls[key] = text; return `%${key}%`; };
 for (const cmd of c.commands) {
   cmd.title = ref(`command.${cmd.command}`, cmd.title);
-  if (cmd.category) cmd.category = ref('category.branchwork', cmd.category);
+  if (cmd.category) cmd.category = ref('category.jetchange', cmd.category);
 }
 for (const items of Object.values(c.views)) for (const v of items) {
   v.name = ref(`view.${v.id}.name`, v.name);

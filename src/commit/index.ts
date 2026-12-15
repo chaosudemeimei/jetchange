@@ -22,7 +22,7 @@ import { readFile } from 'node:fs/promises';
 import { changedLineIds, partialLines } from '../diff/lineDiff';
 import { applyRollback, describeRollback, planRollback } from './rollback';
 
-const changesId = 'branchwork.changes', shelvesId = 'branchwork.shelves';
+const changesId = 'jetchange.changes', shelvesId = 'jetchange.shelves';
 const stale = () => new Error('The view changed. Select the file, worktree or shelf again.');
 const docName = (file: string) => (file.split('/').pop() || 'file').replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-120);
 const preview = (paths: string[]) => paths.slice(0, 10).map(printable).join('\n') + (paths.length > 10 ? `\n…and ${paths.length - 10} more` : '');
@@ -35,27 +35,27 @@ function treeItem(node: Exclude<ChangesNode, WorktreeNode>, checks: CheckedPaths
   const state = vscode.TreeItemCollapsibleState;
   if (node instanceof GroupNode) {
     const item = new vscode.TreeItem(node.label, !node.children.length ? state.None : node.unversioned ? state.Collapsed : state.Expanded);
-    item.id = node.id; item.description = String(node.count); item.contextValue = 'branchworkChangeGroup';
+    item.id = node.id; item.description = String(node.count); item.contextValue = 'jetchangeChangeGroup';
     item.iconPath = new vscode.ThemeIcon(node.unversioned ? 'files' : 'source-control');
     item.accessibilityInformation = { label: `${node.label}, ${node.count} changes in ${rootPath(node.view.repo)}` }; return item;
   }
   if (node instanceof DirectoryNode) {
     const item = new vscode.TreeItem(node.label, node.children.length ? state.Collapsed : state.None);
-    item.id = node.id; item.contextValue = 'branchworkChangeDirectory'; item.iconPath = vscode.ThemeIcon.Folder;
+    item.id = node.id; item.contextValue = 'jetchangeChangeDirectory'; item.iconPath = vscode.ThemeIcon.Folder;
     item.tooltip = printable(node.path); item.accessibilityInformation = { label: `Directory ${item.tooltip}` }; return item;
   }
   const item = new vscode.TreeItem(node.label, state.None), row = node.change, label = fullLabel(row), look = statusAppearance(row.xy);
   item.id = node.id; item.description = `[${look.badge}] ${look.text}`;
-  item.contextValue = isUntracked(row) ? 'branchworkFileUntracked' : canRevert(row) ? 'branchworkFileRevertible' : 'branchworkFileTracked';
+  item.contextValue = isUntracked(row) ? 'jetchangeFileUntracked' : canRevert(row) ? 'jetchangeFileRevertible' : 'jetchangeFileTracked';
   decorations.file(item, look);
   item.checkboxState = checks.has(node.view.repo.root, row.path) ? vscode.TreeItemCheckboxState.Checked : vscode.TreeItemCheckboxState.Unchecked;
   item.tooltip = `${label}\n${look.text}\n${rootPath(node.view.repo)}\nOpen Working Diff (HEAD ↔ disk). Check to include the full working version.`;
   item.accessibilityInformation = { label: `${label}, ${look.text}, worktree ${rootPath(node.view.repo)}` };
-  item.command = { command: 'branchwork.openWorkingDiff', title: 'Open Working Diff', arguments: [node] }; return item;
+  item.command = { command: 'jetchange.openWorkingDiff', title: 'Open Working Diff', arguments: [node] }; return item;
 }
 class ShelfItem extends vscode.TreeItem {
   constructor(readonly repo: Repo, readonly shelf: Shelf, readonly version: number) {
-    super(printable(shelf.label)); this.id = JSON.stringify([repo.root, shelf.ref]); this.contextValue = 'branchworkShelf';
+    super(printable(shelf.label)); this.id = JSON.stringify([repo.root, shelf.ref]); this.contextValue = 'jetchangeShelf';
     this.iconPath = new vscode.ThemeIcon('archive'); this.description = `${shelf.count} paths · ${new Date(shelf.created).toLocaleString()}`;
     this.tooltip = `${printable(shelf.label)}\n${this.description}\n${shelf.ref}`;
     this.accessibilityInformation = { label: `${printable(shelf.label)}, ${this.description}` };
@@ -68,10 +68,10 @@ class ShelfFileItem extends ShelfItem {
     super(repo, shelf, version);
     const dir = path.posix.dirname(file);
     this.label = path.posix.basename(file); this.description = dir === '.' ? '' : dir;
-    this.id = JSON.stringify([repo.root, shelf.ref, file]); this.contextValue = 'branchworkShelfFile';
+    this.id = JSON.stringify([repo.root, shelf.ref, file]); this.contextValue = 'jetchangeShelfFile';
     this.iconPath = vscode.ThemeIcon.File; this.resourceUri = vscode.Uri.file(repo.workPath(file)); this.tooltip = `${file}\n${printable(shelf.label)}`;
     this.accessibilityInformation = { label: file }; this.collapsibleState = vscode.TreeItemCollapsibleState.None;
-    this.command = { command: 'branchwork.showShelfDiff', title: 'Show Diff', arguments: [this] };
+    this.command = { command: 'jetchange.showShelfDiff', title: 'Show Diff', arguments: [this] };
   }
 }
 /** Only resolve dirty editor paths. Discovered roots are canonical; supported Git targets cannot traverse symlinks. */
@@ -132,7 +132,7 @@ export function registerCommit(host: Host): void {
   async function rootItem(node: WorktreeNode) {
     const branch = printable(await tree.branch(node)), active = node.repo === host.repo;
     const item = new vscode.TreeItem(`${printable(node.name)} · ${branch}`, active ? vscode.TreeItemCollapsibleState.Expanded : vscode.TreeItemCollapsibleState.Collapsed);
-    item.id = node.id; item.contextValue = active ? 'branchworkActiveWorktree' : 'branchworkWorktree';
+    item.id = node.id; item.contextValue = active ? 'jetchangeActiveWorktree' : 'jetchangeWorktree';
     item.description = `${active ? 'Active · ' : ''}#${node.slot + 1} · ${rootPath(node.repo)}`;
     decorations.worktree(item, node.accent);
     item.tooltip = `${item.label}\n${item.description}\nChangelist: ${printable(lists.state(node.repo.root).active)}`;
@@ -181,7 +181,7 @@ export function registerCommit(host: Host): void {
   const partialKey = (repo: Repo, file: string) => `${repo.root}\0${file}`;
   /** IDEA Amend and message history (Ctrl+M): HEAD's message and recent messages, read once per HEAD. */
   const messages = new Map<string, { head: string; text: string; recent: string[]; authors: string[] }>();
-  const historyKey = 'branchwork.commit.messages';
+  const historyKey = 'jetchange.commit.messages';
   async function messageInfo(repo: Repo): Promise<{ text: string; recent: string[]; authors: string[] }> {
     const head = (await repo.result(['rev-parse', '--verify', '--quiet', 'HEAD'], { accept: [1] }).catch(() => undefined))?.stdout.toString().trim() ?? '';
     const cached = messages.get(repo.root); if (cached && cached.head === head) return cached;
@@ -200,7 +200,7 @@ export function registerCommit(host: Host): void {
     for (const p of parts(row)) validatePath(p);
     const previous = row.from ?? row.path, file = repo.workPath(row.path), head = await headText(repo, previous);
     // IDEA's compare window: blue/green/grey, changed words, » to revert a change to HEAD, Save. Text files only.
-    if (lstatSync(file, { throwIfNoEntry: false })?.isFile() && vscode.workspace.getConfiguration('branchwork.diff').get<string>('viewer', 'idea') === 'idea') {
+    if (lstatSync(file, { throwIfNoEntry: false })?.isFile() && vscode.workspace.getConfiguration('jetchange.diff').get<string>('viewer', 'idea') === 'idea') {
       const zh = uiLocale() === 'zh-cn';
       if (await showFileDiff(host, { repo, file: row.path, otherText: head, fileSide: 'right', panelTitle: `${docName(row.path)} (HEAD ↔ ${zh ? '工作区' : 'Working Tree'})`,
         otherTitle: `HEAD · ${previous}`, fileTitle: `${zh ? '你的版本' : 'Your version'} · ${row.path}`,
@@ -285,7 +285,7 @@ export function registerCommit(host: Host): void {
         }
         guard();
         // IDEA "Before Commit": leftover conflict markers, debug output and TODO/FIXME in the lines this commit adds.
-        if (expected.length && vscode.workspace.getConfiguration('branchwork.commit', vscode.Uri.file(repo.root)).get<boolean>('beforeCommitChecks', true)) {
+        if (expected.length && vscode.workspace.getConfiguration('jetchange.commit', vscode.Uri.file(repo.root)).get<boolean>('beforeCommitChecks', true)) {
           const findings = await scanChanges(repo, expected).catch(() => []);
           if (findings.length) {
             const zh = uiLocale() === 'zh-cn', count = (k: string) => findings.filter(x => x.kind === k).length;
@@ -293,7 +293,7 @@ export function registerCommit(host: Host): void {
             const sample = findings.slice(0, 12).map(x => `${x.file}:${x.line}  ${x.text}`).join('\n') + (findings.length > 12 ? (zh ? `\n…还有 ${findings.length - 12} 处` : `\n…and ${findings.length - 12} more`) : '');
             const go = zh ? '仍然提交' : 'Commit Anyway';
             if (await say.warn(zh ? `提交前检查：新增的代码里有 ${kinds}` : `Before commit: the added lines contain ${kinds}`,
-              { modal: true, detail: sample + (zh ? '\n\n可以在设置 branchwork.commit.beforeCommitChecks 里关掉这项检查。' : '\n\nTurn this check off with the setting branchwork.commit.beforeCommitChecks.') }, go) !== go) return false;
+              { modal: true, detail: sample + (zh ? '\n\n可以在设置 jetchange.commit.beforeCommitChecks 里关掉这项检查。' : '\n\nTurn this check off with the setting jetchange.commit.beforeCommitChecks.') }, go) !== go) return false;
             guard();
           }
         }
@@ -335,7 +335,7 @@ export function registerCommit(host: Host): void {
         else {
           // Never nest the push in runWrite or retry the commit. The push handler checks this exact worktree and HEAD.
           try {
-            const pushed = await vscode.commands.executeCommand<boolean>('branchwork.push', repo.root, oid);
+            const pushed = await vscode.commands.executeCommand<boolean>('jetchange.push', repo.root, oid);
             if (pushed === true) void say.info(`${summary}. Push completed.`);
             else void say.warn(`${summary}. The local commit is kept; no successful push was confirmed.`);
           } catch (e) { void say.warn(`${summary}. The local commit is kept. Push did not complete: ${errorText(e)}`); }
@@ -415,7 +415,7 @@ export function registerCommit(host: Host): void {
     if (item instanceof ShelfItem ? item.version !== shelfVersion || host.repo !== item.repo : !tree.current(item.view)) throw stale();
   }
   function register(id: string, fn: (arg?: unknown, multi?: unknown) => Promise<void>) {
-    subs.push(vscode.commands.registerCommand(`branchwork.${id}`, async (...args: [unknown?, unknown?]) => {
+    subs.push(vscode.commands.registerCommand(`jetchange.${id}`, async (...args: [unknown?, unknown?]) => {
       try { await fn(...args); } catch (e) { const s = errorText(e); host.log(s); void say.error(s); }
     }));
   }
@@ -480,7 +480,7 @@ export function registerCommit(host: Host): void {
       const guard = () => { assertCurrent(file); active(repo); guardSaved(repo, kind === 'ignore' ? [file.change.path, '.gitignore'] : [file.change.path]); };
       guard(); const plan = await prepareFileAction(repo, file.change, kind); guard();
       const name = printable(file.change.path), detail = kind === 'revert'
-        ? `Path: ${name}\n\n${file.change.xy[1] === 'D' ? 'Recreate this missing file' : 'Replace the unstaged working version of this file'} using its current staged (index) version, not HEAD. Staged content and other working paths are kept.${plan.original ? '\n\nKeep the displaced file for recovery in this worktree’s Git directory (branchwork-revert-*/original). It is not staged or pushed. Its location will be shown; it stays there until you remove it.' : ''}`
+        ? `Path: ${name}\n\n${file.change.xy[1] === 'D' ? 'Recreate this missing file' : 'Replace the unstaged working version of this file'} using its current staged (index) version, not HEAD. Staged content and other working paths are kept.${plan.original ? '\n\nKeep the displaced file for recovery in this worktree’s Git directory (jetchange-revert-*/original). It is not staged or pushed. Its location will be shown; it stays there until you remove it.' : ''}`
         : `Path: ${name}\n\nAppend the literal rule ${plan.pattern!} to the worktree’s root .gitignore. This does not delete or stage either file.`;
       if (!await confirm(repo, action, detail)) return;
       let recovery: string | undefined;
@@ -557,8 +557,8 @@ export function registerCommit(host: Host): void {
   async function chooseShelf(repo: Repo, item?: Item): Promise<Shelf | undefined> {
     if (item instanceof ShelfItem) return item.shelf;
     const options = (await shelves(repo)).map(s => ({ label: printable(s.label), description: new Date(s.created).toLocaleString(), shelf: s }));
-    if (!options.length) { void say.info('No Branchwork shelves in this repository.'); return; }
-    return (await vscode.window.showQuickPick(options, { title: 'Choose a Branchwork shelf' }))?.shelf;
+    if (!options.length) { void say.info('No JetChange shelves in this repository.'); return; }
+    return (await vscode.window.showQuickPick(options, { title: 'Choose a JetChange shelf' }))?.shelf;
   }
   register('showShelfDiff', async (arg?: unknown) => {
     if (!(arg instanceof ShelfFileItem)) return;

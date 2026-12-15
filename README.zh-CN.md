@@ -1,11 +1,11 @@
 [English](./README.md) | [简体中文](./README.zh-CN.md)
 
-<p align="center"><img src="media/icon.png" width="96" alt="Git Workbench 图标"></p>
+<p align="center"><img src="media/icon.png" width="96" alt="JetChange 图标"></p>
 
-<h1 align="center">Git Workbench：把 IntelliJ IDEA 的 Git 搬到 VS Code、Cursor 和 Kiro</h1>
+<h1 align="center">JetChange：把 IntelliJ IDEA 的 Git 搬到 VS Code、Cursor 和 Kiro</h1>
 
 <p align="center"><b>从 IntelliJ IDEA、WebStorm、PyCharm 换到 AI 编辑器后，最想念的是不是它的 Git？</b><br>
-Git Workbench 把你熟悉的 IDEA Git 用法搬到 VS Code 及基于它的编辑器上：免暂存提交、更改列表、搁置、Git 日志提交图、三栏合并窗口、更新项目。</p>
+JetChange 把你熟悉的 IDEA Git 用法搬到 VS Code 及基于它的编辑器上：免暂存提交、更改列表、搁置、Git 日志提交图、三栏合并窗口、更新项目。</p>
 
 <p align="center">
   <a href="./LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue.svg"></a>
@@ -19,7 +19,7 @@ Git Workbench 把你熟悉的 IDEA Git 用法搬到 VS Code 及基于它的编�
 
 ## 为什么做这个
 
-Cursor、Kiro 这类 AI 编辑器都基于 VS Code，Git 界面也沿用 VS Code 那一套：有暂存区，源代码管理是一个平铺列表，没有像样的日志窗口。如果你习惯了 **Ctrl+K** 提交勾选的文件、**Alt+9** 打开日志，Git Workbench 能把这些找回来，名称、布局和快捷键都和 IntelliJ IDEA 一致。
+Cursor、Kiro 这类 AI 编辑器都基于 VS Code，Git 界面也沿用 VS Code 那一套：有暂存区，源代码管理是一个平铺列表，没有像样的日志窗口。如果你习惯了 **Ctrl+K** 提交勾选的文件、**Alt+9** 打开日志，JetChange 能把这些找回来，名称、布局和快捷键都和 IntelliJ IDEA 一致。
 
 它是一个标准的 VS Code 扩展：同一个 `.vsix` 可以装在 VS Code、Cursor、Kiro 以及其他基于 VS Code 的编辑器里。它调用你 PATH 里的 `git`，不需要账号，不收集任何数据，没有运行时依赖。它和内置 Git 扩展可以同时使用，不需要禁用任何东西。
 
@@ -61,13 +61,13 @@ Cursor、Kiro 这类 AI 编辑器都基于 VS Code，Git 界面也沿用 VS Code
 
 ## IntelliJ IDEA 功能在哪
 
-| IntelliJ IDEA | Git Workbench 中的位置 | 快捷键 |
+| IntelliJ IDEA | JetChange 中的位置 | 快捷键 |
 | --- | --- | --- |
 | 提交工具窗口 | 活动栏 **G** 图标 → **提交** | `Ctrl+K` |
 | 提交对话框 | **打开提交对话框…**（同一个表单，在编辑器标签页中） | — |
 | 本地更改 / 未版本化文件 | **按仓库分组的改动** 视图 | — |
 | 更改列表、搁置 | 改动视图工具栏、**搁置** 视图 | — |
-| Git 工具窗口 → 日志 | 底部面板 **Git 工作台 → Git 日志** | `Alt+9`（`Cmd+9`） |
+| Git 工具窗口 → 日志 | 底部面板 **JetChange → Git 日志** | `Alt+9`（`Cmd+9`） |
 | 更新项目 | 状态栏 **Git** → 更新项目 | `Ctrl+T` |
 | 推送 | 状态栏 **Git** → 推送 | `Ctrl+Shift+K` |
 | 分支弹窗 | 状态栏分支项 | ``Ctrl+Shift+` `` |
@@ -79,20 +79,22 @@ Cursor、Kiro 这类 AI 编辑器都基于 VS Code，Git 界面也沿用 VS Code
 | Git Blame 注解 | 显示在当前行 | — |
 | 本地历史 | 编辑器标题栏 → **显示本地历史** | — |
 
-macOS 上用 `Cmd` 代替 `Ctrl`。要关闭全部快捷键，设置 `"branchwork.ideaShortcuts": false`。
+macOS 上用 `Cmd` 代替 `Ctrl`。要关闭全部快捷键，设置 `"jetchange.ideaShortcuts": false`。
 
 ## 安装
 
-1. 从 [Releases](https://github.com/chaosudemeimei/git-workbench/releases) 下载 `branchwork-git-<版本>.vsix`。
+> **从 Branchwork / Git Workbench 升级？** 安装 JetChange 后卸载 Branchwork。第一次启动时会接管你的设置、本地历史、更改列表和提交说明历史，搁置照常可用。
+
+1. 从 [Releases](https://github.com/chaosudemeimei/jetchange/releases) 下载 `jetchange-<版本>.vsix`。
 2. 在 VS Code、Cursor 或 Kiro 中：扩展面板（`Ctrl+Shift+X`）→ `…` → **从 VSIX 安装…**，选择这个文件。
-   也可以在终端执行 `code --install-extension branchwork-git-<版本>.vsix`（Cursor 和 Kiro 把 `code` 换成 `cursor` 或 `kiro`）。
+   也可以在终端执行 `code --install-extension jetchange-<版本>.vsix`（Cursor 和 Kiro 把 `code` 换成 `cursor` 或 `kiro`）。
 3. 按提示重新加载，打开一个 Git 文件夹，点活动栏里的 **G** 图标。
 
 要求：编辑器支持 VS Code API 1.90 及以上，PATH 里有 Git（交互式变基需要 2.38+），只在受信任的本地文件夹中工作。
 
 ## 常见问题
 
-**状态栏里哪些是 Git Workbench 的？** `⑂ Git`（Git 菜单）和 `⑂ <分支> ↑n ↓n · <仓库>`（分支弹窗）。旁边的仓库名、`分支*` 和同步图标属于编辑器内置的 Git。
+**状态栏里哪些是 JetChange 的？** `⑂ Git`（Git 菜单）和 `⑂ <分支> ↑n ↓n · <仓库>`（分支弹窗）。旁边的仓库名、`分支*` 和同步图标属于编辑器内置的 Git。
 
 **“提交…”和“打开提交对话框…”有什么区别？** 是同一个表单，勾选的文件和提交说明完全共享。**提交…**（`Ctrl+K`）聚焦侧边栏里的表单；**打开提交对话框…** 在编辑器标签页里打开，适合需要更大空间的时候。
 
@@ -100,20 +102,20 @@ macOS 上用 `Cmd` 代替 `Ctrl`。要关闭全部快捷键，设置 `"branchwor
 
 **会替代内置 Git 吗？** 不会，两者并存。不想看到内置的源代码管理图标，可以右键它 → 隐藏。
 
-**快捷键冲突怎么办？** `Ctrl+K` 是很多内置组合键的前缀，`Ctrl+T` 原本是符号搜索。插件只在受信任的 Git 工作区里、并且不在终端和输入框时改用 IDEA 快捷键。把 `branchwork.ideaShortcuts` 设为 `false` 可恢复编辑器自己的按键。
+**快捷键冲突怎么办？** `Ctrl+K` 是很多内置组合键的前缀，`Ctrl+T` 原本是符号搜索。插件只在受信任的 Git 工作区里、并且不在终端和输入框时改用 IDEA 快捷键。把 `jetchange.ideaShortcuts` 设为 `false` 可恢复编辑器自己的按键。
 
 ## 设置项
 
 | 设置 | 默认值 | 说明 |
 | --- | --- | --- |
-| `branchwork.ideaShortcuts` | `true` | IDEA 快捷键 |
-| `branchwork.language` | `auto` | 窗口、表单和提示的语言：`auto` 跟随电脑（Windows 显示语言、macOS / Linux 区域设置），`editor` 跟随编辑器，或固定为 `en` / `zh-cn`。命令和菜单名称由编辑器翻译，始终跟随编辑器语言。 |
-| `branchwork.commit.beforeCommitChecks` | `true` | 提交前检查新增的代码：有冲突标记、调试输出或 TODO/FIXME 时先提醒 |
-| `branchwork.git.autofetchMinutes` | `15` | 每隔 N 分钟在后台获取远程（0 = 关闭） |
-| `branchwork.commit.presentation` | `sidebar` | `Ctrl+K` 打开侧边栏表单（`sidebar`）还是对话框（`dialog`） |
-| `branchwork.log.openOnStartup` | `true` | 启动时显示一次 Git 日志 |
-| `branchwork.inlineBlame.enabled` | `true` | 当前行 Blame |
-| `branchwork.localHistory.enabled` | `true` | 保存时快照 |
+| `jetchange.ideaShortcuts` | `true` | IDEA 快捷键 |
+| `jetchange.language` | `auto` | 窗口、表单和提示的语言：`auto` 跟随电脑（Windows 显示语言、macOS / Linux 区域设置），`editor` 跟随编辑器，或固定为 `en` / `zh-cn`。命令和菜单名称由编辑器翻译，始终跟随编辑器语言。 |
+| `jetchange.commit.beforeCommitChecks` | `true` | 提交前检查新增的代码：有冲突标记、调试输出或 TODO/FIXME 时先提醒 |
+| `jetchange.git.autofetchMinutes` | `15` | 每隔 N 分钟在后台获取远程（0 = 关闭） |
+| `jetchange.commit.presentation` | `sidebar` | `Ctrl+K` 打开侧边栏表单（`sidebar`）还是对话框（`dialog`） |
+| `jetchange.log.openOnStartup` | `true` | 启动时显示一次 Git 日志 |
+| `jetchange.inlineBlame.enabled` | `true` | 当前行 Blame |
+| `jetchange.localHistory.enabled` | `true` | 保存时快照 |
 
 ## 从源码构建
 
@@ -121,7 +123,7 @@ macOS 上用 `Cmd` 代替 `Ctrl`。要关闭全部快捷键，设置 `"branchwor
 npm ci
 npm run compile      # 类型检查、编译并打包 webview
 npm test             # 在临时仓库里用真实 Git 跑单元测试
-npm run package      # 生成 dist/branchwork-git-<版本>.vsix
+npm run package      # 生成 dist/jetchange-<版本>.vsix
 ```
 
 在 VS Code 里按 `F5` 可以在扩展开发宿主中试用。详见 [CONTRIBUTING.md](CONTRIBUTING.md)。
@@ -136,7 +138,7 @@ npm run package      # 生成 dist/branchwork-git-<版本>.vsix
 
 ## 相关项目
 
-[IdeaGitTool](https://github.com/PGshen/vs-idea-gittool) 复刻 Rebased / IntelliJ 的 Git 界面，功能面更广。[GitLens](https://github.com/gitkraken/vscode-gitlens) 是最完整的 Blame 和历史浏览工具。Git Workbench 是独立实现（见 [NOTICE](NOTICE)）。
+[IdeaGitTool](https://github.com/PGshen/vs-idea-gittool) 复刻 Rebased / IntelliJ 的 Git 界面，功能面更广。[GitLens](https://github.com/gitkraken/vscode-gitlens) 是最完整的 Blame 和历史浏览工具。JetChange 是独立实现（见 [NOTICE](NOTICE)）。
 
 ## 许可证
 

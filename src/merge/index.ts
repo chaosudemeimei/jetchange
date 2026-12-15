@@ -12,7 +12,7 @@ import { openConflicts } from './conflicts';
 import { inProgress } from '../branch/refs';
 import { say } from '../i18n';
 
-const commandId = 'branchwork.resolveConflicts';
+const commandId = 'jetchange.resolveConflicts';
 const describe = (error: unknown) => error instanceof Error ? error.message : String(error);
 function pathKey(file: string): string {
   let resolved = path.resolve(file);
@@ -42,8 +42,8 @@ function editorGuard(target: string) {
 
 export function registerMerge(host: Host): void {
   const panels = new Map<string, vscode.WebviewPanel>(), opening = new Set<string>();
-  const status = vscode.window.createStatusBarItem('branchwork.merge', vscode.StatusBarAlignment.Left, 49);
-  status.name = 'Branchwork Merge Conflicts'; status.command = commandId;
+  const status = vscode.window.createStatusBarItem('jetchange.merge', vscode.StatusBarAlignment.Left, 49);
+  status.name = 'JetChange Merge Conflicts'; status.command = commandId;
   let generation = 0, timer: ReturnType<typeof setTimeout> | undefined, previous: Repo | undefined;
   const refresh = () => {
     const id = ++generation, repo = host.repo;
@@ -78,7 +78,7 @@ export function registerMerge(host: Host): void {
       const session = await openConflict(repo, file);
       // An open editor may still inspect/copy a disk-based preview. Never save or close that editor for the user.
       try { guard.check(); } catch (e) { session.model.note += ` Preview uses the saved file only. ${describe(e)}`; }
-      const panel = vscode.window.createWebviewPanel('branchwork.merge', `Merge: ${file}`, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
+      const panel = vscode.window.createWebviewPanel('jetchange.merge', `Merge: ${file}`, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
       panels.set(key, panel); let closed = false, busy = false;
       const check = () => { if (closed) throw new Error('The merge preview was closed.'); guard.check(); };
       const send = (m: ToView) => { if (!closed) void panel.webview.postMessage(m); };

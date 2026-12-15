@@ -109,7 +109,7 @@ export async function createStash(s: Stashes, includeUntracked: boolean, message
   const mode = includeUntracked ? 'untracked' : 'tracked', before = await workingVersion(s.repo, mode);
   const scope = includeUntracked ? 'tracked and non-ignored untracked' : 'tracked only';
   return confirmed(s.repo, ui, { title: 'Create a native Git stash?', button: 'Create Stash',
-    detail: `Save and clear changes (${scope}) at ${s.at.head}. Ignored files are not included. This is not a Branchwork Shelf.\n${before.paths.length} path(s): ${before.paths.slice(0, 8).map(printable).join(', ')}${before.paths.length > 8 ? ', …' : ''}` }, async () => {
+    detail: `Save and clear changes (${scope}) at ${s.at.head}. Ignored files are not included. This is not a JetChange Shelf.\n${before.paths.length} path(s): ${before.paths.slice(0, 8).map(printable).join(', ')}${before.paths.length > 8 ? ', …' : ''}` }, async () => {
     if ((await workingVersion(s.repo, mode)).version !== before.version) throw new Error('Working files or staged versions changed. Review the stash again; nothing was stashed.');
     await verifyStack(s);
   }, async () => {
@@ -175,7 +175,7 @@ async function dropLocked(s: Stashes, item: Stash, guard: () => void): Promise<v
       if (ps && (!ps.isFile() || ps.size > (32 << 20) || (await fs.readFile(packed, 'latin1')).includes(' refs/stash\n'))) throw unsupported();
     }
     await lock(log + '.lock'); ownLog = true;
-    scratch = await fs.mkdtemp(path.join(common, 'branchwork-stash-'));
+    scratch = await fs.mkdtemp(path.join(common, 'jetchange-stash-'));
     const privateRef = path.join(scratch, 'refs', 'stash'), privateLog = path.join(scratch, 'logs', 'refs', 'stash'), backup = path.join(scratch, 'original-reflog');
     const env = { GIT_DIR: scratch, GIT_COMMON_DIR: scratch, GIT_OBJECT_DIRECTORY: path.join(scratch, 'objects'), GIT_NO_LAZY_FETCH: '1' };
     await r.run(['init', '--bare', '--quiet', '--template=', '--ref-format=files', `--object-format=${item.oid.length === 64 ? 'sha256' : 'sha1'}`], { env });
@@ -260,6 +260,6 @@ export async function clearStashes(s: Stashes, ui: Controls): Promise<boolean> {
   const same = async () => { const live = await listStashes(s.repo); if (live.entries.length !== s.entries.length || live.entries.some((e, i) => e.oid !== s.entries[i].oid)) throw stackChanged(); };
   await same();
   return confirmed(s.repo, ui, { title: `Clear all ${s.entries.length} Git stashes?`, button: 'Clear All Stashes',
-    detail: `${s.entries.slice(0, 10).map(e => `${slot(e.index)} · ${printable(e.subject)}`).join('\n')}${s.entries.length > 10 ? '\n…' : ''}\n\nThis removes every stash entry. It cannot be undone from Git Workbench.` }, same,
+    detail: `${s.entries.slice(0, 10).map(e => `${slot(e.index)} · ${printable(e.subject)}`).join('\n')}${s.entries.length > 10 ? '\n…' : ''}\n\nThis removes every stash entry. It cannot be undone from JetChange.` }, same,
   async () => { await s.repo.run(['stash', 'clear']); });
 }

@@ -13,7 +13,7 @@ test('status bar: the branch item stays visible when a status read fails, and fi
   const listeners = new Set<() => void>();
   const api = { StatusBarAlignment: { Left: 1 }, ProgressLocation: { Window: 1, Notification: 2 }, env: { language: 'en' },
     workspace: { isTrusted: true, getConfiguration: () => ({ get: (_k: string, f: unknown) => f }), textDocuments: [], notebookDocuments: [], onDidChangeConfiguration: () => ({ dispose() {} }) },
-    window: { createStatusBarItem: (id: string) => id === 'branchwork.branches' ? item : { show() {}, hide() {}, dispose() {} }, tabGroups: { all: [] } },
+    window: { createStatusBarItem: (id: string) => id === 'jetchange.branches' ? item : { show() {}, hide() {}, dispose() {} }, tabGroups: { all: [] } },
     commands: { registerCommand: () => ({ dispose() {} }), executeCommand: async () => {} } };
   const original = Module.prototype.require;
   const shim = t.mock.method(Module.prototype, 'require', function(this: NodeJS.Module, id: string) { return id === 'vscode' ? api : original.call(this, id); });

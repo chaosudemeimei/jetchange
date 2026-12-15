@@ -30,10 +30,10 @@ export async function planRollback(repo: Repo, rows: readonly Change[]): Promise
   return { repo, restore: paths.filter(p => inHead.has(p)), unversion: paths.filter(p => !inHead.has(p)) };
 }
 
-/** Copy every existing working file of the plan to `<git dir>/branchwork-rollback/<time>/` before anything changes. */
+/** Copy every existing working file of the plan to `<git dir>/jetchange-rollback/<time>/` before anything changes. */
 async function backup(plan: RollbackPlan): Promise<string | undefined> {
   const gitDir = (await plan.repo.run(['rev-parse', '--path-format=absolute', '--git-dir'], { env: local })).replace(/\r?\n$/, '');
-  const dir = path.join(gitDir, 'branchwork-rollback', new Date().toISOString().replace(/[:.]/g, '-'));
+  const dir = path.join(gitDir, 'jetchange-rollback', new Date().toISOString().replace(/[:.]/g, '-'));
   let copied = 0;
   for (const file of [...plan.restore, ...plan.unversion]) {
     const source = plan.repo.workPath(file);
@@ -63,6 +63,6 @@ export function describeRollback(plan: RollbackPlan): string {
   return [
     plan.restore.length ? `Restore to HEAD (your edits in these files are discarded):\n${list(plan.restore)}` : '',
     plan.unversion.length ? `Remove from version control, keep the file on disk (added since HEAD):\n${list(plan.unversion)}` : '',
-    'A copy of each current working file is saved first in the Git directory (branchwork-rollback), and the location is shown afterwards.'
+    'A copy of each current working file is saved first in the Git directory (jetchange-rollback), and the location is shown afterwards.'
   ].filter(Boolean).join('\n\n');
 }

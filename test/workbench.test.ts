@@ -7,7 +7,7 @@ import { discoverRoots, Worktrees, within } from '../src/workbench/roots';
 import { cleanup } from './fixture';
 
 test('discovery handles multi-root worktrees and selects deeper repositories only on request', async t => {
-  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'branchwork-roots-')));
+  const root = await realpath(await mkdtemp(path.join(tmpdir(), 'jetchange-roots-')));
   t.after(() => cleanup(root));
   const group = path.join(root, 'group'), a = path.join(group,'a'), b = path.join(group,'b'), deep = path.join(group,'more','deep'), outside = path.join(root,'outside');
   for (const dir of [a,deep,outside,path.join(group,'node_modules','vendor')]) await mkdir(path.join(dir,'.git'),{recursive:true});

@@ -28,7 +28,7 @@ function guardEditors(repo: Repo, files: readonly string[]): void {
 export async function openConflicts(host: Host, repo: Repo, mergeFile: (file: string) => Promise<void>): Promise<void> {
   const existing = open.get(repo.root); if (existing) { existing.reveal(); return; }
   const zh = () => uiLocale() === 'zh-cn';
-  const panel = vscode.window.createWebviewPanel('branchwork.conflicts', zh() ? `冲突 · ${path.basename(repo.root)}` : `Conflicts · ${path.basename(repo.root)}`, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
+  const panel = vscode.window.createWebviewPanel('jetchange.conflicts', zh() ? `冲突 · ${path.basename(repo.root)}` : `Conflicts · ${path.basename(repo.root)}`, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
   open.set(repo.root, panel);
   let revision = 0, busy = false, notice = '', closed = false, list: Conflict[] = [], operation: ConflictOperation | undefined, branch = '';
   const model = (): ConflictsModel => ({ revision, locale: uiLocale(), repo: path.basename(repo.root), branch, operation, busy, notice,

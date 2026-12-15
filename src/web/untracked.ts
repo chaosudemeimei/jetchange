@@ -13,7 +13,7 @@ const strings = {
     files: (n: number) => `${n} file${n === 1 ? '' : 's'}`,
     delete: 'Delete (Delete)', groupBy: 'Group By', repo: 'Repository', module: 'Module', dir: 'Directory',
     expand: 'Expand All', collapse: 'Collapse All', ok: 'OK', go: (op: string) => `Continue ${op}`,
-    move: 'Move Aside and Continue', moveTip: 'Move these files into .git/branchwork-untracked/<time>/ (nothing is deleted), then continue',
+    move: 'Move Aside and Continue', moveTip: 'Move these files into .git/jetchange-untracked/<time>/ (nothing is deleted), then continue',
     tip: 'Double-click a file to compare it with the incoming version. Delete moves files to the Recycle Bin.',
     done: 'All files in the way are handled. Click Continue to run the operation again.'
   },
@@ -24,7 +24,7 @@ const strings = {
     files: (n: number) => `${n} 个文件`,
     delete: '删除 (Delete)', groupBy: '分组依据', repo: '仓库', module: '模块', dir: '目录',
     expand: '全部展开', collapse: '全部折叠', ok: '确定', go: (op: string) => `继续${op}`,
-    move: '移到备份并继续', moveTip: '把这些文件移到 .git/branchwork-untracked/<时间>/（不删除任何东西），然后继续',
+    move: '移到备份并继续', moveTip: '把这些文件移到 .git/jetchange-untracked/<时间>/（不删除任何东西），然后继续',
     tip: '双击文件可对比你的文件和将要合并进来的版本。删除会把文件移到回收站。',
     done: '挡路的文件都已处理，点“继续”重新执行。'
   }

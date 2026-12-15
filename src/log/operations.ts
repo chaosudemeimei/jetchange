@@ -82,12 +82,12 @@ export function instructions(plan: Plan, steps: Step[]): Instruction[] {
   return rows;
 }
 async function withEditor<T>(data: EditorData, run: (env: NodeJS.ProcessEnv) => Promise<T>): Promise<T> {
-  const tmp = await fs.mkdtemp(path.join(await fs.realpath(tmpdir()), 'branchwork-log-'));
+  const tmp = await fs.mkdtemp(path.join(await fs.realpath(tmpdir()), 'jetchange-log-'));
   const state = path.join(tmp, 'plan.json');
   try {
     await fs.writeFile(state, JSON.stringify(data), { flag: 'wx', mode: 0o600 });
     const helper = `${shQuote(process.execPath)} ${shQuote(path.join(__dirname, 'editor.js'))}`;
-    return await run({ BRANCHWORK_LOG_EDITOR: state, ELECTRON_RUN_AS_NODE: '1', NODE_OPTIONS: '', NODE_PATH: '', GIT_SEQUENCE_EDITOR: `${helper} sequence`, GIT_EDITOR: `${helper} message` });
+    return await run({ JETCHANGE_LOG_EDITOR: state, ELECTRON_RUN_AS_NODE: '1', NODE_OPTIONS: '', NODE_PATH: '', GIT_SEQUENCE_EDITOR: `${helper} sequence`, GIT_EDITOR: `${helper} message` });
   } finally {
     await fs.rm(state, { force: true }); await fs.rmdir(tmp);
   }
@@ -120,14 +120,14 @@ export class LogOperations {
       same(p.anchor, actual);
     }
     const saved = p.checkpoint;
-    if (saved && (now.marker !== saved.marker || now.onto !== saved.onto || (justRan ? now.completed < saved.completed : now.head !== saved.head || now.completed !== saved.completed))) throw new Error('Paused Git state or HEAD changed outside Branchwork. Inspect it with native Git.');
+    if (saved && (now.marker !== saved.marker || now.onto !== saved.onto || (justRan ? now.completed < saved.completed : now.head !== saved.head || now.completed !== saved.completed))) throw new Error('Paused Git state or HEAD changed outside JetChange. Inspect it with native Git.');
     return now;
   }
   async status(repo: Repo): Promise<Recovery> {
     const found = await active(await gitDir(repo));
     if (!found.length) { this.pending.delete(repo.root); return { label: '' }; }
     const p = this.pending.get(repo.root);
-    if (p) { try { await this.verify(repo, p); return { id: p.id, label: `Branchwork ${p.kind} paused. Resolve and stage conflicts before continuing.` }; } catch { /* Foreign or changed state: no executable recovery controls. */ } }
+    if (p) { try { await this.verify(repo, p); return { id: p.id, label: `JetChange ${p.kind} paused. Resolve and stage conflicts before continuing.` }; } catch { /* Foreign or changed state: no executable recovery controls. */ } }
     return { label: `Git operation in progress (${found.join(', ')}). Inspect and finish it with native Git.` };
   }
   private async attempt(repo: Repo, p: Pending, args: string[], abort = false): Promise<Outcome> {
@@ -175,7 +175,7 @@ export class LogOperations {
   }
   async recover(repo: Repo, id: string, mode: 'abort' | 'continue'): Promise<Outcome> {
     const p = this.pending.get(repo.root);
-    if (!p || p.id !== id || (mode !== 'abort' && mode !== 'continue')) throw new Error('No matching Branchwork operation.');
+    if (!p || p.id !== id || (mode !== 'abort' && mode !== 'continue')) throw new Error('No matching JetChange operation.');
     await this.verify(repo, p);
     if (mode === 'continue') {
       if ((await repo.runBytes(['ls-files', '--unmerged', '-z'])).length) throw new Error('Resolve and stage all conflicted paths before continuing.');

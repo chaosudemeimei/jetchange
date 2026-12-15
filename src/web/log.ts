@@ -8,7 +8,7 @@ import { activeScopes, clearedQuery, panelReply, retainedDraft, scopeGroups, typ
 
 const port = bridge<PanelRequest, unknown>();
 const root = document.getElementById('app')!; root.classList.add('bw-log');
-/** The host renders <html lang="zh-CN"> for the Chinese UI (branchwork.language). Repository text is never translated. */
+/** The host renders <html lang="zh-CN"> for the Chinese UI (jetchange.language). Repository text is never translated. */
 const zh = /^zh/i.test(document.documentElement?.lang ?? '');
 const T = (en: string, cn: string) => zh ? cn : en;
 const labels: Record<Action, string> = zh

@@ -7,7 +7,7 @@ const {randomBytes} = require('node:crypto'), assert = require('node:assert/stri
 const [browser, extension] = process.argv.slice(2);
 assert.ok(browser && extension && path.isAbsolute(browser) && path.isAbsolute(extension), 'Pass absolute browser and installed extension paths');
 const read = p => fs.readFileSync(path.join(extension,p),'utf8');
-assert.equal(JSON.parse(read('package.json')).name,'branchwork-git');
+assert.equal(JSON.parse(read('package.json')).name,'jetchange');
 const bundle=read('out/web/log.js'); const sheet=read('media/base.css').replace(/@import url\('\.\/([a-z]+\.css)'\);/g,(_m,f)=>read('media/'+f));
 const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bw-detail-render-')), nonce=randomBytes(18).toString('hex');
 const theme=`:root { --vscode-font-size:13px; --vscode-font-family:'Segoe UI',system-ui,sans-serif; --vscode-editor-font-family:Consolas,monospace; --vscode-editor-background:#252526; --vscode-foreground:#dedede; --vscode-editor-foreground:#dedede; --vscode-descriptionForeground:#aaa; --vscode-charts-blue:#55aaff; --vscode-panel-border:#555; --vscode-textLink-foreground:#70b8ff; --vscode-symbolIcon-functionForeground:#cfb3ef; } :root[data-palette='light'] { --vscode-editor-background:#fff; --vscode-foreground:#222; --vscode-editor-foreground:#333; --vscode-descriptionForeground:#575757; --vscode-charts-blue:#145ba7; --vscode-textLink-foreground:#125898; }`;

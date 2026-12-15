@@ -1,4 +1,4 @@
-Branchwork Changes and Shelves
+JetChange Changes and Shelves
 
 Check rows (not just highlights) in a worktree's active changelist. Each worktree has its own branch, colour and numbered identity. Tracked Changes and Unversioned Files are separate; Git ignore rules, not filename suffixes, decide visibility. The side composer and native floating dialog share checks; each submission targets one explicitly active worktree. Commit and Push makes a local commit first and requests a second review before any push. Cancelling or failing the push does not undo the commit. A selected staged version is replaced by that file's working version. Normal Git hooks, signing configuration and identity requirements apply. A user's hook can reject a commit or deliberately change files, just as it can in Git. Save dirty editor buffers first.
 

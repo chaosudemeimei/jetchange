@@ -3,7 +3,7 @@ export interface MenuSection { label: string; actions: MenuAction[] }
 /** Command IDs are the public entry points, including the composer and repository tools. */
 export function gitSections(hasRepo: boolean, mac: boolean): MenuSection[] {
   const mod = mac ? 'Cmd' : 'Ctrl';
-  const action = (label: string, command: string, description?: string): MenuAction => ({ label, value: `branchwork.${command}`, description });
+  const action = (label: string, command: string, description?: string): MenuAction => ({ label, value: `jetchange.${command}`, description });
   const repos = { label: 'Repositories', actions: [action('Select Repository…', 'selectRepository'), action('Clone Repository…', 'clone')] };
   if (!hasRepo) return [repos];
   return [

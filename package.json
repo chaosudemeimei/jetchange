@@ -1,9 +1,9 @@
 {
-  "name": "branchwork-git",
-  "displayName": "Git Workbench – IntelliJ IDEA Git for VS Code, Cursor & Kiro",
-  "description": "The IntelliJ IDEA / JetBrains Git workflow in VS Code and AI editors (Cursor, Kiro): commit without staging, changelists, shelf, Git Log graph, Update Project, interactive rebase, three-pane merge, rollback, inline blame and local history.",
-  "publisher": "branchwork",
-  "version": "0.5.1",
+  "name": "jetchange",
+  "displayName": "JetChange",
+  "description": "IntelliJ IDEA-style Git for VS Code, Cursor and Kiro: commit checked files without staging, changelists and shelf, a Git Log graph, Update Project, three-pane merge, rollback, blame and local history.",
+  "publisher": "chaosudemeimei",
+  "version": "1.0.0",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "galleryBanner": {
@@ -12,12 +12,12 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/chaosudemeimei/git-workbench.git"
+    "url": "https://github.com/chaosudemeimei/jetchange.git"
   },
   "bugs": {
-    "url": "https://github.com/chaosudemeimei/git-workbench/issues"
+    "url": "https://github.com/chaosudemeimei/jetchange/issues"
   },
-  "homepage": "https://github.com/chaosudemeimei/git-workbench#readme",
+  "homepage": "https://github.com/chaosudemeimei/jetchange#readme",
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -90,649 +90,649 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "branchwork",
-          "title": "%branchwork.workbench.title%",
+          "id": "jetchange",
+          "title": "%jetchange.workbench.title%",
           "icon": "media/branch.svg"
         }
       ],
       "panel": [
         {
-          "id": "branchwork-history",
-          "title": "%branchwork.workbench.title%",
+          "id": "jetchange-history",
+          "title": "%jetchange.workbench.title%",
           "icon": "media/branch.svg"
         }
       ]
     },
     "commands": [
       {
-        "command": "branchwork.selectRepository",
-        "title": "%command.branchwork.selectRepository%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.selectRepository",
+        "title": "%command.jetchange.selectRepository%",
+        "category": "%category.jetchange%",
         "icon": "$(repo)"
       },
       {
-        "command": "branchwork.refresh",
-        "title": "%command.branchwork.refresh%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.refresh",
+        "title": "%command.jetchange.refresh%",
+        "category": "%category.jetchange%",
         "icon": "$(refresh)"
       },
       {
-        "command": "branchwork.toggleChangesLayout",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.toggleChangesLayout%",
+        "command": "jetchange.toggleChangesLayout",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.toggleChangesLayout%",
         "icon": "$(list-tree)"
       },
       {
-        "command": "branchwork.activateCommitRepository",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.activateCommitRepository%",
+        "command": "jetchange.activateCommitRepository",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.activateCommitRepository%",
         "icon": "$(target)"
       },
       {
-        "command": "branchwork.openWorkingDiff",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.openWorkingDiff%",
+        "command": "jetchange.openWorkingDiff",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.openWorkingDiff%",
         "icon": "$(diff)"
       },
       {
-        "command": "branchwork.openChangedFile",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.openChangedFile%",
+        "command": "jetchange.openChangedFile",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.openChangedFile%",
         "icon": "$(go-to-file)"
       },
       {
-        "command": "branchwork.rollback",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.rollback%",
+        "command": "jetchange.rollback",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.rollback%",
         "icon": "$(discard)"
       },
       {
-        "command": "branchwork.revealInExplorerView",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.revealInExplorerView%",
+        "command": "jetchange.revealInExplorerView",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.revealInExplorerView%",
         "icon": "$(list-tree)"
       },
       {
-        "command": "branchwork.revealInOS",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.revealInOS%",
+        "command": "jetchange.revealInOS",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.revealInOS%",
         "icon": "$(folder-opened)"
       },
       {
-        "command": "branchwork.revertLocalChanges",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.revertLocalChanges%",
+        "command": "jetchange.revertLocalChanges",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.revertLocalChanges%",
         "icon": "$(discard)"
       },
       {
-        "command": "branchwork.addToGitignore",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.addToGitignore%",
+        "command": "jetchange.addToGitignore",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.addToGitignore%",
         "icon": "$(exclude)"
       },
       {
-        "command": "branchwork.commit",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.commit%",
+        "command": "jetchange.commit",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.commit%",
         "icon": "$(check)"
       },
       {
-        "command": "branchwork.openCommitDialog",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.openCommitDialog%",
+        "command": "jetchange.openCommitDialog",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.openCommitDialog%",
         "icon": "$(link-external)"
       },
       {
-        "command": "branchwork.createChangelist",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.createChangelist%",
+        "command": "jetchange.createChangelist",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.createChangelist%",
         "icon": "$(add)"
       },
       {
-        "command": "branchwork.switchChangelist",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.switchChangelist%",
+        "command": "jetchange.switchChangelist",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.switchChangelist%",
         "icon": "$(list-selection)"
       },
       {
-        "command": "branchwork.moveToChangelist",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.moveToChangelist%",
+        "command": "jetchange.moveToChangelist",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.moveToChangelist%",
         "icon": "$(arrow-swap)"
       },
       {
-        "command": "branchwork.shelveSelected",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.shelveSelected%",
+        "command": "jetchange.shelveSelected",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.shelveSelected%",
         "icon": "$(archive)"
       },
       {
-        "command": "branchwork.shelveAll",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.shelveAll%",
+        "command": "jetchange.shelveAll",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.shelveAll%",
         "icon": "$(archive)"
       },
       {
-        "command": "branchwork.restoreShelf",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.restoreShelf%",
+        "command": "jetchange.restoreShelf",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.restoreShelf%",
         "icon": "$(discard)"
       },
       {
-        "command": "branchwork.deleteShelf",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.deleteShelf%",
+        "command": "jetchange.deleteShelf",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.deleteShelf%",
         "icon": "$(trash)"
       },
       {
-        "command": "branchwork.showShelfDiff",
-        "category": "%category.branchwork%",
-        "title": "%command.branchwork.showShelfDiff%",
+        "command": "jetchange.showShelfDiff",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.showShelfDiff%",
         "icon": "$(diff)"
       },
       {
-        "command": "branchwork.showLog",
-        "title": "%command.branchwork.showLog%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.showLog",
+        "title": "%command.jetchange.showLog%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.showGitHistory",
-        "title": "%command.branchwork.showGitHistory%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.showGitHistory",
+        "title": "%command.jetchange.showGitHistory%",
+        "category": "%category.jetchange%",
         "icon": "$(history)"
       },
       {
-        "command": "branchwork.showGitHistorySelection",
-        "title": "%command.branchwork.showGitHistorySelection%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.showGitHistorySelection",
+        "title": "%command.jetchange.showGitHistorySelection%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.resolveConflicts",
-        "title": "%command.branchwork.resolveConflicts%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.resolveConflicts",
+        "title": "%command.jetchange.resolveConflicts%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.insight.showCommitDiff",
-        "title": "%command.branchwork.insight.showCommitDiff%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.insight.showCommitDiff",
+        "title": "%command.jetchange.insight.showCommitDiff%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.insight.showInLog",
-        "title": "%command.branchwork.insight.showInLog%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.insight.showInLog",
+        "title": "%command.jetchange.insight.showInLog%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.insight.showLocalHistory",
-        "title": "%command.branchwork.insight.showLocalHistory%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.insight.showLocalHistory",
+        "title": "%command.jetchange.insight.showLocalHistory%",
+        "category": "%category.jetchange%",
         "icon": "$(history)"
       },
       {
-        "command": "branchwork.insight.restoreSnapshot",
-        "title": "%command.branchwork.insight.restoreSnapshot%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.insight.restoreSnapshot",
+        "title": "%command.jetchange.insight.restoreSnapshot%",
+        "category": "%category.jetchange%",
         "icon": "$(history)"
       },
       {
-        "command": "branchwork.insight.toggleInlineBlame",
-        "title": "%command.branchwork.insight.toggleInlineBlame%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.insight.toggleInlineBlame",
+        "title": "%command.jetchange.insight.toggleInlineBlame%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.insight.toggleLocalHistory",
-        "title": "%command.branchwork.insight.toggleLocalHistory%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.insight.toggleLocalHistory",
+        "title": "%command.jetchange.insight.toggleLocalHistory%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.branches",
-        "title": "%command.branchwork.branches%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.branches",
+        "title": "%command.jetchange.branches%",
+        "category": "%category.jetchange%",
         "icon": "$(git-branch)"
       },
       {
-        "command": "branchwork.newBranch",
-        "title": "%command.branchwork.newBranch%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.newBranch",
+        "title": "%command.jetchange.newBranch%",
+        "category": "%category.jetchange%",
         "icon": "$(git-branch-create)"
       },
       {
-        "command": "branchwork.mergeBranch",
-        "title": "%command.branchwork.mergeBranch%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.mergeBranch",
+        "title": "%command.jetchange.mergeBranch%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.rebaseBranch",
-        "title": "%command.branchwork.rebaseBranch%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.rebaseBranch",
+        "title": "%command.jetchange.rebaseBranch%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.updateProject",
-        "title": "%command.branchwork.updateProject%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.updateProject",
+        "title": "%command.jetchange.updateProject%",
+        "category": "%category.jetchange%",
         "icon": "$(repo-sync)"
       },
       {
-        "command": "branchwork.pull",
-        "title": "%command.branchwork.pull%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.pull",
+        "title": "%command.jetchange.pull%",
+        "category": "%category.jetchange%",
         "icon": "$(repo-pull)"
       },
       {
-        "command": "branchwork.fetch",
-        "title": "%command.branchwork.fetch%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.fetch",
+        "title": "%command.jetchange.fetch%",
+        "category": "%category.jetchange%",
         "icon": "$(cloud-download)"
       },
       {
-        "command": "branchwork.push",
-        "title": "%command.branchwork.push%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.push",
+        "title": "%command.jetchange.push%",
+        "category": "%category.jetchange%",
         "icon": "$(repo-push)"
       },
       {
-        "command": "branchwork.gitMenu",
-        "title": "%command.branchwork.gitMenu%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.gitMenu",
+        "title": "%command.jetchange.gitMenu%",
+        "category": "%category.jetchange%",
         "icon": "$(source-control)"
       },
       {
-        "command": "branchwork.stashes",
-        "title": "%command.branchwork.stashes%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.stashes",
+        "title": "%command.jetchange.stashes%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.worktrees",
-        "title": "%command.branchwork.worktrees%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.worktrees",
+        "title": "%command.jetchange.worktrees%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.createTag",
-        "title": "%command.branchwork.createTag%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.createTag",
+        "title": "%command.jetchange.createTag%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.clone",
-        "title": "%command.branchwork.clone%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.clone",
+        "title": "%command.jetchange.clone%",
+        "category": "%category.jetchange%",
         "enablement": "isWorkspaceTrusted"
       },
       {
-        "command": "branchwork.fileHistory",
-        "title": "%command.branchwork.fileHistory%",
-        "category": "%category.branchwork%",
+        "command": "jetchange.fileHistory",
+        "title": "%command.jetchange.fileHistory%",
+        "category": "%category.jetchange%",
         "icon": "$(history)"
       },
       {
-        "command": "branchwork.compareWithRevision",
-        "title": "%command.branchwork.compareWithRevision%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.compareWithRevision",
+        "title": "%command.jetchange.compareWithRevision%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.compareWithBranch",
-        "title": "%command.branchwork.compareWithBranch%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.compareWithBranch",
+        "title": "%command.jetchange.compareWithBranch%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.annotate",
-        "title": "%command.branchwork.annotate%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.annotate",
+        "title": "%command.jetchange.annotate%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.annotate.openCommit",
-        "title": "%command.branchwork.annotate.openCommit%",
-        "category": "%category.branchwork%"
+        "command": "jetchange.annotate.openCommit",
+        "title": "%command.jetchange.annotate.openCommit%",
+        "category": "%category.jetchange%"
       },
       {
-        "command": "branchwork.tags",
-        "title": "%command.branchwork.tags%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.tags",
+        "title": "%command.jetchange.tags%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.remotes",
-        "title": "%command.branchwork.remotes%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.remotes",
+        "title": "%command.jetchange.remotes%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.createPatch",
-        "title": "%command.branchwork.createPatch%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.createPatch",
+        "title": "%command.jetchange.createPatch%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.applyPatch",
-        "title": "%command.branchwork.applyPatch%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.applyPatch",
+        "title": "%command.jetchange.applyPatch%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.newWorktree",
-        "title": "%command.branchwork.newWorktree%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.newWorktree",
+        "title": "%command.jetchange.newWorktree%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       },
       {
-        "command": "branchwork.reflog",
-        "title": "%command.branchwork.reflog%",
-        "category": "%category.branchwork%",
-        "enablement": "isWorkspaceTrusted && branchwork.hasRepo"
+        "command": "jetchange.reflog",
+        "title": "%command.jetchange.reflog%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
       }
     ],
     "views": {
-      "branchwork": [
+      "jetchange": [
         {
           "type": "webview",
-          "id": "branchwork.composer",
-          "name": "%view.branchwork.composer.name%",
+          "id": "jetchange.composer",
+          "name": "%view.jetchange.composer.name%",
           "visibility": "visible",
-          "contextualTitle": "%view.branchwork.composer.title%"
+          "contextualTitle": "%view.jetchange.composer.title%"
         },
         {
-          "id": "branchwork.changes",
-          "name": "%view.branchwork.changes.name%",
+          "id": "jetchange.changes",
+          "name": "%view.jetchange.changes.name%",
           "visibility": "collapsed",
-          "contextualTitle": "%view.branchwork.changes.title%"
+          "contextualTitle": "%view.jetchange.changes.title%"
         },
         {
-          "id": "branchwork.shelves",
-          "name": "%view.branchwork.shelves.name%",
+          "id": "jetchange.shelves",
+          "name": "%view.jetchange.shelves.name%",
           "visibility": "collapsed",
-          "contextualTitle": "%view.branchwork.shelves.title%"
+          "contextualTitle": "%view.jetchange.shelves.title%"
         }
       ],
-      "branchwork-history": [
+      "jetchange-history": [
         {
           "type": "webview",
-          "id": "branchwork.log",
-          "name": "%view.branchwork.log.name%"
+          "id": "jetchange.log",
+          "name": "%view.jetchange.log.name%"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "branchwork.changes",
-        "contents": "%welcome.branchwork.changes%"
+        "view": "jetchange.changes",
+        "contents": "%welcome.jetchange.changes%"
       },
       {
-        "view": "branchwork.shelves",
-        "contents": "%welcome.branchwork.shelves%"
+        "view": "jetchange.shelves",
+        "contents": "%welcome.jetchange.shelves%"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "branchwork.selectRepository",
-          "when": "view == branchwork.changes || view == branchwork.log",
+          "command": "jetchange.selectRepository",
+          "when": "view == jetchange.changes || view == jetchange.log",
           "group": "navigation@8"
         },
         {
-          "command": "branchwork.refresh",
-          "when": "view == branchwork.changes || view == branchwork.shelves",
+          "command": "jetchange.refresh",
+          "when": "view == jetchange.changes || view == jetchange.shelves",
           "group": "navigation@9"
         },
         {
-          "command": "branchwork.commit",
-          "when": "view == branchwork.changes",
+          "command": "jetchange.commit",
+          "when": "view == jetchange.changes",
           "group": "navigation@1"
         },
         {
-          "command": "branchwork.switchChangelist",
-          "when": "view == branchwork.changes",
+          "command": "jetchange.switchChangelist",
+          "when": "view == jetchange.changes",
           "group": "navigation@2"
         },
         {
-          "command": "branchwork.toggleChangesLayout",
-          "when": "view == branchwork.changes",
+          "command": "jetchange.toggleChangesLayout",
+          "when": "view == jetchange.changes",
           "group": "navigation@3"
         },
         {
-          "command": "branchwork.openCommitDialog",
-          "when": "view == branchwork.changes || view == branchwork.composer",
+          "command": "jetchange.openCommitDialog",
+          "when": "view == jetchange.changes || view == jetchange.composer",
           "group": "1_commit"
         },
         {
-          "command": "branchwork.createChangelist",
-          "when": "view == branchwork.changes",
+          "command": "jetchange.createChangelist",
+          "when": "view == jetchange.changes",
           "group": "1_lists@1"
         },
         {
-          "command": "branchwork.moveToChangelist",
-          "when": "view == branchwork.changes",
+          "command": "jetchange.moveToChangelist",
+          "when": "view == jetchange.changes",
           "group": "1_lists@2"
         },
         {
-          "command": "branchwork.shelveSelected",
-          "when": "view == branchwork.changes",
+          "command": "jetchange.shelveSelected",
+          "when": "view == jetchange.changes",
           "group": "2_shelves@1"
         },
         {
-          "command": "branchwork.shelveAll",
-          "when": "view == branchwork.changes || view == branchwork.shelves",
+          "command": "jetchange.shelveAll",
+          "when": "view == jetchange.changes || view == jetchange.shelves",
           "group": "2_shelves@2"
         },
         {
-          "command": "branchwork.gitMenu",
-          "when": "view == branchwork.changes || view == branchwork.composer || view == branchwork.shelves",
+          "command": "jetchange.gitMenu",
+          "when": "view == jetchange.changes || view == jetchange.composer || view == jetchange.shelves",
           "group": "navigation@0"
         },
         {
-          "command": "branchwork.updateProject",
-          "when": "view == branchwork.changes || view == branchwork.composer",
+          "command": "jetchange.updateProject",
+          "when": "view == jetchange.changes || view == jetchange.composer",
           "group": "navigation@0"
         }
       ],
       "view/item/context": [
         {
-          "command": "branchwork.activateCommitRepository",
-          "when": "view == branchwork.changes && viewItem == branchworkWorktree",
+          "command": "jetchange.activateCommitRepository",
+          "when": "view == jetchange.changes && viewItem == jetchangeWorktree",
           "group": "inline"
         },
         {
-          "command": "branchwork.activateCommitRepository",
-          "when": "view == branchwork.changes && viewItem == branchworkWorktree",
+          "command": "jetchange.activateCommitRepository",
+          "when": "view == jetchange.changes && viewItem == jetchangeWorktree",
           "group": "navigation"
         },
         {
-          "command": "branchwork.openChangedFile",
-          "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/",
+          "command": "jetchange.openChangedFile",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/",
           "group": "inline@1"
         },
         {
-          "command": "branchwork.rollback",
-          "when": "view == branchwork.changes && viewItem =~ /^branchworkFile(Revertible|Tracked)$/",
+          "command": "jetchange.rollback",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile(Revertible|Tracked)$/",
           "group": "inline@2"
         },
         {
-          "command": "branchwork.openWorkingDiff",
-          "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/",
+          "command": "jetchange.openWorkingDiff",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/",
           "group": "navigation@1"
         },
         {
-          "command": "branchwork.openChangedFile",
-          "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/",
+          "command": "jetchange.openChangedFile",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/",
           "group": "navigation@2"
         },
         {
-          "command": "branchwork.rollback",
-          "when": "view == branchwork.changes && viewItem =~ /^branchworkFile(Revertible|Tracked)$/",
+          "command": "jetchange.rollback",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile(Revertible|Tracked)$/",
           "group": "1_files@1"
         },
         {
-          "command": "branchwork.addToGitignore",
-          "when": "view == branchwork.changes && viewItem == branchworkFileUntracked",
+          "command": "jetchange.addToGitignore",
+          "when": "view == jetchange.changes && viewItem == jetchangeFileUntracked",
           "group": "1_files@2"
         },
         {
-          "command": "branchwork.moveToChangelist",
-          "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/",
+          "command": "jetchange.moveToChangelist",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/",
           "group": "2_lists"
         },
         {
-          "command": "branchwork.revealInExplorerView",
-          "when": "view == branchwork.changes && viewItem =~ /^branchwork(File|ChangeDirectory|Worktree|ActiveWorktree)/",
+          "command": "jetchange.revealInExplorerView",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchange(File|ChangeDirectory|Worktree|ActiveWorktree)/",
           "group": "3_locate@1"
         },
         {
-          "command": "branchwork.revealInOS",
-          "when": "view == branchwork.changes && viewItem =~ /^branchwork(File|ChangeDirectory|Worktree|ActiveWorktree)/",
+          "command": "jetchange.revealInOS",
+          "when": "view == jetchange.changes && viewItem =~ /^jetchange(File|ChangeDirectory|Worktree|ActiveWorktree)/",
           "group": "3_locate@2"
         },
         {
-          "command": "branchwork.restoreShelf",
-          "when": "view == branchwork.shelves && viewItem == branchworkShelf",
+          "command": "jetchange.restoreShelf",
+          "when": "view == jetchange.shelves && viewItem == jetchangeShelf",
           "group": "inline@1"
         },
         {
-          "command": "branchwork.deleteShelf",
-          "when": "view == branchwork.shelves && viewItem == branchworkShelf",
+          "command": "jetchange.deleteShelf",
+          "when": "view == jetchange.shelves && viewItem == jetchangeShelf",
           "group": "2_manage"
         },
         {
-          "command": "branchwork.restoreShelf",
-          "when": "view == branchwork.shelves && viewItem == branchworkShelfFile",
+          "command": "jetchange.restoreShelf",
+          "when": "view == jetchange.shelves && viewItem == jetchangeShelfFile",
           "group": "inline@1"
         },
         {
-          "command": "branchwork.showShelfDiff",
-          "when": "view == branchwork.shelves && viewItem == branchworkShelfFile",
+          "command": "jetchange.showShelfDiff",
+          "when": "view == jetchange.shelves && viewItem == jetchangeShelfFile",
           "group": "1_view"
         },
         {
-          "command": "branchwork.restoreShelf",
-          "when": "view == branchwork.shelves && viewItem == branchworkShelfFile",
+          "command": "jetchange.restoreShelf",
+          "when": "view == jetchange.shelves && viewItem == jetchangeShelfFile",
           "group": "2_manage"
         }
       ],
       "webview/context": [
         {
-          "command": "branchwork.openWorkingDiff",
-          "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame",
+          "command": "jetchange.openWorkingDiff",
+          "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame",
           "group": "1_file@1"
         },
         {
-          "command": "branchwork.openChangedFile",
-          "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame",
+          "command": "jetchange.openChangedFile",
+          "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame",
           "group": "1_file@2"
         },
         {
-          "command": "branchwork.rollback",
-          "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame && !bwUntracked",
+          "command": "jetchange.rollback",
+          "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame && !bwUntracked",
           "group": "2_change@1"
         },
         {
-          "command": "branchwork.revealInExplorerView",
-          "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame",
+          "command": "jetchange.revealInExplorerView",
+          "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame",
           "group": "3_locate@1"
         },
         {
-          "command": "branchwork.revealInOS",
-          "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame",
+          "command": "jetchange.revealInOS",
+          "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame",
           "group": "3_locate@2"
         }
       ],
       "editor/context": [
         {
-          "command": "branchwork.showGitHistory",
-          "when": "isWorkspaceTrusted && branchwork.hasRepo && resourceScheme == 'file'",
-          "group": "branchwork@1"
+          "command": "jetchange.showGitHistory",
+          "when": "isWorkspaceTrusted && jetchange.hasRepo && resourceScheme == 'file'",
+          "group": "jetchange@1"
         },
         {
-          "command": "branchwork.showGitHistorySelection",
-          "when": "isWorkspaceTrusted && branchwork.hasRepo && editorHasSelection && resourceScheme == 'file'",
-          "group": "branchwork@2"
+          "command": "jetchange.showGitHistorySelection",
+          "when": "isWorkspaceTrusted && jetchange.hasRepo && editorHasSelection && resourceScheme == 'file'",
+          "group": "jetchange@2"
         },
         {
-          "command": "branchwork.fileHistory",
-          "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo",
-          "group": "9_branchwork@1"
+          "command": "jetchange.fileHistory",
+          "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo",
+          "group": "9_jetchange@1"
         },
         {
-          "command": "branchwork.compareWithRevision",
-          "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo",
-          "group": "9_branchwork@2"
+          "command": "jetchange.compareWithRevision",
+          "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo",
+          "group": "9_jetchange@2"
         },
         {
-          "command": "branchwork.compareWithBranch",
-          "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo",
-          "group": "9_branchwork@3"
+          "command": "jetchange.compareWithBranch",
+          "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo",
+          "group": "9_jetchange@3"
         },
         {
-          "command": "branchwork.annotate",
-          "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo",
-          "group": "9_branchwork@0"
+          "command": "jetchange.annotate",
+          "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo",
+          "group": "9_jetchange@0"
         }
       ],
       "explorer/context": [
         {
-          "command": "branchwork.showGitHistory",
-          "when": "isWorkspaceTrusted && branchwork.hasRepo",
-          "group": "branchwork@1"
+          "command": "jetchange.showGitHistory",
+          "when": "isWorkspaceTrusted && jetchange.hasRepo",
+          "group": "jetchange@1"
         },
         {
-          "command": "branchwork.fileHistory",
-          "when": "isWorkspaceTrusted && !explorerResourceIsFolder && branchwork.hasRepo",
-          "group": "7_branchwork@1"
+          "command": "jetchange.fileHistory",
+          "when": "isWorkspaceTrusted && !explorerResourceIsFolder && jetchange.hasRepo",
+          "group": "7_jetchange@1"
         },
         {
-          "command": "branchwork.compareWithBranch",
-          "when": "isWorkspaceTrusted && !explorerResourceIsFolder && branchwork.hasRepo",
-          "group": "7_branchwork@2"
+          "command": "jetchange.compareWithBranch",
+          "when": "isWorkspaceTrusted && !explorerResourceIsFolder && jetchange.hasRepo",
+          "group": "7_jetchange@2"
         }
       ],
       "editor/title": [
         {
-          "command": "branchwork.insight.showLocalHistory",
-          "when": "isWorkspaceTrusted && resourceScheme == file && config.branchwork.localHistory.enabled",
-          "group": "5_branchwork"
+          "command": "jetchange.insight.showLocalHistory",
+          "when": "isWorkspaceTrusted && resourceScheme == file && config.jetchange.localHistory.enabled",
+          "group": "5_jetchange"
         },
         {
-          "command": "branchwork.insight.restoreSnapshot",
-          "when": "isWorkspaceTrusted && branchwork.insight.historyComparison",
+          "command": "jetchange.insight.restoreSnapshot",
+          "when": "isWorkspaceTrusted && jetchange.insight.historyComparison",
           "group": "navigation@8"
         },
         {
-          "command": "branchwork.gitMenu",
-          "when": "isWorkspaceTrusted && branchwork.hasRepo",
+          "command": "jetchange.gitMenu",
+          "when": "isWorkspaceTrusted && jetchange.hasRepo",
           "group": "navigation@100"
         }
       ],
       "editor/title/context": [
         {
-          "command": "branchwork.fileHistory",
-          "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo",
-          "group": "7_branchwork@1"
+          "command": "jetchange.fileHistory",
+          "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo",
+          "group": "7_jetchange@1"
         },
         {
-          "command": "branchwork.compareWithBranch",
-          "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo",
-          "group": "7_branchwork@2"
+          "command": "jetchange.compareWithBranch",
+          "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo",
+          "group": "7_jetchange@2"
         },
         {
-          "command": "branchwork.annotate",
-          "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo",
-          "group": "7_branchwork@0"
+          "command": "jetchange.annotate",
+          "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo",
+          "group": "7_jetchange@0"
         }
       ],
       "commandPalette": [
         {
-          "command": "branchwork.annotate.openCommit",
+          "command": "jetchange.annotate.openCommit",
           "when": "false"
         }
       ]
     },
     "configuration": {
-      "title": "Branchwork Git",
+      "title": "JetChange",
       "properties": {
-        "branchwork.ideaShortcuts": {
+        "jetchange.ideaShortcuts": {
           "type": "boolean",
           "default": true,
           "description": "Enable IntelliJ-inspired keyboard shortcuts in trusted Git workspaces. Turn off to restore native key chords."
         },
-        "branchwork.diff.viewer": {
+        "jetchange.diff.viewer": {
           "type": "string",
           "enum": [
             "idea",
@@ -746,7 +746,7 @@
           "scope": "window",
           "description": "How Show Diff (double-click a changed file) compares your file with HEAD. Binary, very large, deleted and non-UTF-8 files always use the editor's diff."
         },
-        "branchwork.language": {
+        "jetchange.language": {
           "type": "string",
           "enum": [
             "auto",
@@ -762,15 +762,15 @@
           ],
           "default": "auto",
           "scope": "window",
-          "description": "Language of Git Workbench's windows, forms and messages. Command and menu names are translated by the editor and follow its display language (Configure Display Language)."
+          "description": "Language of JetChange's windows, forms and messages. Command and menu names are translated by the editor and follow its display language (Configure Display Language)."
         },
-        "branchwork.commit.beforeCommitChecks": {
+        "jetchange.commit.beforeCommitChecks": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
           "description": "Before committing, look at the lines the commit adds and ask when they contain leftover conflict markers, debug output (console.log, System.out.println, printStackTrace, debugger…) or TODO/FIXME."
         },
-        "branchwork.commit.presentation": {
+        "jetchange.commit.presentation": {
           "type": "string",
           "enum": [
             "sidebar",
@@ -780,25 +780,25 @@
           "scope": "window",
           "description": "Where Commit Checked Files opens the commit composer. Open Commit Dialog always opens a separate form."
         },
-        "branchwork.log.openOnStartup": {
+        "jetchange.log.openOnStartup": {
           "type": "boolean",
           "default": true,
           "scope": "window",
           "description": "Reveal Git Log once at startup in a trusted Git workspace, without moving focus from the editor. Turn off to open the Log manually."
         },
-        "branchwork.inlineBlame.enabled": {
+        "jetchange.inlineBlame.enabled": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
           "description": "Show the author and time of the current committed line in a local tracked file."
         },
-        "branchwork.localHistory.enabled": {
+        "jetchange.localHistory.enabled": {
           "type": "boolean",
           "default": true,
           "scope": "resource",
           "description": "Keep private, local UTF-8 workspace file snapshots on save. Turning history off also disables browsing and restoring; it does not erase existing snapshots."
         },
-        "branchwork.localHistory.exclude": {
+        "jetchange.localHistory.exclude": {
           "type": "array",
           "items": {
             "type": "string"
@@ -807,7 +807,7 @@
           "scope": "resource",
           "description": "Additional literal workspace-relative file or directory paths to exclude (case-insensitive, no globs). Built-in credential, dependency, binary and Git exclusions always apply."
         },
-        "branchwork.localHistory.maxFileBytes": {
+        "jetchange.localHistory.maxFileBytes": {
           "type": "integer",
           "minimum": 1,
           "maximum": 4194304,
@@ -815,7 +815,7 @@
           "scope": "resource",
           "description": "Largest UTF-8 text file to snapshot or restore, in bytes."
         },
-        "branchwork.localHistory.maxVersions": {
+        "jetchange.localHistory.maxVersions": {
           "type": "integer",
           "minimum": 1,
           "maximum": 100,
@@ -823,7 +823,7 @@
           "scope": "resource",
           "description": "Maximum saved versions per file, enforced on capture and restore backup."
         },
-        "branchwork.localHistory.maxTotalBytes": {
+        "jetchange.localHistory.maxTotalBytes": {
           "type": "integer",
           "minimum": 1,
           "maximum": 268435456,
@@ -831,13 +831,13 @@
           "scope": "window",
           "description": "Workspace-wide snapshot byte budget. A separate 512-entry ceiling also bounds empty and tiny snapshots."
         },
-        "branchwork.git.readPath": {
+        "jetchange.git.readPath": {
           "type": "string",
           "default": "",
           "scope": "machine",
           "description": "Git executable for read-only commands (status, log, diff, blame…). Empty = automatic: when the git on PATH is a wrapper (for example git-ai), reads use Git for Windows directly, which roughly halves their time; commits, merges, checkouts and pushes still use the git on PATH. \"off\" = always use the git on PATH."
         },
-        "branchwork.git.autofetchMinutes": {
+        "jetchange.git.autofetchMinutes": {
           "type": "number",
           "default": 15,
           "minimum": 0,
@@ -845,13 +845,13 @@
           "scope": "machine",
           "description": "Fetch every remote of the open repositories in the background every N minutes (IDEA's background fetch), then update the ahead/behind counts. 0 disables it."
         },
-        "branchwork.confirm.safeOperations": {
+        "jetchange.confirm.safeOperations": {
           "type": "boolean",
           "default": false,
           "scope": "window",
           "description": "Ask before safe branch operations (create branch, checkout, merge) when no local change is in the way. Off = act immediately, like IntelliJ IDEA. Rebase, reset, force push, deletes and operations that must stash your changes always ask."
         },
-        "branchwork.update.method": {
+        "jetchange.update.method": {
           "type": "string",
           "enum": [
             "merge",
@@ -865,7 +865,7 @@
           "scope": "window",
           "description": "Update Project: what to do when a branch has both local and incoming commits. Branches with only incoming commits are fast-forwarded. The dialog always offers both."
         },
-        "branchwork.push.dialog": {
+        "jetchange.push.dialog": {
           "type": "string",
           "enum": [
             "idea",
@@ -879,13 +879,13 @@
           "scope": "window",
           "description": "How Push (Ctrl+Shift+K, Commit and Push) asks before pushing."
         },
-        "branchwork.update.showInfo": {
+        "jetchange.update.showInfo": {
           "type": "boolean",
           "default": true,
           "scope": "window",
           "description": "After Update Project, open Update Info with the commits that arrived in each repository, like IntelliJ IDEA's Update Info tab."
         },
-        "branchwork.update.otherBranches": {
+        "jetchange.update.otherBranches": {
           "type": "boolean",
           "default": true,
           "scope": "window",
@@ -895,61 +895,61 @@
     },
     "keybindings": [
       {
-        "command": "branchwork.commit",
+        "command": "jetchange.commit",
         "key": "ctrl+k",
         "mac": "cmd+k",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
       },
       {
-        "command": "branchwork.push",
+        "command": "jetchange.push",
         "key": "ctrl+shift+k",
         "mac": "cmd+shift+k",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
       },
       {
-        "command": "branchwork.updateProject",
+        "command": "jetchange.updateProject",
         "key": "ctrl+t",
         "mac": "cmd+t",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
       },
       {
-        "command": "branchwork.showLog",
+        "command": "jetchange.showLog",
         "key": "alt+9",
         "mac": "cmd+9",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
       },
       {
-        "command": "branchwork.branches",
+        "command": "jetchange.branches",
         "key": "ctrl+shift+`",
         "mac": "ctrl+shift+`",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
       },
       {
-        "command": "branchwork.gitMenu",
+        "command": "jetchange.gitMenu",
         "key": "alt+`",
         "mac": "ctrl+v",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus)"
       },
       {
-        "command": "branchwork.openWorkingDiff",
+        "command": "jetchange.openWorkingDiff",
         "key": "ctrl+d",
         "mac": "cmd+d",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus) && focusedView == 'branchwork.changes'"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus) && focusedView == 'jetchange.changes'"
       },
       {
-        "command": "branchwork.rollback",
+        "command": "jetchange.rollback",
         "key": "ctrl+alt+z",
         "mac": "cmd+alt+z",
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus) && focusedView == 'branchwork.changes'"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus) && focusedView == 'jetchange.changes'"
       },
       {
-        "command": "branchwork.rollback",
+        "command": "jetchange.rollback",
         "key": "ctrl+alt+z",
         "mac": "cmd+alt+z",
         "args": {
           "editor": true
         },
-        "when": "isWorkspaceTrusted && branchwork.hasRepo && config.branchwork.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus) && editorTextFocus && resourceScheme == 'file' && !editorReadonly"
+        "when": "isWorkspaceTrusted && jetchange.hasRepo && config.jetchange.ideaShortcuts && !terminalFocus && (!inputFocus || editorTextFocus) && editorTextFocus && resourceScheme == 'file' && !editorReadonly"
       }
     ]
   }

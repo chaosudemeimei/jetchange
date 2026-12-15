@@ -1,7 +1,7 @@
 import type * as vscode from 'vscode';
 import type { statusAppearance } from './changesTree';
 
-const scheme = 'branchwork-changes';
+const scheme = 'jetchange-changes';
 type Api = {
   Uri: Pick<typeof vscode.Uri, 'from'>;
   ThemeIcon: new (id: string, color: vscode.ThemeColor) => vscode.ThemeIcon;

@@ -38,7 +38,7 @@ export async function shelves(repo: Repo): Promise<Shelf[]> {
   return result.sort((a, b) => b.created.localeCompare(a.created));
 }
 async function identify(repo: Repo, shelf: Shelf): Promise<Manifest> {
-  if (!managed.test(shelf.ref)) throw new Error('Not a managed Branchwork shelf.');
+  if (!managed.test(shelf.ref)) throw new Error('Not a managed JetChange shelf.');
   const live = (await repo.run(['rev-parse', '--verify', shelf.ref])).trim();
   if (live !== assertOid(shelf.oid)) throw new Error('Shelf changed; refresh before retrying.');
   return readManifest(repo, live);

@@ -30,16 +30,16 @@ for (const {filename} of entries.values()) if (filename.startsWith('extension/')
 const pkg = JSON.parse(text('extension/package.json'));
 for (const k of ['name','publisher','version','engines','main','contributes']) assert.deepEqual(pkg[k], manifest[k], `Packaged ${k} differs`);
 assert.equal(pkg.engines.vscode, '^1.90.0'); assert.equal(pkg.enabledApiProposals, undefined); assert.equal(pkg.capabilities.untrustedWorkspaces.supported, false);
-const c = pkg.contributes, titleKey = c.viewsContainers.activitybar.find(v => v.id === 'branchwork').title;
-assert.equal(titleKey, '%branchwork.workbench.title%');
-for (const [locale, title] of [['', 'Git Workbench'], ['.zh-cn', 'Git 工作台']]) assert.equal(JSON.parse(text(`extension/package.nls${locale}.json`))[titleKey.slice(1,-1)], title);
-assert.ok(c.keybindings.filter(b => b.when.includes('config.branchwork.ideaShortcuts')).some(b => b.command === 'branchwork.push' && b.key === 'ctrl+shift+k' && b.mac === 'cmd+shift+k'));
+const c = pkg.contributes, titleKey = c.viewsContainers.activitybar.find(v => v.id === 'jetchange').title;
+assert.equal(titleKey, '%jetchange.workbench.title%');
+for (const [locale, title] of [['', 'JetChange'], ['.zh-cn', 'JetChange']]) assert.equal(JSON.parse(text(`extension/package.nls${locale}.json`))[titleKey.slice(1,-1)], title);
+assert.ok(c.keybindings.filter(b => b.when.includes('config.jetchange.ideaShortcuts')).some(b => b.command === 'jetchange.push' && b.key === 'ctrl+shift+k' && b.mac === 'cmd+shift+k'));
 const ids = new Set(c.commands.map(x=>x.command));
 for (const menu of Object.values(c.menus)) for (const item of menu) assert.ok(ids.has(item.command), `Unregistered menu command: ${item.command}`);
 for (const name of ['extension.vsixmanifest','[Content_Types].xml','extension/LICENSE.txt','extension/NOTICE','extension/README.md','extension/CHANGELOG.md','extension/media/branch.svg','extension/media/icon.png']) entry(name);
 assert.equal(pkg.license, 'Apache-2.0'); assert.equal(pkg.icon, 'media/icon.png'); assert.match(pkg.repository.url, /^https:\/\/github\.com\//);
 assert.match(text('extension/LICENSE.txt'), /Apache License\s+Version 2\.0, January 2004/);
-assert.equal(c.viewsContainers.panel[0].title, titleKey, 'The bottom panel uses the same Git Workbench title as the sidebar');
+assert.equal(c.viewsContainers.panel[0].title, titleKey, 'The bottom panel uses the same JetChange title as the sidebar');
 // Selected design B: the branch starts on G's bar (12,12) and ends at (18.5,5.8), at the commit dot.
 const logo = text('extension/media/branch.svg');
 assert.match(logo, /M12 12c3-3 4-5 6\.5-6\.2/); assert.match(logo, /<circle cx="18\.5" cy="5\.8"/);

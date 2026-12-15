@@ -285,7 +285,7 @@ test('native command wiring: status item, branch tags, read-only diff sides, loc
   const api = { StatusBarAlignment: { Left: 1 }, QuickPickItemKind: { Separator: -1 }, workspace: { textDocuments: dirty, notebookDocuments: [] },
     commands: { registerCommand: (id: string, job: () => Promise<void>) => { commands.set(id, job); return { dispose: () => commands.delete(id) }; },
       executeCommand: (id: string, ...args: unknown[]) => { calls.push({ id, args }); } },
-    window: { tabGroups: { all: [] }, createStatusBarItem: (id: string) => id === 'branchwork.gitMenu' ? menuStatus : status, showErrorMessage: (msg: string) => errors.push(msg),
+    window: { tabGroups: { all: [] }, createStatusBarItem: (id: string) => id === 'jetchange.gitMenu' ? menuStatus : status, showErrorMessage: (msg: string) => errors.push(msg),
       showQuickPick: (rows: Choice[]) => { const step = steps.shift(); assert.ok(step, 'unexpected picker'); return step(rows); },
       showWarningMessage: (msg: string, options: string | { modal: boolean }, button?: string) => { notices.push(msg); if (typeof options === 'string') return options; assert.equal(options.modal, true); return button; } } };
   let writes = 0;
@@ -297,8 +297,8 @@ test('native command wiring: status item, branch tags, read-only diff sides, loc
   provideVscode(api);
   compileFunction(await fs.readFile(entry, 'utf8'), ['exports', 'require'], { filename: entry })(feature, (id: string) => id === 'vscode' ? api : local(id));
   feature.registerBranches(host as unknown as Host); t.after(() => subscriptions.forEach(d => d.dispose()));
-  const branch = 'branchwork.branches', menu = 'branchwork.gitMenu', update = 'branchwork.updateProject';
-  assert.deepEqual([...commands.keys()].sort(), [branch, menu, update, 'branchwork.newBranch', 'branchwork.mergeBranch', 'branchwork.rebaseBranch', 'branchwork.push', 'branchwork.fetch', 'branchwork.pull'].sort());
+  const branch = 'jetchange.branches', menu = 'jetchange.gitMenu', update = 'jetchange.updateProject';
+  assert.deepEqual([...commands.keys()].sort(), [branch, menu, update, 'jetchange.newBranch', 'jetchange.mergeBranch', 'jetchange.rebaseBranch', 'jetchange.push', 'jetchange.fetch', 'jetchange.pull'].sort());
   assert.equal(menuStatus.command, menu); assert.equal(menuStatus.visible, true); assert.match(menuStatus.text, /\bGit\b/);
   await ready; assert.equal(status.command, branch); assert.ok(status.text.includes('main') && status.text.includes(path.basename(r.root))); assert.ok(status.tooltip.includes(r.root));
   const target = (rows: Choice[]) => rows.find(x => x.label === 'team/topic');
@@ -307,10 +307,10 @@ test('native command wiring: status item, branch tags, read-only diff sides, loc
   await commands.get(branch)!(); const diff = calls.at(-1)!; assert.equal(diff.id, 'vscode.diff');
   assert.deepEqual(diff.args.slice(0, 2), [{ file: 'shared', text: 'main change' }, { file: 'shared', text: 'topic change' }]);
   assert.ok(String(diff.args[2]).includes(ours.slice(0, 12)) && String(diff.args[2]).includes(theirs.slice(0, 12)));
-  for (const id of ['branchwork.showLog', 'branchwork.commit']) { steps.push(rows => rows.find(x => x.value === id)); await commands.get(menu)!(); assert.equal(calls.at(-1)?.id, id); }
+  for (const id of ['jetchange.showLog', 'jetchange.commit']) { steps.push(rows => rows.find(x => x.value === id)); await commands.get(menu)!(); assert.equal(calls.at(-1)?.id, id); }
   dirty.push({ uri: { scheme: 'file', fsPath: r.workPath('shared') }, isClosed: false, isDirty: true });
   steps.push(target, rows => rows.find(x => x.value === 'merge')); await commands.get(branch)!(); assert.match(errors.pop() ?? '', /unsaved editor/); assert.equal(writes, 0);
   dirty.pop(); steps.push(target, rows => rows.find(x => x.value === 'merge')); await commands.get(branch)!();
   assert.equal(writes, 1); assert.equal(await inProgress(r), 'merge'); assert.ok(notices.at(-1)?.includes('git merge --continue'));
-  assert.equal(calls.at(-1)?.id, 'branchwork.resolveConflicts'); assert.deepEqual(errors, []); assert.deepEqual(steps, []);
+  assert.equal(calls.at(-1)?.id, 'jetchange.resolveConflicts'); assert.deepEqual(errors, []); assert.deepEqual(steps, []);
 });

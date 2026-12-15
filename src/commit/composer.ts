@@ -8,7 +8,7 @@ import { fullLabel } from './layout';
 import { printable, type Change, type CommitOptions } from './repository';
 import { isRequest, type ComposerFile, type ComposerReply, type ComposerRequest, type ComposerState } from './composerProtocol';
 
-const id = 'branchwork.composer';
+const id = 'jetchange.composer';
 export interface ComposerScope {
   repo: Repo; list: string; rows: readonly Change[]; checked: readonly string[];
   branch?: string; slot?: number; // Stable zero-based worktree slot shared with Changes.
@@ -194,7 +194,7 @@ export function registerComposer(host: Host, actions: ComposerActions) {
         const snapshot = s.last, row = snapshot?.scope?.rows[input.file];
         if (!visible(s) || !snapshot?.scope || !row || snapshot.frame.id !== input.frame || snapshot.frame.ids.get(rowKey(snapshot.scope, input.file)) !== input.file || snapshot.active !== host.repo) return;
         const scope = snapshot.scope;
-        if (input.rollback) return void Promise.resolve(vscode.commands.executeCommand('branchwork.rollback', { bwFrame: input.frame, bwFile: input.file })).catch(e => { s.notice = errorText(e); host.log(s.notice); refresh(); });
+        if (input.rollback) return void Promise.resolve(vscode.commands.executeCommand('jetchange.rollback', { bwFrame: input.frame, bwFile: input.file })).catch(e => { s.notice = errorText(e); host.log(s.notice); refresh(); });
         return void Promise.resolve(actions.diff?.(scope, row)).catch(e => { s.notice = errorText(e); host.log(s.notice); refresh(); });
       }
       if (input.type === 'draft') {
@@ -218,10 +218,10 @@ export function registerComposer(host: Host, actions: ComposerActions) {
   }
   async function open(separate?: boolean) {
     if (disposed) return;
-    if (separate || vscode.workspace.getConfiguration('branchwork.commit').get<string>('presentation', 'sidebar') === 'dialog') {
+    if (separate || vscode.workspace.getConfiguration('jetchange.commit').get<string>('presentation', 'sidebar') === 'dialog') {
       if (panel) { for (const s of surfaces) if (s.target === panel) s.focus = true; panel.reveal(); }
       else {
-        const target = panel = vscode.window.createWebviewPanel('branchwork.commitDialog', 'Commit', vscode.ViewColumn.Active, {});
+        const target = panel = vscode.window.createWebviewPanel('jetchange.commitDialog', 'Commit', vscode.ViewColumn.Active, {});
         attach('dialog', target, fn => target.onDidChangeViewState(fn));
       }
     } else {
@@ -233,7 +233,7 @@ export function registerComposer(host: Host, actions: ComposerActions) {
   host.context.subscriptions.push(vscode.window.registerWebviewViewProvider(id, { resolveWebviewView(target) {
     attach('sidebar', target, fn => target.onDidChangeVisibility(fn));
   } }), { dispose() { disposed = true; panel?.dispose(); surfaces.clear(); drafts.clear(); frame = undefined; } });
-  const config = vscode.workspace.onDidChangeConfiguration?.(e => { if (e.affectsConfiguration('branchwork.language')) refresh(); });
+  const config = vscode.workspace.onDidChangeConfiguration?.(e => { if (e.affectsConfiguration('jetchange.language')) refresh(); });
   if (config) host.context.subscriptions.push(config);
   /** Resolve a file handle from the form's native context menu against the inventory both documents render. */
   function resolve(frameId: number, fileId: number): { repo: Repo; row: Change } | undefined {

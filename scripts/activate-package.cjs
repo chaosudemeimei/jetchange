@@ -45,8 +45,8 @@ module.exports = async function activatePackage(pkg, text, reached) {
     await activate(ctx);
     assert.deepEqual([...commands.keys()].sort(),pkg.contributes.commands.map(c=>c.command).sort());
     assert.deepEqual([...views.keys()].sort(),Object.values(pkg.contributes.views).flat().map(v=>v.id).sort());
-    assert.ok(!calls.includes('branchwork.log.focus'),'Empty workspace must not auto-open Git Log');
-    await commands.get('branchwork.commit')(); assert.equal(calls.at(-1),'branchwork.composer.focus');
+    assert.ok(!calls.includes('jetchange.log.focus'),'Empty workspace must not auto-open Git Log');
+    await commands.get('jetchange.commit')(); assert.equal(calls.at(-1),'jetchange.composer.focus');
     const count=`${commands.size} commands, ${views.size} views`; return count;
   } finally {for(const item of ctx.subscriptions.reverse())item.dispose();}
 };

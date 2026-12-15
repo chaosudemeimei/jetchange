@@ -1,22 +1,22 @@
 {
   "commands": [
-    { "command": "branchwork.fileHistory", "title": "Git: Show History", "category": "Branchwork", "icon": "$(history)" },
-    { "command": "branchwork.compareWithRevision", "title": "Git: Compare with Revision…", "category": "Branchwork" },
-    { "command": "branchwork.compareWithBranch", "title": "Git: Compare with Branch…", "category": "Branchwork" }
+    { "command": "jetchange.fileHistory", "title": "Git: Show History", "category": "JetChange", "icon": "$(history)" },
+    { "command": "jetchange.compareWithRevision", "title": "Git: Compare with Revision…", "category": "JetChange" },
+    { "command": "jetchange.compareWithBranch", "title": "Git: Compare with Branch…", "category": "JetChange" }
   ],
   "menus": {
     "editor/title/context": [
-      { "command": "branchwork.fileHistory", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "7_branchwork@1" },
-      { "command": "branchwork.compareWithBranch", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "7_branchwork@2" }
+      { "command": "jetchange.fileHistory", "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo", "group": "7_jetchange@1" },
+      { "command": "jetchange.compareWithBranch", "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo", "group": "7_jetchange@2" }
     ],
     "editor/context": [
-      { "command": "branchwork.fileHistory", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@1" },
-      { "command": "branchwork.compareWithRevision", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@2" },
-      { "command": "branchwork.compareWithBranch", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@3" }
+      { "command": "jetchange.fileHistory", "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo", "group": "9_jetchange@1" },
+      { "command": "jetchange.compareWithRevision", "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo", "group": "9_jetchange@2" },
+      { "command": "jetchange.compareWithBranch", "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo", "group": "9_jetchange@3" }
     ],
     "explorer/context": [
-      { "command": "branchwork.fileHistory", "when": "isWorkspaceTrusted && !explorerResourceIsFolder && branchwork.hasRepo", "group": "7_branchwork@1" },
-      { "command": "branchwork.compareWithBranch", "when": "isWorkspaceTrusted && !explorerResourceIsFolder && branchwork.hasRepo", "group": "7_branchwork@2" }
+      { "command": "jetchange.fileHistory", "when": "isWorkspaceTrusted && !explorerResourceIsFolder && jetchange.hasRepo", "group": "7_jetchange@1" },
+      { "command": "jetchange.compareWithBranch", "when": "isWorkspaceTrusted && !explorerResourceIsFolder && jetchange.hasRepo", "group": "7_jetchange@2" }
     ]
   }
 }

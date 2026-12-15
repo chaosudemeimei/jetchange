@@ -4,7 +4,13 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-12-15
+### Renamed
+- **Branchwork / Git Workbench is now JetChange** (extension ID `chaosudemeimei.jetchange`, repository `chaosudemeimei/jetchange`). Commands, views and settings are now `jetchange.*` instead of `branchwork.*`.
+- **Upgrading from Branchwork**: install JetChange, then uninstall Branchwork. On first start JetChange copies your `branchwork.*` settings (user, workspace and folder level), local history snapshots, changelists, commit message history and selected repository. To take over changelists and message history, start Branchwork 0.5.1 once first (it leaves them for JetChange). Shelves and Reset-to-Remote backups stay where they are in your repositories (`refs/branchwork/…`) and keep working. Custom keybindings that call `branchwork.*` commands need to be changed to `jetchange.*`.
 ### Added
+- **Git button in the editor title bar**: opens the Git menu from any open file.
 - **Before Commit checks** (IDEA): unsaved changes in the checked files are offered *Save and Commit* instead of refusing the commit; and the lines the commit adds are checked for leftover conflict markers, debug output (`console.log`, `System.out.println`, `printStackTrace()`, `debugger`…) and TODO/FIXME, listed with file and line before *Commit Anyway*. Code that was already committed is not reported. Setting `branchwork.commit.beforeCommitChecks` (default on).
 - **Find Lost Commits (reflog)** (Git menu → Changes and History, or the command palette): where HEAD has been, newest first, with Git's description of each move; commits that no branch, tag or remote branch contains any more are marked ⚠. For a picked commit: *New Branch Here* (the safe way back), *Compare with Local*, *Reset Current Branch Here* (`git reset --keep`: local changes are kept, Git refuses if one would be lost) or *Copy Revision Number*.
 - The **Git menu** is shown in Chinese when the UI language is Chinese.
@@ -35,7 +41,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **Git Log draws only the rows on screen** (plus a margin): a 1000-commit log keeps about 40 rows in the page.
 - README screenshots show the current UI.
 
-## [0.5.0] - 2026-12-10
+## 0.5.0 - 2026-12-10 (not published)
 
 ### Added
 - **Commit panel redesigned after IDEA's Commit tool window**: a slim toolbar (worktree by folder name, branch · changelist, Group by Directory, Expand / Collapse All, Open in Tab), "Changes" and "Unversioned Files" groups each with a check-all box (one request for the whole group), files shown as name + grey folder with a one-letter status, Amend and the message history above the message, Author and Sign-off behind ⚙, Commit / Commit and Push at the bottom.
@@ -121,6 +127,6 @@ First public release.
 
 - Checkbox commits, changelists, shelves, Git Log graph with history actions and interactive rebase, three-pane merge, inline blame, local history, branches popup, IDEA shortcuts.
 
-[Unreleased]: https://github.com/chaosudemeimei/git-workbench/compare/v0.5.0...HEAD
-[0.5.0]: https://github.com/chaosudemeimei/git-workbench/releases/tag/v0.5.0
-[0.4.0]: https://github.com/chaosudemeimei/git-workbench/releases/tag/v0.4.0
+[Unreleased]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/chaosudemeimei/jetchange/compare/v0.4.0...v1.0.0
+[0.4.0]: https://github.com/chaosudemeimei/jetchange/releases/tag/v0.4.0

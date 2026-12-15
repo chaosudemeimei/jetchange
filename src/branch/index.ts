@@ -21,7 +21,7 @@ import { checkoutRemote, deleteBranch, deleteRemoteBranch, renameBranch } from '
 import { runPull } from './pull';
 import { prepareUpdate, runUpdate, shortRef, summarize, updateOtherBranch, type UpdateMethod, type UpdateTarget } from './updateAll';
 
-const branchesId = 'branchwork.branches', updateId = 'branchwork.updateProject', menuId = 'branchwork.gitMenu', resolveId = 'branchwork.resolveConflicts';
+const branchesId = 'jetchange.branches', updateId = 'jetchange.updateProject', menuId = 'jetchange.gitMenu', resolveId = 'jetchange.resolveConflicts';
 const label = display;
 const filename = (value: string) => (value.split('/').pop() || 'file').replace(/[^\p{L}\p{N}._-]/gu, '_').slice(-120) || 'file';
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e)).slice(0, 8000);
@@ -59,7 +59,7 @@ async function interact<T>(host: Host, task: (session: Session) => Promise<T>, o
   const ui: Controls = {
     guard: () => { check(); if (!options.refsOnly) checkEditors(repo); }, write: (r, job) => host.runWrite(r, job), refresh: () => host.refresh(),
     confirm: async p => await say.warn(p.title, { modal: true, detail: p.detail }, p.button) === p.button,
-    askSafe: typeof vscode.workspace.getConfiguration === 'function' ? vscode.workspace.getConfiguration('branchwork.confirm').get<boolean>('safeOperations', false) : undefined
+    askSafe: typeof vscode.workspace.getConfiguration === 'function' ? vscode.workspace.getConfiguration('jetchange.confirm').get<boolean>('safeOperations', false) : undefined
   };
   const session = { host, repo, check, ui };
   try { check(); return await task(session); }
@@ -110,7 +110,7 @@ async function tracking(repo: Repo): Promise<Map<string, string>> {
   const raw = await repo.run(['for-each-ref', '--format=%(refname)%00%(upstream:track,nobracket)', 'refs/heads/'], { maxBytes: 1 << 20 }).catch(() => '');
   return new Map(raw.split(/\r?\n/).filter(Boolean).map(l => l.split('\0') as [string, string]));
 }
-const excludedKey = 'branchwork.update.excluded', othersKey = 'branchwork.update.otherBranches';
+const excludedKey = 'jetchange.update.excluded', othersKey = 'jetchange.update.otherBranches';
 type RepoChoice = Item<UpdateTarget | 'others'>;
 /**
  * The "box" that chooses which repositories Update Project covers (all by default, the last choice is remembered
@@ -118,7 +118,7 @@ type RepoChoice = Item<UpdateTarget | 'others'>;
  */
 async function chooseRepositories(host: Host, ready: readonly UpdateTarget[], skipped: readonly { name: string; text: string }[]): Promise<{ targets: UpdateTarget[]; otherBranches: boolean } | undefined> {
   const state = host.context.workspaceState, excluded = new Set(state.get<string[]>(excludedKey, []));
-  const fallback = vscode.workspace.getConfiguration('branchwork.update').get<boolean>('otherBranches', true);
+  const fallback = vscode.workspace.getConfiguration('jetchange.update').get<boolean>('otherBranches', true);
   const otherDefault = state.get<boolean>(othersKey, fallback);
   const tracks = await Promise.all(ready.map(t => tracking(t.repo)));
   const note = (m: Map<string, string>, ref: string) => { const v = m.get(ref); return v ? ` (${v})` : ''; };
@@ -162,7 +162,7 @@ async function updateAll(host: Host): Promise<void> {
   if (!chosen) return;
   const { targets, otherBranches } = chosen;
   const unsaved = unsavedIn(targets.map(t => t.repo));
-  const preferred = vscode.workspace.getConfiguration('branchwork.update').get<string>('method', 'merge') === 'rebase' ? 'rebase' : 'merge';
+  const preferred = vscode.workspace.getConfiguration('jetchange.update').get<string>('method', 'merge') === 'rebase' ? 'rebase' : 'merge';
   const buttons = [...(preferred === 'rebase' ? ['Rebase', 'Merge'] : ['Merge', 'Rebase']), 'Reset to Remote…'];
   const others = (t: UpdateTarget) => otherBranches && t.others.length ? `; also fast-forward ${t.others.map(b => shortRef(b.local)).join(', ')}` : '';
   const detail = [
@@ -202,9 +202,9 @@ async function updateAll(host: Host): Promise<void> {
     }));
   });
   host.refresh();
-  // IDEA opens the Update Info tab with the commits that arrived (branchwork.update.showInfo).
+  // IDEA opens the Update Info tab with the commits that arrived (jetchange.update.showInfo).
   const ranges = outcomes.filter(o => o.range).map(o => ({ repo: o.repo, branch: shortRef(targets.find(t => t.repo === o.repo)?.s.branch ?? ''), from: o.range!.from, to: o.range!.to }));
-  if (ranges.length && vscode.workspace.getConfiguration('branchwork.update').get<boolean>('showInfo', true)) void openUpdateInfo(host, ranges);
+  if (ranges.length && vscode.workspace.getConfiguration('jetchange.update').get<boolean>('showInfo', true)) void openUpdateInfo(host, ranges);
   const all = [...outcomes, ...skipped], { title, lines, worst } = summarize(all);
   host.log(`[${new Date().toLocaleString()}] ${title} — ${method}`);
   for (const line of lines) host.log(`  ${line}`);
@@ -225,7 +225,7 @@ async function updateAll(host: Host): Promise<void> {
   const answer = worst === 'conflict' || worst === 'failed' ? await say.warn(text, ...actions) : await say.info(text, ...actions);
   if (answer === viewCommits) { await openUpdateInfo(host, ranges); return; }
   if (answer === 'Details') host.showOutput?.();
-  else if (answer === 'Show Git Log') await vscode.commands.executeCommand('branchwork.showLog');
+  else if (answer === 'Show Git Log') await vscode.commands.executeCommand('jetchange.showLog');
   else if (answer === 'Resolve Conflicts') {
     const conflict = outcomes.find(o => o.kind === 'conflict');
     if (conflict && conflict.repo !== host.repo) await host.selectRepo(conflict.repo);
@@ -385,10 +385,10 @@ async function currentBranchActions(ctx: Session, s: Branches): Promise<void> {
     { label: '$(add) New Branch from Here…', value: 'create' }, { label: 'Rename…', value: 'rename' }, { label: '$(git-commit) Show in Git Log', value: 'log' }
   ], `${name} (current) @ ${short(s.head)}`, title(s));
   if (!action) return; ctx.check();
-  if (action.value === 'push') await vscode.commands.executeCommand('branchwork.push');
-  else if (action.value === 'pull') await vscode.commands.executeCommand('branchwork.pull');
+  if (action.value === 'push') await vscode.commands.executeCommand('jetchange.push');
+  else if (action.value === 'pull') await vscode.commands.executeCommand('jetchange.pull');
   else if (action.value === 'create') await create(ctx, s);
-  else if (action.value === 'log') await vscode.commands.executeCommand('branchwork.showLog');
+  else if (action.value === 'log') await vscode.commands.executeCommand('jetchange.showLog');
   else {
     const next = await vscode.window.showInputBox({ title: `Rename ${name}`, prompt: 'New branch name', value: name, ignoreFocusOut: true });
     if (!next || next === name) return; ctx.check();
@@ -413,9 +413,9 @@ async function currentBranchActions(ctx: Session, s: Branches): Promise<void> {
 
 export function registerBranches(host: Host): void {
   const status = vscode.window.createStatusBarItem(branchesId, vscode.StatusBarAlignment.Left, 50);
-  status.name = 'Branchwork Current Branch and Repository'; status.command = branchesId;
+  status.name = 'JetChange Current Branch and Repository'; status.command = branchesId;
   const menu = vscode.window.createStatusBarItem(menuId, vscode.StatusBarAlignment.Left, 51);
-  menu.name = 'Branchwork Git Menu'; menu.text = '$(source-control) Git'; menu.command = menuId;
+  menu.name = 'JetChange Menu'; menu.text = '$(source-control) Git'; menu.command = menuId;
   menu.tooltip = 'Open Git Menu'; menu.accessibilityInformation = { label: 'Open Git Menu' }; menu.show();
 
   let generation = 0, previous: Repo | undefined, running = false, disposed = false, timer: ReturnType<typeof setTimeout> | undefined, retry: ReturnType<typeof setTimeout> | undefined;
@@ -458,19 +458,19 @@ export function registerBranches(host: Host): void {
   }
   register(menuId, () => gitMenu(host));
   register(branchesId, () => interact(host, branchPicker));
-  register('branchwork.newBranch', () => interact(host, async ctx => create(ctx, await readBranches(ctx.repo))));
-  register('branchwork.mergeBranch', () => interact(host, ctx => chooseTarget(ctx, 'merge')));
-  register('branchwork.rebaseBranch', () => interact(host, ctx => chooseTarget(ctx, 'rebase')));
+  register('jetchange.newBranch', () => interact(host, async ctx => create(ctx, await readBranches(ctx.repo))));
+  register('jetchange.mergeBranch', () => interact(host, ctx => chooseTarget(ctx, 'merge')));
+  register('jetchange.rebaseBranch', () => interact(host, ctx => chooseTarget(ctx, 'rebase')));
   register(updateId, () => updateAll(host));
   // IDEA's Pull dialog: repository, remote, branch and options (--rebase, --ff-only, --no-ff, --squash, --no-commit, --no-verify).
-  register('branchwork.pull', () => interact(host, async ctx => (await import('./pullDialog')).openPull(ctx.host, ctx.repo), { remote: true }));
-  register('branchwork.fetch', () => interact(host, async ctx => inform(await fetchUpstream(await readBranches(ctx.repo), ctx.ui)), { refsOnly: true, remote: true }));
+  register('jetchange.pull', () => interact(host, async ctx => (await import('./pullDialog')).openPull(ctx.host, ctx.repo), { remote: true }));
+  register('jetchange.fetch', () => interact(host, async ctx => inform(await fetchUpstream(await readBranches(ctx.repo), ctx.ui)), { refsOnly: true, remote: true }));
   // IDEA's Push dialog: destination, outgoing commits and files, Push Tags, Push / Force Push (with lease).
-  register('branchwork.push', async (...args) => {
+  register('jetchange.push', async (...args) => {
     const expected = pushRequest(args);
     return await interact(host, async ctx => {
       const s = await readBranches(ctx.repo); expectCommit(s, expected); // a stale commit-and-push handoff never opens any UI
-      if (vscode.workspace.getConfiguration?.('branchwork.push').get<string>('dialog', 'idea') === 'compact') {
+      if (vscode.workspace.getConfiguration?.('jetchange.push').get<string>('dialog', 'idea') === 'compact') {
         const report = await pushUpstream(s, ctx.ui, expected); inform(report?.message); return report?.pushed === true;
       }
       return (await import('./pushDialog')).openPush(ctx.host, ctx.repo, expected?.oid);

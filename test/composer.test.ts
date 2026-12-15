@@ -47,7 +47,7 @@ async function fixture(t: TestContext, initial = [modified, added, loose] as Cha
   Object.assign(vscodeStub, { env: { language: 'en' }, workspace: { getConfiguration: () => ({ get: (key: string, fallback?: unknown) =>
     key === 'presentation' ? model.presentation : key === 'language' ? model.language : fallback }) }, ViewColumn: { Active: -1 },
     commands: { executeCommand: async (cmd: string) => { commands.push(cmd); } }, window: {
-      registerWebviewViewProvider: (id: string, p: vscode.WebviewViewProvider) => { assert.equal(id, 'branchwork.composer'); provider = p; return { dispose() {} }; },
+      registerWebviewViewProvider: (id: string, p: vscode.WebviewViewProvider) => { assert.equal(id, 'jetchange.composer'); provider = p; return { dispose() {} }; },
       createWebviewPanel: () => { const panel = new Dock(bundle); panels.push(panel); return panel; }
     } });
   const original = Module.prototype.require, hook = t.mock.method(Module.prototype, 'require', function(this: NodeJS.Module, name: string) {
@@ -106,12 +106,12 @@ test('composer protocol accepts bounded text and snapshot handles, not paths or 
 
 test('shipped sidebar and reusable dialog commit checked files with exact multiline text, locally or with push', async t => {
   const { side, model, work, one, composer, panels, commands, attempts } = await fixture(t), ui = side.browser;
-  assert.ok(isReply(side.state)); assert.ok(ui.at('header').title.includes('Branchwork Git v7.2.4-fixture'), 'version in the toolbar tooltip');
+  assert.ok(isReply(side.state)); assert.ok(ui.at('header').title.includes('JetChange v7.2.4-fixture'), 'version in the toolbar tooltip');
   assert.ok(ui.app.textContent.includes('Worktree #3 · Branch: main · Changelist: Default')); assert.ok(ui.at('header').title.includes(one.root));
   assert.equal(ui.at('select').children.find(o => o.attrs.get('aria-label') === one.root)?.textContent, 'one — /work', 'the worktree picker shows the folder name (plus its parent when two share a name)');
   const fields = ui.message.parent!; assert.ok(fields.children.indexOf(ui.at('section')) < fields.children.indexOf(ui.message));
   assert.equal(ui.box(modified.path).checked, false); assert.ok(ui.commit.disabled && ui.push.disabled); assert.match(ui.hint, /Check.*enter/i);
-  await composer.open(); await turn(); assert.deepEqual(commands, ['branchwork.composer.focus']); assert.equal(ui.doc.active, ui.box(modified.path));
+  await composer.open(); await turn(); assert.deepEqual(commands, ['jetchange.composer.focus']); assert.equal(ui.doc.active, ui.box(modified.path));
   ui.box(modified.path).click(); ui.message.fill(longMessage); await turn();
   assert.equal(ui.commit.disabled, false); assert.ok(work.get(one)!.checks.has(modified.path), 'same selection model as Changes');
   ui.commit.click(); ui.push.click(); await turn(); // a second button cannot dispatch another write
@@ -240,7 +240,7 @@ test('double-click or Enter on a file name opens its diff without toggling; stal
   assert.ok(!isRequest({ type: 'diff', frame: 1, file: '../secret' }));
 });
 
-test('the form follows branchwork.language (auto = the computer, editor = the editor) without losing the draft', async t => {
+test('the form follows jetchange.language (auto = the computer, editor = the editor) without losing the draft', async t => {
   const { side, model, composer } = await fixture(t), ui = side.browser;
   assert.ok(ui.app.textContent.includes('Commit message')); ui.message.fill('草稿保留'); await turn();
   model.language = 'zh-cn'; composer.refresh(); await turn();
@@ -248,16 +248,16 @@ test('the form follows branchwork.language (auto = the computer, editor = the ed
   assert.ok(ui.app.textContent.includes('提交说明')); assert.ok(ui.app.textContent.includes('分支: main')); assert.equal(ui.message.value, '草稿保留');
   model.language = 'en'; composer.refresh(); await turn(); assert.ok(ui.at('button', 'Commit and Push…')); assert.equal(ui.message.value, '草稿保留');
   // auto (the default) follows the computer's language, not the editor's.
-  const pinned = process.env.BRANCHWORK_SYSTEM_LANGUAGE; t.after(() => { process.env.BRANCHWORK_SYSTEM_LANGUAGE = pinned; });
-  process.env.BRANCHWORK_SYSTEM_LANGUAGE = 'zh-CN'; model.language = 'auto'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'zh-cn', 'Chinese computer, English editor');
+  const pinned = process.env.JETCHANGE_SYSTEM_LANGUAGE; t.after(() => { process.env.JETCHANGE_SYSTEM_LANGUAGE = pinned; });
+  process.env.JETCHANGE_SYSTEM_LANGUAGE = 'zh-CN'; model.language = 'auto'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'zh-cn', 'Chinese computer, English editor');
   // editor follows the editor's display language (the stub's English).
   model.language = 'editor'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'en');
-  process.env.BRANCHWORK_SYSTEM_LANGUAGE = 'en-US'; model.language = 'auto'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'en');
+  process.env.JETCHANGE_SYSTEM_LANGUAGE = 'en-US'; model.language = 'auto'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'en');
   assert.equal(ui.message.value, '草稿保留');
 });
 test('the computer language: Windows uses the OS (not LANG, which Git for Windows sets to en_US); others use LC_ALL / LANG', async () => {
   const { systemLanguage } = await import('../src/i18n');
-  assert.equal(systemLanguage({ BRANCHWORK_SYSTEM_LANGUAGE: 'zh-CN', LANG: 'en_US.UTF-8' }, 'win32'), 'zh-CN');
+  assert.equal(systemLanguage({ JETCHANGE_SYSTEM_LANGUAGE: 'zh-CN', LANG: 'en_US.UTF-8' }, 'win32'), 'zh-CN');
   assert.equal(systemLanguage({ LC_ALL: 'zh_CN.UTF-8', LANG: 'en_US.UTF-8' }, 'linux'), 'zh_CN.UTF-8');
   assert.equal(systemLanguage({ LANG: 'zh_CN.UTF-8' }, 'darwin'), 'zh_CN.UTF-8');
   assert.equal(systemLanguage({ LANG: 'en_US.UTF-8' }, 'win32'), Intl.DateTimeFormat().resolvedOptions().locale, 'Windows ignores LANG');

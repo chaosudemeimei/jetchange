@@ -1,14 +1,14 @@
 # Contributing
 
-Thanks for helping improve Branchwork Git Workbench. Bug reports, ideas and pull requests are welcome.
+Thanks for helping improve JetChange Workbench. Bug reports, ideas and pull requests are welcome.
 
 ## Set up
 
 Requirements: Node.js 22+, npm, Git 2.38+ and VS Code, Cursor or Kiro (1.90+ extension API).
 
 ```sh
-git clone https://github.com/chaosudemeimei/git-workbench.git
-cd git-workbench
+git clone https://github.com/chaosudemeimei/jetchange.git
+cd jetchange
 npm ci
 npm run compile
 ```
@@ -16,7 +16,7 @@ npm run compile
 ## Debug with F5
 
 1. Open the folder in VS Code (or Cursor / Kiro).
-2. Press `F5` and choose **Branchwork: Extension Development Host**. An Extension Development Host window opens with the extension loaded from `out/`.
+2. Press `F5` and choose **JetChange: Extension Development Host**. An Extension Development Host window opens with the extension loaded from `out/`.
 3. Open a **test** Git repository in that window. Do not try history-rewriting actions on a repository you care about.
 4. After editing TypeScript, run `npm run compile` and reload the host window (`Developer: Reload Window`).
 
@@ -26,7 +26,7 @@ npm run compile
 npm run check      # manifest and translation drift + tsc --noEmit
 npm run lint
 npm test           # compile + unit tests against real Git in temporary repositories
-npm run package    # dist/branchwork-git-<version>.vsix
+npm run package    # dist/jetchange-<version>.vsix
 npm run inspect:vsix
 ```
 
@@ -41,7 +41,7 @@ Notes:
 
 ## Issues
 
-Use the issue templates. For bugs, include the editor (VS Code / Cursor / Kiro) and version, extension version, Git version, OS, steps to reproduce, and the **Branchwork Git** output channel (`View → Output`). Remove private paths, remote URLs and tokens first.
+Use the issue templates. For bugs, include the editor (VS Code / Cursor / Kiro) and version, extension version, Git version, OS, steps to reproduce, and the **JetChange** output channel (`View → Output`). Remove private paths, remote URLs and tokens first.
 
 ## Pull requests
 

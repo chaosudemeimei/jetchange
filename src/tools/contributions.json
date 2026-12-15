@@ -1,8 +1,8 @@
 {
   "commands": [
-    { "command": "branchwork.stashes", "title": "Git Stashes…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.worktrees", "title": "List Git Worktrees…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.createTag", "title": "Create Lightweight Tag at HEAD…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.clone", "title": "Clone Repository with Git…", "category": "Branchwork", "enablement": "isWorkspaceTrusted" }
+    { "command": "jetchange.stashes", "title": "Git Stashes…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.worktrees", "title": "List Git Worktrees…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.createTag", "title": "Create Lightweight Tag at HEAD…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.clone", "title": "Clone Repository with Git…", "category": "JetChange", "enablement": "isWorkspaceTrusted" }
   ]
 }

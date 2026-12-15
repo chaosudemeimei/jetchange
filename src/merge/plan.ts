@@ -129,7 +129,7 @@ export async function planMerge(repo: Repo, file: string, sources: Sources, work
   const work = layout(working, markerSize);
   let size = 17;
   while (Object.values(sources).some(s => new RegExp(`^(?:<{${size}}|\\|{${size}}|={${size}}|>{${size}})(?: |$)`, 'm').test(s))) size++;
-  const dir = await mkdtemp(path.join(tmpdir(), 'branchwork-diff3-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'jetchange-diff3-'));
   try {
     const files = (['yours', 'base', 'theirs'] as const).map(k => path.join(dir, k));
     for (const [i, side] of (['yours', 'base', 'theirs'] as const).entries()) await writeFile(files[i], sources[side], { mode: 0o600 });

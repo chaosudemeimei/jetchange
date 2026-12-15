@@ -38,10 +38,11 @@ for (const f of files) {
   if (skip.has(f) || binary.test(f) || !fs.existsSync(path.join(root, f))) continue;
   problems.push(...scan(f, fs.readFileSync(path.join(root, f), 'utf8'), ''));
 }
-if (process.argv.includes('--history')) {
+const all = process.argv.includes('--all-history');
+if (all || process.argv.includes('--history')) {
   // Commits on no remote branch yet: what the next push would publish, including old versions of files.
   // Branches and tags only: the stash and the reflog are never pushed.
-  const revs = git('rev-list', '--branches', '--tags', '--not', '--remotes').trim().split('\n').filter(Boolean), seen = new Set();
+  const revs = git('rev-list', '--branches', '--tags', ...(all ? [] : ['--not', '--remotes'])).trim().split('\n').filter(Boolean), seen = new Set();
   for (const r of revs) {
     const who = git('log', '-1', '--format=%an <%ae>%n%cn <%ce>%n%B', r);
     problems.push(...scan(`commit ${r.slice(0, 8)} (author/message)`, who, ''));
@@ -56,4 +57,4 @@ if (problems.length) {
   console.error(`Privacy check failed (${problems.length}):\n${[...new Set(problems)].slice(0, 200).join('\n')}`);
   process.exit(1);
 }
-console.log(`Privacy check passed: ${files.length} files${process.argv.includes('--history') ? ' and unpushed history' : ''}${fs.existsSync(local) ? ', with the local denylist' : ' (no .privacy-denylist: generic rules only)'}.`);
+console.log(`Privacy check passed: ${files.length} files${all ? ' and the whole history' : process.argv.includes('--history') ? ' and unpushed history' : ''}${fs.existsSync(local) ? ', with the local denylist' : ' (no .privacy-denylist: generic rules only)'}.`);

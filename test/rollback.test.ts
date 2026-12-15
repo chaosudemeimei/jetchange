@@ -31,7 +31,7 @@ test('Rollback restores modified, staged, deleted and renamed files to HEAD, unv
   assert.equal(await read(r.workPath('loose.log')), 'untracked');
   const after = await boundedStatus(r);
   assert.deepEqual(after.map(c => `${c.xy} ${c.path}`).sort(), ['?? d new.txt', '?? loose.log', '?? new name.txt']);
-  assert.ok(saved && saved.includes(path.join('.git', 'branchwork-rollback')));
+  assert.ok(saved && saved.includes(path.join('.git', 'jetchange-rollback')));
   assert.equal(await read(path.join(saved, 'a.txt')), 'a edited'); assert.equal(await read(path.join(saved, 'b.txt')), 'b staged then edited');
   assert.equal(await read(path.join(saved, 'd new.txt')), 'd added');
   await assert.rejects(fs.stat(path.join(saved, 'c.txt')), { code: 'ENOENT' }, 'a deleted file has nothing to copy');

@@ -3,7 +3,7 @@ import type { Change } from './repository';
 import { parts, printable } from './repository';
 
 export type LayoutMode = 'flat' | 'tree';
-export const layoutKey = 'branchwork.changes.layout';
+export const layoutKey = 'jetchange.changes.layout';
 interface Storage { get<T>(key: string): T | undefined; update(key: string, value: unknown): PromiseLike<void> }
 
 /** Serialize clicks, including persistence. A failed save leaves the displayed mode unchanged. */

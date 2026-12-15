@@ -18,7 +18,7 @@ export async function openPull(host: Host, start: Repo): Promise<void> {
   const repos = host.repos.length ? [...host.repos] : [start], zh = () => uiLocale() === 'zh-cn';
   let index = Math.max(0, repos.indexOf(start)), choices: PullChoices = await pullChoices(await readBranches(repos[index]));
   let into = current(await readBranches(repos[index])), revision = 0, busy = false, notice = '', closed = false;
-  const panel = vscode.window.createWebviewPanel('branchwork.pull', zh() ? '拉取' : 'Pull Changes', vscode.ViewColumn.Active, { retainContextWhenHidden: true });
+  const panel = vscode.window.createWebviewPanel('jetchange.pull', zh() ? '拉取' : 'Pull Changes', vscode.ViewColumn.Active, { retainContextWhenHidden: true });
   const model = (): PullModel => ({ revision, locale: uiLocale(), repos: repos.map(r => path.basename(r.root)), repo: index, into, ...choices, busy, notice });
   const send = () => { if (!closed) void panel.webview.postMessage({ type: 'model', model: model() } satisfies ToView); };
   const listener = panel.webview.onDidReceiveMessage(async (raw: unknown) => {
@@ -45,7 +45,7 @@ export async function openPull(host: Host, start: Repo): Promise<void> {
       host.refresh();
       if (r.kind === 'conflict') {
         panel.dispose(); const open = zh() ? '解决冲突' : 'Resolve Conflicts';
-        if (await say.warn(r.text, open) === open) { if (host.repo !== repo) await host.selectRepo(repo); await vscode.commands.executeCommand('branchwork.resolveConflicts'); }
+        if (await say.warn(r.text, open) === open) { if (host.repo !== repo) await host.selectRepo(repo); await vscode.commands.executeCommand('jetchange.resolveConflicts'); }
         return;
       }
       void say.info(`${path.basename(repo.root)}: ${r.text}`); panel.dispose();

@@ -1,21 +1,21 @@
 {
   "commands": [
-    { "command": "branchwork.annotate", "title": "Git: Annotate with Git Blame", "category": "Branchwork" },
-    { "command": "branchwork.annotate.openCommit", "title": "Show Commit Diff of Annotated Line", "category": "Branchwork" },
-    { "command": "branchwork.tags", "title": "Tags…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.remotes", "title": "Manage Remotes…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.createPatch", "title": "Create Patch from Local Changes…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.applyPatch", "title": "Apply Patch…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.newWorktree", "title": "New Worktree…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
-    { "command": "branchwork.reflog", "title": "Find Lost Commits (Reflog)…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" }
+    { "command": "jetchange.annotate", "title": "Git: Annotate with Git Blame", "category": "JetChange" },
+    { "command": "jetchange.annotate.openCommit", "title": "Show Commit Diff of Annotated Line", "category": "JetChange" },
+    { "command": "jetchange.tags", "title": "Tags…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.remotes", "title": "Manage Remotes…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.createPatch", "title": "Create Patch from Local Changes…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.applyPatch", "title": "Apply Patch…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.newWorktree", "title": "New Worktree…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" },
+    { "command": "jetchange.reflog", "title": "Find Lost Commits (Reflog)…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" }
   ],
   "menus": {
-    "commandPalette": [{ "command": "branchwork.annotate.openCommit", "when": "false" }],
+    "commandPalette": [{ "command": "jetchange.annotate.openCommit", "when": "false" }],
     "editor/context": [
-      { "command": "branchwork.annotate", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@0" }
+      { "command": "jetchange.annotate", "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo", "group": "9_jetchange@0" }
     ],
     "editor/title/context": [
-      { "command": "branchwork.annotate", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "7_branchwork@0" }
+      { "command": "jetchange.annotate", "when": "isWorkspaceTrusted && resourceScheme == file && jetchange.hasRepo", "group": "7_jetchange@0" }
     ]
   }
 }

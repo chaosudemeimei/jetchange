@@ -9,7 +9,7 @@ import type { Repo } from '../git';
 import { discoverRoots, identity, within, Worktrees } from './roots';
 import { uiLocale } from '../i18n';
 
-const scheme = 'branchwork-snapshot';
+const scheme = 'jetchange-snapshot';
 const ignore = /(?:^|[\\/])\.git(?:$|[\\/])/;
 export class Runtime implements Host, vscode.Disposable {
   private readonly trees = new Worktrees();
@@ -22,7 +22,7 @@ export class Runtime implements Host, vscode.Disposable {
   readonly onDidChangeFiles = this.fileChange.event;
   private readonly dirtyRoots = new Set<Repo>();
   private fileTimer?: ReturnType<typeof setTimeout>;
-  private readonly output = vscode.window.createOutputChannel('Branchwork Git');
+  private readonly output = vscode.window.createOutputChannel('JetChange');
   private readonly cache = new Map<string, string>();
   private readonly listeners: vscode.Disposable[] = [];
   private watchers: FSWatcher[] = [];
@@ -34,7 +34,7 @@ export class Runtime implements Host, vscode.Disposable {
   constructor(readonly context: vscode.ExtensionContext) {
     this.manual = context.workspaceState.get<string[]>('extraRoots', []);
     this.listeners.push(vscode.workspace.registerTextDocumentContentProvider(scheme, {
-      provideTextDocumentContent: uri => { const text = this.cache.get(uri.toString()); if (text === undefined) throw new Error('This comparison expired. Reopen it from Branchwork.'); return text; }
+      provideTextDocumentContent: uri => { const text = this.cache.get(uri.toString()); if (text === undefined) throw new Error('This comparison expired. Reopen it from JetChange.'); return text; }
     }), vscode.workspace.onDidChangeWorkspaceFolders(() => { void this.discover().catch(e => this.log(String(e))); }),
     vscode.workspace.onDidSaveTextDocument(doc => this.workingChange(doc.uri)),
     // Alt-Tab back into the editor: re-read local status at most every few seconds. Commits, checkouts and fetches
@@ -90,7 +90,7 @@ export class Runtime implements Host, vscode.Disposable {
     const roots = vscode.workspace.isTrusted ? await discoverRoots(folders, this.manual) : [];
     if (this.closed || id !== this.generation) return;
     this.trees.update(roots, this.context.workspaceState.get<string>('selectedRoot'));
-    await vscode.commands.executeCommand('setContext','branchwork.hasRepo',!!this.repo);
+    await vscode.commands.executeCommand('setContext','jetchange.hasRepo',!!this.repo);
     this.refresh(); await this.watchActive();
   }
   async selectRepo(target?: Repo): Promise<Repo | undefined> {
@@ -98,7 +98,7 @@ export class Runtime implements Host, vscode.Disposable {
     if (target) return this.activateRepo(target);
     const choices: (vscode.QuickPickItem & { repo?: Repo })[] = this.repos.map(repo => ({ label: path.basename(repo.root), description: repo === this.repo ? 'Active' : undefined, detail: repo.root, repo }));
     choices.push({ label: '$(folder-opened) Choose repository folder…', detail: 'Select a Git worktree inside this workspace' });
-    const choice = await vscode.window.showQuickPick(choices, { title: 'Branchwork · Select Repository', matchOnDetail: true });
+    const choice = await vscode.window.showQuickPick(choices, { title: 'JetChange · Select Repository', matchOnDetail: true });
     if (!choice) return;
     let repo = choice.repo;
     if (!repo) {

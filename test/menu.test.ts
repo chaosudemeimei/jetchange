@@ -23,7 +23,7 @@ async function desktop(t: TestContext, initial?: Repo) {
     commands: { registerCommand(id: string, fn: (...args: unknown[]) => Promise<unknown>) { commands.set(id, fn); return { dispose: () => commands.delete(id) }; },
       async executeCommand(id: string, ...args: unknown[]) { calls.push(id); await commands.get(id)?.(...args); } },
     window: { tabGroups: { all: [] }, createStatusBarItem(id: string) {
-      const item = { text: '', tooltip: '', command: '', visible: false, show() { this.visible = true; if (id === 'branchwork.branches' && !this.text.includes('…')) shown(); }, hide() { this.visible = false; }, dispose() {} };
+      const item = { text: '', tooltip: '', command: '', visible: false, show() { this.visible = true; if (id === 'jetchange.branches' && !this.text.includes('…')) shown(); }, hide() { this.visible = false; }, dispose() {} };
       items.set(id, item); return item;
     }, showQuickPick(rows: Row[]) { const next = steps.shift(); assert.ok(next, 'unexpected picker'); return next(rows); },
     showInputBox() { assert.ok(input.length, 'unexpected input'); return input.shift(); }, showErrorMessage: (s: string) => { errors.push(s); }, showInformationMessage() {},
@@ -39,7 +39,7 @@ async function desktop(t: TestContext, initial?: Repo) {
   provideVscode(api);
   compileFunction(await fs.readFile(entry, 'utf8'), ['exports', 'require'], { filename: entry })(feature, (id: string) => id === 'vscode' ? api : local(id));
   feature.registerBranches(host as unknown as Host); t.after(() => subscriptions.forEach(d => d.dispose()));
-  const run = (id: string, ...args: unknown[]) => { const fn = commands.get(`branchwork.${id}`); assert.ok(fn); return fn(...args); };
+  const run = (id: string, ...args: unknown[]) => { const fn = commands.get(`jetchange.${id}`); assert.ok(fn); return fn(...args); };
   return { ready, items, steps, input, answers, prompts, calls, errors, run, refresh, get writes() { return writes; }, get selections() { return selections; }, setRepo(r?: Repo) { repo = r; refresh(); } };
 }
 
@@ -57,32 +57,32 @@ class StatusOnly extends Repo {
 }
 
 test('persistent Git button, grouped menu and shortcut hints; a burst of host events causes one bounded local status read', { timeout: 12000 }, async t => {
-  const ui = await desktop(t), menu = ui.items.get('branchwork.gitMenu')!;
-  assert.equal(menu.command, 'branchwork.gitMenu'); assert.ok(menu.visible && menu.text.includes('Git'));
-  ui.steps.push(rows => { assert.deepEqual(rows.filter(r => r.value).map(r => r.value), ['branchwork.selectRepository', 'branchwork.clone']); return rows.at(-1); });
-  await ui.run('gitMenu'); assert.deepEqual(ui.calls, ['branchwork.clone']); assert.equal(ui.selections, 0);
+  const ui = await desktop(t), menu = ui.items.get('jetchange.gitMenu')!;
+  assert.equal(menu.command, 'jetchange.gitMenu'); assert.ok(menu.visible && menu.text.includes('Git'));
+  ui.steps.push(rows => { assert.deepEqual(rows.filter(r => r.value).map(r => r.value), ['jetchange.selectRepository', 'jetchange.clone']); return rows.at(-1); });
+  await ui.run('gitMenu'); assert.deepEqual(ui.calls, ['jetchange.clone']); assert.equal(ui.selections, 0);
   const r = new StatusOnly(path.resolve('fixture-only')); ui.setRepo(r); for (let i = 0; i < 20; i++) ui.refresh();
-  await ui.ready; assert.equal(r.args.length, 3); const status = ui.items.get('branchwork.branches')!;
+  await ui.ready; assert.equal(r.args.length, 3); const status = ui.items.get('jetchange.branches')!;
   assert.ok(status.visible && status.text.includes('↑2 ↓1') && status.tooltip.includes('2 ahead, 1 behind') && status.tooltip.includes('local tracking data'));
   ui.steps.push(rows => {
     const sections = rows.filter(x => x.kind === -1); assert.ok(sections.length >= 5 && sections.every(x => !x.value));
     const values = new Set(rows.filter(r => r.kind !== -1).map(r => r.value));
-    for (const id of ['commit', 'openCommitDialog', 'push', 'updateProject', 'pull', 'fetch', 'mergeBranch', 'rebaseBranch', 'newBranch', 'branches', 'showLog', 'shelves.focus', 'openWorkingDiff', 'insight.showLocalHistory', 'resolveConflicts', 'selectRepository', 'stashes', 'worktrees', 'createTag', 'clone']) assert.ok(values.has(`branchwork.${id}`), id);
-    assert.equal(rows.find(r => r.value === 'branchwork.push')?.description, process.platform === 'darwin' ? 'Cmd+Shift+K' : 'Ctrl+Shift+K');
-    return rows.find(r => r.value === 'branchwork.openCommitDialog');
-  }); await ui.run('gitMenu'); assert.equal(ui.calls.at(-1), 'branchwork.openCommitDialog');
-  for (const mac of [true, false]) assert.equal(gitSections(true, mac).flatMap(g => g.actions).find(x => x.value === 'branchwork.push')?.description, mac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K');
+    for (const id of ['commit', 'openCommitDialog', 'push', 'updateProject', 'pull', 'fetch', 'mergeBranch', 'rebaseBranch', 'newBranch', 'branches', 'showLog', 'shelves.focus', 'openWorkingDiff', 'insight.showLocalHistory', 'resolveConflicts', 'selectRepository', 'stashes', 'worktrees', 'createTag', 'clone']) assert.ok(values.has(`jetchange.${id}`), id);
+    assert.equal(rows.find(r => r.value === 'jetchange.push')?.description, process.platform === 'darwin' ? 'Cmd+Shift+K' : 'Ctrl+Shift+K');
+    return rows.find(r => r.value === 'jetchange.openCommitDialog');
+  }); await ui.run('gitMenu'); assert.equal(ui.calls.at(-1), 'jetchange.openCommitDialog');
+  for (const mac of [true, false]) assert.equal(gitSections(true, mac).flatMap(g => g.actions).find(x => x.value === 'jetchange.push')?.description, mac ? 'Cmd+Shift+K' : 'Ctrl+Shift+K');
   const contributions = JSON.parse(await fs.readFile(path.resolve(__dirname, '../../src/branch/contributions.json'), 'utf8'));
-  assert.ok(contributions.menus['view/title'].some((x: { command: string; when: string; group: string }) => x.command === menu.command && x.when.includes('branchwork.changes') && x.group.startsWith('navigation')));
-  ui.steps.push(rows => { ui.setRepo(undefined); ui.setRepo(r); return rows.find(x => x.value === 'branchwork.stashes'); }); await ui.run('gitMenu');
-  assert.match(ui.errors.pop() ?? '', /active repository changed/); assert.ok(!ui.calls.includes('branchwork.stashes'));
+  assert.ok(contributions.menus['view/title'].some((x: { command: string; when: string; group: string }) => x.command === menu.command && x.when.includes('jetchange.changes') && x.group.startsWith('navigation')));
+  ui.steps.push(rows => { ui.setRepo(undefined); ui.setRepo(r); return rows.find(x => x.value === 'jetchange.stashes'); }); await ui.run('gitMenu');
+  assert.match(ui.errors.pop() ?? '', /active repository changed/); assert.ok(!ui.calls.includes('jetchange.stashes'));
   ui.setRepo(undefined); assert.equal(status.visible, false); assert.equal(menu.visible, true); assert.deepEqual(ui.errors, []);
 });
 
 test('Git menu opens real merge, rebase and new branch flows; cancelling their native approvals does not write', async t => {
   const r = await fixture(t); await r.run(['commit', '-q', '--allow-empty', '-m', 'base']); await r.run(['branch', 'topic']); const ui = await desktop(t, r);
   for (const [cmd, button] of [['mergeBranch', 'Merge'], ['rebaseBranch', 'Rebase'], ['newBranch', 'Create and Switch']]) {
-    ui.steps.push(rows => rows.find(x => x.value === `branchwork.${cmd}`));
+    ui.steps.push(rows => rows.find(x => x.value === `jetchange.${cmd}`));
     if (cmd === 'newBranch') ui.input.push('proposed'); else ui.steps.push(rows => rows.find(x => x.value === 'refs/heads/topic'));
     ui.answers.push(p => { assert.equal(p.button, button); assert.ok(p.detail.includes(r.root)); return undefined; });
     await ui.run('gitMenu'); assert.equal(ui.prompts.at(-1)?.button, button);

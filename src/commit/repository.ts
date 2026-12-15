@@ -168,7 +168,7 @@ export async function withIndex<T>(repo: Repo, fn: (tx: Transaction) => Promise<
     }
     if ((await repo.runBytes(['ls-files', '-u', '-z'])).length) throw new Error('Resolve unmerged index entries first.');
     if (await boolConfig(repo, 'core.sparseCheckout', false) || (await repo.run(['rev-parse', '--shared-index-path'])).trim()) throw new Error('Sparse checkouts and split indexes are not supported.');
-    scratch = await mkdtemp(path.join(gitDir, 'branchwork-'));
+    scratch = await mkdtemp(path.join(gitDir, 'jetchange-'));
     const env = { GIT_INDEX_FILE: lock };
     await copyIndex(repo, index, lock, scratch);
     const result = await fn({ env, scratch, realIndex: index });

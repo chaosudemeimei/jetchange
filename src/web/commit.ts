@@ -402,7 +402,7 @@ channel.listen(input => {
   if (pending && input.ack >= pending.op) pending = undefined;
   state = input; checked = new Set(input.checked); acceptDraft(input, switched); applyLocale(input.locale);
   updateRepos(input, old);
-  header.title = `Branchwork Git${input.version ? ` v${input.version}` : ''}\n${input.root}`; repo.title = input.root;
+  header.title = `JetChange${input.version ? ` v${input.version}` : ''}\n${input.root}`; repo.title = input.root;
   popup.hidden = input.surface === 'dialog';
   identity.textContent = input.scope && input.all ? t.allRepos : input.scope ? [input.slot === undefined ? '' : `${t.worktreeNo}${input.slot + 1}`, `${t.branch}: ${input.branch || t.unavailable}`, `${t.list}: ${input.list}`].filter(Boolean).join(' · ') : t.noList;
   if (input.files) {

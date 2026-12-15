@@ -40,7 +40,7 @@ test('a priority read (a clicked diff) uses the reserved slot or jumps the queue
 });
 
 test('save events refresh only the owning worktree, not Git Log; switching roots keeps selection and metadata refresh explicit', async t => {
-  const temp=await realpath(await mkdtemp(path.join(tmpdir(),'branchwork-runtime-'))); t.after(()=>cleanup(temp));
+  const temp=await realpath(await mkdtemp(path.join(tmpdir(),'jetchange-runtime-'))); t.after(()=>cleanup(temp));
   const a=path.join(temp,'a'), b=path.join(temp,'b');
   for(const root of [a,b]) await mkdir(path.join(root,'.git'),{recursive:true});
   type UriStub = {scheme:string; fsPath:string}; const uri=(p:string):UriStub=>({scheme:'file',fsPath:p});

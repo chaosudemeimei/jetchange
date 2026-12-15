@@ -31,7 +31,7 @@ const readable = (bytes: Buffer) => bytes.length <= MAX_DIFF_TEXT && isUtf8(byte
 /** A read-only IDEA-style comparison of two versions, e.g. a file before and after a commit. False if not text. */
 export function showTextDiff(host: Host, d: { title: string; leftTitle: string; leftText: string; rightTitle: string; rightText: string }): boolean {
   for (const t of [d.leftText, d.rightText]) if (t.length > MAX_DIFF_TEXT || t.includes('\0')) return false;
-  const panel = vscode.window.createWebviewPanel('branchwork.diff', d.title, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
+  const panel = vscode.window.createWebviewPanel('jetchange.diff', d.title, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
   const model: DiffModel = { revision: 0, locale: uiLocale(), editable: false, notice: '', busy: false, fileSide: 'right',
     left: { title: d.leftTitle, text: d.leftText }, right: { title: d.rightTitle, text: d.rightText } };
   const listener = panel.webview.onDidReceiveMessage((raw: unknown) => { if (isFromView(raw) && raw.type === 'ready') void panel.webview.postMessage({ type: 'model', model } satisfies ToView); });
@@ -48,7 +48,7 @@ export async function showFileDiff(host: Host, d: FileDiff): Promise<boolean> {
   let disk = await readFile(file);
   if (!readable(disk) || d.otherText.length > MAX_DIFF_TEXT || d.otherText.includes('\0')) return false;
   const zh = uiLocale() === 'zh-cn';
-  const panel = vscode.window.createWebviewPanel('branchwork.diff', d.panelTitle ?? `${path.basename(file)} ${zh ? '对比' : 'Diff'}`, d.fileSide === 'left' ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active, { retainContextWhenHidden: true });
+  const panel = vscode.window.createWebviewPanel('jetchange.diff', d.panelTitle ?? `${path.basename(file)} ${zh ? '对比' : 'Diff'}`, d.fileSide === 'left' ? vscode.ViewColumn.Beside : vscode.ViewColumn.Active, { retainContextWhenHidden: true });
   let revision = 0, text = disk.toString('utf8'), notice = '', busy = false, closed = false, dirty = false;
   // Changes are numbered from the read-only side to the file, as the commit compares HEAD with the working file.
   // Changed lines from the read-only side (HEAD) to the file, by line id (see lineDiff.workLineId / headLineId).

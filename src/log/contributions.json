@@ -1,29 +1,29 @@
 {
   "commands": [
-    { "command": "branchwork.showLog", "title": "Show Git Log", "category": "Branchwork" },
-    { "command": "branchwork.showGitHistory", "title": "Show Git History", "category": "Branchwork", "icon": "$(history)" },
-    { "command": "branchwork.showGitHistorySelection", "title": "Show Git History for Selection", "category": "Branchwork" }
+    { "command": "jetchange.showLog", "title": "Show Git Log", "category": "JetChange" },
+    { "command": "jetchange.showGitHistory", "title": "Show Git History", "category": "JetChange", "icon": "$(history)" },
+    { "command": "jetchange.showGitHistorySelection", "title": "Show Git History for Selection", "category": "JetChange" }
   ],
   "menus": {
     "editor/context": [
-      { "command": "branchwork.showGitHistory", "when": "isWorkspaceTrusted && branchwork.hasRepo && resourceScheme == 'file'", "group": "branchwork@1" },
-      { "command": "branchwork.showGitHistorySelection", "when": "isWorkspaceTrusted && branchwork.hasRepo && editorHasSelection && resourceScheme == 'file'", "group": "branchwork@2" }
+      { "command": "jetchange.showGitHistory", "when": "isWorkspaceTrusted && jetchange.hasRepo && resourceScheme == 'file'", "group": "jetchange@1" },
+      { "command": "jetchange.showGitHistorySelection", "when": "isWorkspaceTrusted && jetchange.hasRepo && editorHasSelection && resourceScheme == 'file'", "group": "jetchange@2" }
     ],
     "explorer/context": [
-      { "command": "branchwork.showGitHistory", "when": "isWorkspaceTrusted && branchwork.hasRepo", "group": "branchwork@1" }
+      { "command": "jetchange.showGitHistory", "when": "isWorkspaceTrusted && jetchange.hasRepo", "group": "jetchange@1" }
     ]
   },
   "configuration": {
     "properties": {
-      "branchwork.log.openOnStartup": {
+      "jetchange.log.openOnStartup": {
         "type": "boolean", "default": true, "scope": "window",
         "description": "Reveal Git Log once at startup in a trusted Git workspace, without moving focus from the editor. Turn off to open the Log manually."
       }
     }
   },
   "views": {
-    "branchwork-history": [
-      { "type": "webview", "id": "branchwork.log", "name": "Git Log" }
+    "jetchange-history": [
+      { "type": "webview", "id": "jetchange.log", "name": "Git Log" }
     ]
   }
 }

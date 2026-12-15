@@ -37,7 +37,7 @@ export async function openPush(host: Host, repo: Repo, expectedHead?: string): P
   });
   if (expectedHead && entries[0].plan?.head !== expectedHead) throw new Error(zh() ? '提交后分支又变了，没有推送。请重新打开推送。' : 'The branch moved after the commit. Nothing was pushed; open Push again.');
   const title = entries.length > 1 ? (zh() ? `推送 · ${entries.length} 个仓库` : `Push · ${entries.length} repositories`) : `${zh() ? '推送' : 'Push'} · ${path.basename(repo.root)}`;
-  const panel = vscode.window.createWebviewPanel('branchwork.push', title, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
+  const panel = vscode.window.createWebviewPanel('jetchange.push', title, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
   let revision = 0, busy = false, notice = '', progress = '', closed = false, anyPushed = false, finish!: (pushed: boolean) => void;
   const done = new Promise<boolean>(resolve => { finish = resolve; });
   const view = (e: Entry): PushRepoView => {

@@ -7,8 +7,8 @@ import { Attribution, BLAME_BYTES, blameFile, CommitInfo, commitDiff, commitInfo
 import { fileWithin } from './paths';
 import { say, uiLocale } from '../i18n';
 
-export const diffCommand = 'branchwork.insight.showCommitDiff';
-const logCommand = 'branchwork.insight.showInLog';
+export const diffCommand = 'jetchange.insight.showCommitDiff';
+const logCommand = 'jetchange.insight.showInLog';
 const display = (s: string) => s.replace(/[\p{Cc}\p{Cf}]/gu, c => c === '\n' || c === '\t' ? c : '');
 function hover(info: CommitInfo, key: string): vscode.MarkdownString {
   const md = new vscode.MarkdownString();
@@ -79,7 +79,7 @@ export function registerInline(host: Host): void {
     if (!force && editor && requested?.editor === editor && requested.version === editor.document.version && requested.line === editor.selection.active.line) return;
     clear();
     if (!editor || editor.document.uri.scheme !== 'file' || editor.document.uri.authority || !vscode.workspace.isTrusted ||
-      !vscode.workspace.getConfiguration('branchwork', editor.document.uri).get('inlineBlame.enabled', true)) return;
+      !vscode.workspace.getConfiguration('jetchange', editor.document.uri).get('inlineBlame.enabled', true)) return;
     requested = { editor, version: editor.document.version, line: editor.selection.active.line };
     const gen = generation;
     timer = setTimeout(() => void draw(gen), 250);
@@ -98,12 +98,12 @@ export function registerInline(host: Host): void {
   }), vscode.commands.registerCommand(logCommand, async (key?: unknown) => {
     const target = link;
     if (!target || (key !== undefined && key !== target.key) || !target.valid()) { void say.info('No current committed line to compare.'); return; }
-    await vscode.commands.executeCommand('branchwork.showLog', { search: target.blame.oid });
+    await vscode.commands.executeCommand('jetchange.showLog', { search: target.blame.oid });
   }), vscode.window.onDidChangeActiveTextEditor(() => schedule()),
   vscode.window.onDidChangeTextEditorSelection(e => { if (e.textEditor === vscode.window.activeTextEditor) schedule(false); }),
   vscode.workspace.onDidChangeTextDocument(e => { if (e.document === vscode.window.activeTextEditor?.document) schedule(); }),
   vscode.workspace.onDidSaveTextDocument(doc => { if (doc === vscode.window.activeTextEditor?.document) schedule(); }),
-  vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('branchwork.inlineBlame')) schedule(); }),
+  vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('jetchange.inlineBlame')) schedule(); }),
   // Only history changes (new commits, checkout) invalidate blame; a status refresh does not.
   (host.onDidChangeHistory ?? host.onDidChange)(() => { files.clear(); schedule(); }), { dispose: () => { generation++; clearTimeout(timer); waiting = false; cache.clear(); files.clear(); } });
   schedule();

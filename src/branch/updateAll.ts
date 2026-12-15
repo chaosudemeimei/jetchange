@@ -93,7 +93,7 @@ export async function fastForwardRef(repo: Repo, b: OtherBranch, tip: Branch): P
   if (!await ancestor(repo, old, tip.oid)) return { kind: 'skipped', text: `${local} and ${from} have diverged; not changed. Check it out and run Update Project (merge or rebase).` };
   const incoming = await count(repo, `${old}..${tip.oid}`);
   // The old value makes this atomic: if anything moved the branch meanwhile, Git refuses and nothing changes.
-  await repo.run(['update-ref', '-m', `branchwork update: fast-forward ${local} to ${shortRef(tip.ref)}`, '--', b.local, tip.oid, old]);
+  await repo.run(['update-ref', '-m', `jetchange update: fast-forward ${local} to ${shortRef(tip.ref)}`, '--', b.local, tip.oid, old]);
   return { kind: 'updated', text: `${local} fast-forwarded to ${from} (${plural(incoming, 'incoming commit')}).` };
 }
 /**
@@ -136,7 +136,7 @@ export async function runUpdate(t: UpdateTarget, options: UpdateOptions | Update
         if (head === tip.oid) return result(othersMoved ? 'updated' : 'current', `${branch} is already identical to ${from}.`);
         const dropped = await count(repo, `${tip.oid}..${head}`), incoming = await count(repo, `${head}..${tip.oid}`);
         const backup = `refs/branchwork/backup/${shortRef(t.s.branch)}/${new Date().toISOString().replace(/[:.]/g, '-')}`;
-        await repo.run(['update-ref', '-m', 'branchwork: backup before Reset to the Remote Branch', backup, head, '']);
+        await repo.run(['update-ref', '-m', 'jetchange: backup before Reset to the Remote Branch', backup, head, '']);
         try { await repo.run(['reset', '--keep', tip.oid]); }
         catch (e) {
           await repo.run(['update-ref', '-d', backup, head]).catch(() => {});

@@ -152,7 +152,7 @@ test('an untracked file in the way (e.g. a generated version file) can be moved 
   await assert.rejects(moveAside(client, ['res/../x']), /Invalid repository-relative path/);
   const where = await moveAside(client, (first.cause as UntrackedInTheWay).paths);
   const gitDir = (await client.run(['rev-parse', '--absolute-git-dir'])).trim();
-  assert.ok(where.startsWith(path.join(gitDir, 'branchwork-untracked')), where);
+  assert.ok(where.startsWith(path.join(gitDir, 'jetchange-untracked')), where);
   assert.equal(await fs.readFile(path.join(where, 'res', 'ver.properties'), 'utf8'), 'version=local build\n');
   const again = await update(client); assert.equal(again.kind, 'updated', again.text); assert.equal(await head(client), incoming);
   assert.equal(await read(client, 'res/ver.properties'), 'version=server\n');

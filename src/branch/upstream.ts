@@ -92,7 +92,7 @@ export async function upstream(s: Branches, purpose: Purpose, ref = s.branch): P
       if (override !== undefined && override !== u.remote) throw new Error('The configured push remote differs from the upstream. Choose one intended destination with Git before pushing.');
     }
     const mirror = single(r + 'mirror');
-    if (mirror !== undefined && !/^(?:false|no|off|0)$/i.test(mirror)) throw new Error('Branchwork does not push to a mirror remote. Use a normal single-branch upstream.');
+    if (mirror !== undefined && !/^(?:false|no|off|0)$/i.test(mirror)) throw new Error('JetChange does not push to a mirror remote. Use a normal single-branch upstream.');
     const spec = single(r + 'push');
     if (spec !== undefined && spec !== `${s.branch}:${u.source}` && !(s.branch === u.source && spec === u.source)) throw new Error('The configured push refspec does not name only this local branch and its upstream. Review the remote push configuration with Git.');
     const pushUrls = c.get(r + 'pushurl') ?? [];

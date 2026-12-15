@@ -4,22 +4,22 @@ import type { ComposerLocale } from './commit/composerProtocol';
 /**
  * The operating system's language: Windows' display language, macOS' and Linux' locale. Node's Intl reads it from
  * the OS (in VS Code, Cursor and Kiro alike, independent of the editor's display language). On Windows the LANG
- * variable is not used: Git for Windows sets it to en_US for its own tools. BRANCHWORK_SYSTEM_LANGUAGE overrides the
+ * variable is not used: Git for Windows sets it to en_US for its own tools. JETCHANGE_SYSTEM_LANGUAGE overrides the
  * detection (tests pin it; also useful when the OS reports something unexpected).
  */
 export function systemLanguage(env: NodeJS.ProcessEnv = process.env, platform = process.platform): string {
-  if (env.BRANCHWORK_SYSTEM_LANGUAGE) return env.BRANCHWORK_SYSTEM_LANGUAGE;
+  if (env.JETCHANGE_SYSTEM_LANGUAGE) return env.JETCHANGE_SYSTEM_LANGUAGE;
   if (platform !== 'win32') for (const k of ['LC_ALL', 'LC_MESSAGES', 'LANG']) { const v = env[k]; if (v && v !== 'C' && v !== 'POSIX') return v; }
   try { return Intl.DateTimeFormat().resolvedOptions().locale || ''; } catch { return ''; }
 }
 /**
- * `branchwork.language`: "auto" (default) follows the computer's language, "editor" follows the editor's display
+ * `jetchange.language`: "auto" (default) follows the computer's language, "editor" follows the editor's display
  * language, "en" / "zh-cn" force one. Command and menu titles are translated by the editor itself and always
  * follow its display language.
  */
 export function uiLocale(): ComposerLocale {
   let chosen: unknown = 'auto';
-  try { chosen = vscode.workspace?.getConfiguration?.('branchwork')?.get?.<string>('language', 'auto') ?? 'auto'; } catch { /* auto */ }
+  try { chosen = vscode.workspace?.getConfiguration?.('jetchange')?.get?.<string>('language', 'auto') ?? 'auto'; } catch { /* auto */ }
   const language = chosen === 'en' || chosen === 'zh-cn' ? chosen : chosen === 'editor' ? vscode.env?.language : systemLanguage();
   return /^zh/i.test(language ?? '') ? 'zh-cn' : 'en';
 }
@@ -163,7 +163,7 @@ const zh: readonly Entry[] = [
   ['Your local changes changed while the confirmation was open. Review the operation again.', '确认窗口打开期间本地修改又变了，请重新确认操作。'],
   ['The log was refreshed and this commit is no longer shown. Select it again.', 'Git 日志已经刷新，这个提交不再显示，请重新选择。'],
   ['The log was refreshed while this filter was being applied. Apply it again.', '应用筛选时 Git 日志刷新了，请重新筛选。'],
-  ['This comparison expired. Reopen it from Branchwork.', '这个比较已经过期，请从 Branchwork 重新打开。'],
+  ['This comparison expired. Reopen it from JetChange.', '这个比较已经过期，请从 JetChange 重新打开。'],
   ['Select a file from the displayed commit.', '请从显示的提交里选择文件。'],
   // ---- unsaved editors ----
   ['Save the selected dirty editor buffers before changing these files.', '请先保存这些文件在编辑器里未保存的修改。'],
@@ -173,7 +173,7 @@ const zh: readonly Entry[] = [
   [/Save or close (?:unsaved )?untitled editors first; their (?:repository|worktree) cannot be determined\./g, '请先保存或关闭未命名的编辑器，无法判断它们属于哪个仓库。'],
   ['Cannot safely resolve a dirty editor path. Save or close that editor first.', '这个文件在编辑器里有未保存的修改，请先保存或关闭。'],
   // ---- busy / locks ----
-  ['Another Branchwork write is running in this worktree. Wait for it to finish.', '这个工作树里还有一个 Branchwork 操作在进行，请等它完成。'],
+  ['Another JetChange write is running in this worktree. Wait for it to finish.', '这个工作树里还有一个 JetChange 操作在进行，请等它完成。'],
   ['The Git index is locked. Wait for the other Git operation; no changes were made.', 'Git 暂存区被锁定了，请等另一个 Git 操作完成。没有做任何改动。'],
   ['Another Git operation holds the index lock. Nothing was staged.', '另一个 Git 操作锁住了暂存区，什么都没暂存。'],
   ['Git timed out; inspect repository status before retrying.', 'Git 超时了，请先检查仓库状态再重试。'],
@@ -199,7 +199,7 @@ const zh: readonly Entry[] = [
   ['Resolve the conflict first (Resolve Conflicts), then roll back if you still want to.', '请先解决冲突（解决冲突），之后如果还需要再回滚。'],
   ['Create another changelist first.', '请先新建另一个更改列表。'],
   ['No changes to shelve.', '没有可以搁置的改动。'],
-  ['No Branchwork shelves in this repository.', '这个仓库里没有 Branchwork 搁置。'],
+  ['No JetChange shelves in this repository.', '这个仓库里没有 JetChange 搁置。'],
   ['No shelfable changes in the selection.', '选中的内容里没有可以搁置的改动。'],
   ['There is no commit to amend yet.', '还没有可以修改的提交。'],
   ['Undo Commit works on the newest commit of the current branch. Use Reset for older commits.', '“撤销提交”只能用于当前分支最新的提交。更早的提交请用“重置”。'],
@@ -302,7 +302,7 @@ const zh: readonly Entry[] = [
   ['Local history requires an eligible local workspace file and enabled history.', '本地历史需要工作区里符合条件的本地文件，并且已开启本地历史。'],
   ['No saved snapshots for this file.', '这个文件没有保存的快照。'],
   ['Could not complete the local history action. Check for changes, file limits, or unavailable storage and reopen history.', '本地历史操作没有完成。请检查文件改动、大小限制或存储是否可用，然后重新打开历史。'],
-  ['Could not update the Branchwork setting.', '无法修改 Branchwork 设置。'],
+  ['Could not update the JetChange setting.', '无法修改 JetChange 设置。'],
   ['No current committed line to compare.', '当前没有可以比较的已提交行。'],
   ['Open a file of a Git worktree first.', '请先打开一个 Git 工作树里的文件。'],
   ['This file is not inside an open Git worktree.', '这个文件不在已打开的 Git 工作树里。'],

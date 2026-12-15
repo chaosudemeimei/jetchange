@@ -28,7 +28,7 @@ const dirtyEditor = (abs: string) => vscode.workspace.textDocuments.some(d => d.
 async function showHistory(host: Host, uri?: unknown): Promise<void> {
   const { repo, file } = locate(host, uri), { entries, more } = await fileHistory(repo, file);
   if (!entries.length) { void say.info(zh() ? `${file} 还没有提交过。` : `${file} has no committed history.`); return; }
-  const panel = vscode.window.createWebviewPanel('branchwork.history', `${zh() ? '历史' : 'History'}: ${path.basename(file)}`, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
+  const panel = vscode.window.createWebviewPanel('jetchange.history', `${zh() ? '历史' : 'History'}: ${path.basename(file)}`, vscode.ViewColumn.Active, { retainContextWhenHidden: true });
   let notice = '', busy = false;
   const model = (): HistoryModel => ({ locale: uiLocale(), file, repo: path.basename(repo.root), more, notice, busy, rows: entries.map(e => ({ short: e.short, subject: e.subject, author: e.author, date: e.date, path: e.path })) });
   const send = () => void panel.webview.postMessage({ type: 'model', model: model() } satisfies ToView);
@@ -75,7 +75,7 @@ async function compareWithBranch(host: Host, uri?: unknown): Promise<void> {
 export function registerHistory(host: Host): void {
   const run = (job: (uri?: unknown) => Promise<void>) => (uri?: unknown) => job(uri).catch(e => void say.error(errorText(e)));
   host.context.subscriptions.push(
-    vscode.commands.registerCommand('branchwork.fileHistory', run(uri => showHistory(host, uri))),
-    vscode.commands.registerCommand('branchwork.compareWithRevision', run(uri => showHistory(host, uri))),
-    vscode.commands.registerCommand('branchwork.compareWithBranch', run(uri => compareWithBranch(host, uri))));
+    vscode.commands.registerCommand('jetchange.fileHistory', run(uri => showHistory(host, uri))),
+    vscode.commands.registerCommand('jetchange.compareWithRevision', run(uri => showHistory(host, uri))),
+    vscode.commands.registerCommand('jetchange.compareWithBranch', run(uri => compareWithBranch(host, uri))));
 }

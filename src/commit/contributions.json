@@ -1,79 +1,79 @@
 {
   "views": {
-    "branchwork": [
-      { "type": "webview", "id": "branchwork.composer", "name": "Commit", "visibility": "visible", "contextualTitle": "Git Workbench: Commit" },
-      { "id": "branchwork.changes", "name": "Changes by Repository", "visibility": "collapsed", "contextualTitle": "Branchwork Changes" },
-      { "id": "branchwork.shelves", "name": "Shelves", "visibility": "collapsed", "contextualTitle": "Branchwork Shelves" }
+    "jetchange": [
+      { "type": "webview", "id": "jetchange.composer", "name": "Commit", "visibility": "visible", "contextualTitle": "JetChange: Commit" },
+      { "id": "jetchange.changes", "name": "Changes by Repository", "visibility": "collapsed", "contextualTitle": "JetChange Changes" },
+      { "id": "jetchange.shelves", "name": "Shelves", "visibility": "collapsed", "contextualTitle": "JetChange Shelves" }
     ]
   },
   "viewsWelcome": [
-    { "view": "branchwork.changes", "contents": "No workspace Git worktrees. Open a local worktree or [select a repository](command:branchwork.selectRepository)." },
-    { "view": "branchwork.shelves", "contents": "No Branchwork shelves. Shelve checked files or changes from all changelists. Ordinary Git stashes are not shown." }
+    { "view": "jetchange.changes", "contents": "No workspace Git worktrees. Open a local worktree or [select a repository](command:jetchange.selectRepository)." },
+    { "view": "jetchange.shelves", "contents": "No JetChange shelves. Shelve checked files or changes from all changelists. Ordinary Git stashes are not shown." }
   ],
   "configuration": {
     "properties": {
-      "branchwork.diff.viewer": { "type": "string", "enum": ["idea", "editor"], "enumDescriptions": ["IntelliJ IDEA-style compare window: blue = modified, green = added, grey = deleted, changed words, » / « arrows, Save", "The editor's built-in diff editor"], "default": "idea", "scope": "window", "description": "How Show Diff (double-click a changed file) compares your file with HEAD. Binary, very large, deleted and non-UTF-8 files always use the editor's diff." },
-      "branchwork.language": { "type": "string", "enum": ["auto", "editor", "en", "zh-cn"], "enumDescriptions": ["Follow the computer's language (Windows display language, macOS / Linux locale)", "Follow the editor's display language", "English", "简体中文"], "default": "auto", "scope": "window", "description": "Language of Git Workbench's windows, forms and messages. Command and menu names are translated by the editor and follow its display language (Configure Display Language)." },
-      "branchwork.commit.beforeCommitChecks": { "type": "boolean", "default": true, "scope": "resource", "description": "Before committing, look at the lines the commit adds and ask when they contain leftover conflict markers, debug output (console.log, System.out.println, printStackTrace, debugger…) or TODO/FIXME." },
-      "branchwork.commit.presentation": { "type": "string", "enum": ["sidebar", "dialog"], "default": "sidebar", "scope": "window", "description": "Where Commit Checked Files opens the commit composer. Open Commit Dialog always opens a separate form." }
+      "jetchange.diff.viewer": { "type": "string", "enum": ["idea", "editor"], "enumDescriptions": ["IntelliJ IDEA-style compare window: blue = modified, green = added, grey = deleted, changed words, » / « arrows, Save", "The editor's built-in diff editor"], "default": "idea", "scope": "window", "description": "How Show Diff (double-click a changed file) compares your file with HEAD. Binary, very large, deleted and non-UTF-8 files always use the editor's diff." },
+      "jetchange.language": { "type": "string", "enum": ["auto", "editor", "en", "zh-cn"], "enumDescriptions": ["Follow the computer's language (Windows display language, macOS / Linux locale)", "Follow the editor's display language", "English", "简体中文"], "default": "auto", "scope": "window", "description": "Language of JetChange's windows, forms and messages. Command and menu names are translated by the editor and follow its display language (Configure Display Language)." },
+      "jetchange.commit.beforeCommitChecks": { "type": "boolean", "default": true, "scope": "resource", "description": "Before committing, look at the lines the commit adds and ask when they contain leftover conflict markers, debug output (console.log, System.out.println, printStackTrace, debugger…) or TODO/FIXME." },
+      "jetchange.commit.presentation": { "type": "string", "enum": ["sidebar", "dialog"], "default": "sidebar", "scope": "window", "description": "Where Commit Checked Files opens the commit composer. Open Commit Dialog always opens a separate form." }
     }
   },
   "commands": [
-    { "command": "branchwork.toggleChangesLayout", "category": "Branchwork", "title": "Toggle Changes Layout (Flat List / Directory Tree)", "icon": "$(list-tree)" },
-    { "command": "branchwork.activateCommitRepository", "category": "Branchwork", "title": "Use Worktree for Commit", "icon": "$(target)" },
-    { "command": "branchwork.openWorkingDiff", "category": "Branchwork", "title": "Show Diff", "icon": "$(diff)" },
-    { "command": "branchwork.openChangedFile", "category": "Branchwork", "title": "Open File (Jump to Source)", "icon": "$(go-to-file)" },
-    { "command": "branchwork.rollback", "category": "Branchwork", "title": "Rollback…", "icon": "$(discard)" },
-    { "command": "branchwork.revealInExplorerView", "category": "Branchwork", "title": "Reveal in Explorer View", "icon": "$(list-tree)" },
-    { "command": "branchwork.revealInOS", "category": "Branchwork", "title": "Reveal in File Explorer (Open Containing Folder)", "icon": "$(folder-opened)" },
-    { "command": "branchwork.revertLocalChanges", "category": "Branchwork", "title": "Revert Unstaged Changes to the Staged Version…", "icon": "$(discard)" },
-    { "command": "branchwork.addToGitignore", "category": "Branchwork", "title": "Add to .gitignore…", "icon": "$(exclude)" },
-    { "command": "branchwork.commit", "category": "Branchwork", "title": "Commit… (Focus Commit Form)", "icon": "$(check)" },
-    { "command": "branchwork.openCommitDialog", "category": "Branchwork", "title": "Open Commit Dialog… (Editor Tab)", "icon": "$(link-external)" },
-    { "command": "branchwork.createChangelist", "category": "Branchwork", "title": "Create Changelist…", "icon": "$(add)" },
-    { "command": "branchwork.switchChangelist", "category": "Branchwork", "title": "Switch Changelist…", "icon": "$(list-selection)" },
-    { "command": "branchwork.moveToChangelist", "category": "Branchwork", "title": "Move to Changelist…", "icon": "$(arrow-swap)" },
-    { "command": "branchwork.shelveSelected", "category": "Branchwork", "title": "Shelve Checked Files…", "icon": "$(archive)" },
-    { "command": "branchwork.shelveAll", "category": "Branchwork", "title": "Shelve All Changelists…", "icon": "$(archive)" },
-    { "command": "branchwork.restoreShelf", "category": "Branchwork", "title": "Restore Shelf (Keep Copy)…", "icon": "$(discard)" },
-    { "command": "branchwork.deleteShelf", "category": "Branchwork", "title": "Delete Shelf…", "icon": "$(trash)" },
-    { "command": "branchwork.showShelfDiff", "category": "Branchwork", "title": "Show Shelved Diff", "icon": "$(diff)" }
+    { "command": "jetchange.toggleChangesLayout", "category": "JetChange", "title": "Toggle Changes Layout (Flat List / Directory Tree)", "icon": "$(list-tree)" },
+    { "command": "jetchange.activateCommitRepository", "category": "JetChange", "title": "Use Worktree for Commit", "icon": "$(target)" },
+    { "command": "jetchange.openWorkingDiff", "category": "JetChange", "title": "Show Diff", "icon": "$(diff)" },
+    { "command": "jetchange.openChangedFile", "category": "JetChange", "title": "Open File (Jump to Source)", "icon": "$(go-to-file)" },
+    { "command": "jetchange.rollback", "category": "JetChange", "title": "Rollback…", "icon": "$(discard)" },
+    { "command": "jetchange.revealInExplorerView", "category": "JetChange", "title": "Reveal in Explorer View", "icon": "$(list-tree)" },
+    { "command": "jetchange.revealInOS", "category": "JetChange", "title": "Reveal in File Explorer (Open Containing Folder)", "icon": "$(folder-opened)" },
+    { "command": "jetchange.revertLocalChanges", "category": "JetChange", "title": "Revert Unstaged Changes to the Staged Version…", "icon": "$(discard)" },
+    { "command": "jetchange.addToGitignore", "category": "JetChange", "title": "Add to .gitignore…", "icon": "$(exclude)" },
+    { "command": "jetchange.commit", "category": "JetChange", "title": "Commit… (Focus Commit Form)", "icon": "$(check)" },
+    { "command": "jetchange.openCommitDialog", "category": "JetChange", "title": "Open Commit Dialog… (Editor Tab)", "icon": "$(link-external)" },
+    { "command": "jetchange.createChangelist", "category": "JetChange", "title": "Create Changelist…", "icon": "$(add)" },
+    { "command": "jetchange.switchChangelist", "category": "JetChange", "title": "Switch Changelist…", "icon": "$(list-selection)" },
+    { "command": "jetchange.moveToChangelist", "category": "JetChange", "title": "Move to Changelist…", "icon": "$(arrow-swap)" },
+    { "command": "jetchange.shelveSelected", "category": "JetChange", "title": "Shelve Checked Files…", "icon": "$(archive)" },
+    { "command": "jetchange.shelveAll", "category": "JetChange", "title": "Shelve All Changelists…", "icon": "$(archive)" },
+    { "command": "jetchange.restoreShelf", "category": "JetChange", "title": "Restore Shelf (Keep Copy)…", "icon": "$(discard)" },
+    { "command": "jetchange.deleteShelf", "category": "JetChange", "title": "Delete Shelf…", "icon": "$(trash)" },
+    { "command": "jetchange.showShelfDiff", "category": "JetChange", "title": "Show Shelved Diff", "icon": "$(diff)" }
   ],
   "menus": {
     "view/title": [
-      { "command": "branchwork.commit", "when": "view == branchwork.changes", "group": "navigation@1" },
-      { "command": "branchwork.switchChangelist", "when": "view == branchwork.changes", "group": "navigation@2" },
-      { "command": "branchwork.toggleChangesLayout", "when": "view == branchwork.changes", "group": "navigation@3" },
-      { "command": "branchwork.openCommitDialog", "when": "view == branchwork.changes || view == branchwork.composer", "group": "1_commit" },
-      { "command": "branchwork.createChangelist", "when": "view == branchwork.changes", "group": "1_lists@1" },
-      { "command": "branchwork.moveToChangelist", "when": "view == branchwork.changes", "group": "1_lists@2" },
-      { "command": "branchwork.shelveSelected", "when": "view == branchwork.changes", "group": "2_shelves@1" },
-      { "command": "branchwork.shelveAll", "when": "view == branchwork.changes || view == branchwork.shelves", "group": "2_shelves@2" }
+      { "command": "jetchange.commit", "when": "view == jetchange.changes", "group": "navigation@1" },
+      { "command": "jetchange.switchChangelist", "when": "view == jetchange.changes", "group": "navigation@2" },
+      { "command": "jetchange.toggleChangesLayout", "when": "view == jetchange.changes", "group": "navigation@3" },
+      { "command": "jetchange.openCommitDialog", "when": "view == jetchange.changes || view == jetchange.composer", "group": "1_commit" },
+      { "command": "jetchange.createChangelist", "when": "view == jetchange.changes", "group": "1_lists@1" },
+      { "command": "jetchange.moveToChangelist", "when": "view == jetchange.changes", "group": "1_lists@2" },
+      { "command": "jetchange.shelveSelected", "when": "view == jetchange.changes", "group": "2_shelves@1" },
+      { "command": "jetchange.shelveAll", "when": "view == jetchange.changes || view == jetchange.shelves", "group": "2_shelves@2" }
     ],
     "view/item/context": [
-      { "command": "branchwork.activateCommitRepository", "when": "view == branchwork.changes && viewItem == branchworkWorktree", "group": "inline" },
-      { "command": "branchwork.activateCommitRepository", "when": "view == branchwork.changes && viewItem == branchworkWorktree", "group": "navigation" },
-      { "command": "branchwork.openChangedFile", "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/", "group": "inline@1" },
-      { "command": "branchwork.rollback", "when": "view == branchwork.changes && viewItem =~ /^branchworkFile(Revertible|Tracked)$/", "group": "inline@2" },
-      { "command": "branchwork.openWorkingDiff", "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/", "group": "navigation@1" },
-      { "command": "branchwork.openChangedFile", "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/", "group": "navigation@2" },
-      { "command": "branchwork.rollback", "when": "view == branchwork.changes && viewItem =~ /^branchworkFile(Revertible|Tracked)$/", "group": "1_files@1" },
-      { "command": "branchwork.addToGitignore", "when": "view == branchwork.changes && viewItem == branchworkFileUntracked", "group": "1_files@2" },
-      { "command": "branchwork.moveToChangelist", "when": "view == branchwork.changes && viewItem =~ /^branchworkFile/", "group": "2_lists" },
-      { "command": "branchwork.revealInExplorerView", "when": "view == branchwork.changes && viewItem =~ /^branchwork(File|ChangeDirectory|Worktree|ActiveWorktree)/", "group": "3_locate@1" },
-      { "command": "branchwork.revealInOS", "when": "view == branchwork.changes && viewItem =~ /^branchwork(File|ChangeDirectory|Worktree|ActiveWorktree)/", "group": "3_locate@2" },
-      { "command": "branchwork.restoreShelf", "when": "view == branchwork.shelves && viewItem == branchworkShelf", "group": "inline@1" },
-      { "command": "branchwork.deleteShelf", "when": "view == branchwork.shelves && viewItem == branchworkShelf", "group": "2_manage" },
-      { "command": "branchwork.restoreShelf", "when": "view == branchwork.shelves && viewItem == branchworkShelfFile", "group": "inline@1" },
-      { "command": "branchwork.showShelfDiff", "when": "view == branchwork.shelves && viewItem == branchworkShelfFile", "group": "1_view" },
-      { "command": "branchwork.restoreShelf", "when": "view == branchwork.shelves && viewItem == branchworkShelfFile", "group": "2_manage" }
+      { "command": "jetchange.activateCommitRepository", "when": "view == jetchange.changes && viewItem == jetchangeWorktree", "group": "inline" },
+      { "command": "jetchange.activateCommitRepository", "when": "view == jetchange.changes && viewItem == jetchangeWorktree", "group": "navigation" },
+      { "command": "jetchange.openChangedFile", "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/", "group": "inline@1" },
+      { "command": "jetchange.rollback", "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile(Revertible|Tracked)$/", "group": "inline@2" },
+      { "command": "jetchange.openWorkingDiff", "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/", "group": "navigation@1" },
+      { "command": "jetchange.openChangedFile", "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/", "group": "navigation@2" },
+      { "command": "jetchange.rollback", "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile(Revertible|Tracked)$/", "group": "1_files@1" },
+      { "command": "jetchange.addToGitignore", "when": "view == jetchange.changes && viewItem == jetchangeFileUntracked", "group": "1_files@2" },
+      { "command": "jetchange.moveToChangelist", "when": "view == jetchange.changes && viewItem =~ /^jetchangeFile/", "group": "2_lists" },
+      { "command": "jetchange.revealInExplorerView", "when": "view == jetchange.changes && viewItem =~ /^jetchange(File|ChangeDirectory|Worktree|ActiveWorktree)/", "group": "3_locate@1" },
+      { "command": "jetchange.revealInOS", "when": "view == jetchange.changes && viewItem =~ /^jetchange(File|ChangeDirectory|Worktree|ActiveWorktree)/", "group": "3_locate@2" },
+      { "command": "jetchange.restoreShelf", "when": "view == jetchange.shelves && viewItem == jetchangeShelf", "group": "inline@1" },
+      { "command": "jetchange.deleteShelf", "when": "view == jetchange.shelves && viewItem == jetchangeShelf", "group": "2_manage" },
+      { "command": "jetchange.restoreShelf", "when": "view == jetchange.shelves && viewItem == jetchangeShelfFile", "group": "inline@1" },
+      { "command": "jetchange.showShelfDiff", "when": "view == jetchange.shelves && viewItem == jetchangeShelfFile", "group": "1_view" },
+      { "command": "jetchange.restoreShelf", "when": "view == jetchange.shelves && viewItem == jetchangeShelfFile", "group": "2_manage" }
     ],
     "webview/context": [
-      { "command": "branchwork.openWorkingDiff", "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame", "group": "1_file@1" },
-      { "command": "branchwork.openChangedFile", "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame", "group": "1_file@2" },
-      { "command": "branchwork.rollback", "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame && !bwUntracked", "group": "2_change@1" },
-      { "command": "branchwork.revealInExplorerView", "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame", "group": "3_locate@1" },
-      { "command": "branchwork.revealInOS", "when": "(webviewId == 'branchwork.composer' || webviewId == 'branchwork.commitDialog') && bwFrame", "group": "3_locate@2" }
+      { "command": "jetchange.openWorkingDiff", "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame", "group": "1_file@1" },
+      { "command": "jetchange.openChangedFile", "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame", "group": "1_file@2" },
+      { "command": "jetchange.rollback", "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame && !bwUntracked", "group": "2_change@1" },
+      { "command": "jetchange.revealInExplorerView", "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame", "group": "3_locate@1" },
+      { "command": "jetchange.revealInOS", "when": "(webviewId == 'jetchange.composer' || webviewId == 'jetchange.commitDialog') && bwFrame", "group": "3_locate@2" }
     ]
   }
 }

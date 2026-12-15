@@ -41,7 +41,7 @@ async function stillBlocking(repo: Repo, files: readonly string[]): Promise<stri
  */
 export async function showUntracked(host: Host, operation: UntrackedOperation, blocked: readonly Blocked[]): Promise<UntrackedChoice> {
   const state = await Promise.all(blocked.map(async b => ({ ...b, files: [...b.paths], modules: await moduleFolders(b.repo, b.paths) })));
-  const panel = vscode.window.createWebviewPanel('branchwork.untracked', title(operation), vscode.ViewColumn.Active, {});
+  const panel = vscode.window.createWebviewPanel('jetchange.untracked', title(operation), vscode.ViewColumn.Active, {});
   let revision = 0, busy = false, notice = '', closed = false, finish!: (c: UntrackedChoice) => void;
   const done = new Promise<UntrackedChoice>(resolve => { finish = resolve; });
   const model = (): UntrackedModel => ({ revision, locale: uiLocale(), operation, sep: process.platform === 'win32' ? '\\' : '/', notice, busy,
