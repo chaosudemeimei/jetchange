@@ -4,6 +4,9 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Documentation
+- READMEs rewritten: an IntelliJ IDEA → JetChange "where is it" map with numbered pictures, a tour of every feature with screenshots (English and Chinese UI), all shortcuts, all settings, a comparison with the built-in Git and IDEA, safety, performance, privacy, upgrade notes and FAQ.
+- `scripts/layout-map.cjs` draws the two "where is it" pictures; `npm run screenshots` now also renders the dialogs in English and Chinese.
 
 ## [1.0.0] - 2026-12-15
 ### Renamed

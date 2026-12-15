@@ -132,6 +132,14 @@ const shots = [  // Chrome has a minimum window width (~500 px), so the sidebar 
   { file: 'untracked.png', bundle: 'untracked', size: '660,520', bg: '#1f1f1f', replies: [{ on: 'ready', send: [untracked('en')] }], extra: true },
   { file: 'untracked-zh.png', bundle: 'untracked', size: '660,520', bg: '#1f1f1f', replies: [{ on: 'ready', send: [untracked('zh-cn')] }], extra: true }
 ];
+// English twins of the Chinese shots: README.md shows `*-en.png`, README.zh-CN.md shows `*-zh.png`.
+for (const s of shots.filter(s => s.file.endsWith('-zh.png'))) {
+  const file = s.file.replace('-zh.png', '-en.png'); if (shots.some(x => x.file === file || x.file === s.file.replace('-zh.png', '.png'))) continue;
+  const json = JSON.stringify(s.replies).replaceAll('"zh-cn"', '"en"').replaceAll('你的版本', 'Your version');
+  shots.push({ ...s, file, lang: undefined, replies: JSON.parse(json) });
+}
+// Only the two scroll/drag checks stay out of docs/images (render them with --only).
+for (const s of shots) s.extra = s.file === 'log-big.png' || s.file === 'log-drag.png';
 const browser = findBrowser(), tmp = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'bw-shots-'));
 fs.mkdirSync(out, { recursive: true });
 try {
