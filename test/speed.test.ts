@@ -7,11 +7,11 @@ import { readBranches } from '../src/branch/refs';
 import { fixture, put } from './fixture';
 
 test('reads use Git for Windows only when the PATH git is a wrapper; an explicit path or "off" wins', () => {
-  const real = path.join('C:\\Program Files', 'Git', 'cmd', 'git.exe'), shim = path.join('E:\\home\\me\\.git-ai', 'bin', 'git.exe');
+  const real = path.win32.join('C:\\Program Files', 'Git', 'cmd', 'git.exe'), shim = path.win32.join('E:\\home\\me\\.git-ai', 'bin', 'git.exe');
   const has = (...files: string[]) => (f: string) => files.includes(f);
-  const env = { PATH: [path.dirname(shim), path.dirname(real)].join(path.delimiter), ProgramFiles: 'C:\\Program Files' };
+  const env = { PATH: [path.win32.dirname(shim), path.win32.dirname(real)].join(path.win32.delimiter), ProgramFiles: 'C:\\Program Files' };
   assert.equal(detectReadGit('', env, 'win32', has(shim, real)), real);
-  assert.equal(detectReadGit('', { ...env, PATH: path.dirname(real) }, 'win32', has(real)), '', 'PATH git is already real');
+  assert.equal(detectReadGit('', { ...env, PATH: path.win32.dirname(real) }, 'win32', has(real)), '', 'PATH git is already real');
   assert.equal(detectReadGit('', env, 'win32', has(shim)), '', 'no other Git installed');
   assert.equal(detectReadGit('off', env, 'win32', has(shim, real)), '');
   assert.equal(detectReadGit(real, env, 'win32', has(real)), real);
@@ -19,10 +19,10 @@ test('reads use Git for Windows only when the PATH git is a wrapper; an explicit
 });
 
 test('local reads skip the Git for Windows launcher (cmd\\git.exe starts mingw64\\bin\\git.exe)', () => {
-  const cmd = path.join('C:\\Program Files', 'Git', 'cmd', 'git.exe'), real = path.join('C:\\Program Files', 'Git', 'mingw64', 'bin', 'git.exe');
+  const cmd = path.win32.join('C:\\Program Files', 'Git', 'cmd', 'git.exe'), real = path.win32.join('C:\\Program Files', 'Git', 'mingw64', 'bin', 'git.exe');
   const has = (...files: string[]) => (f: string) => files.includes(f);
   assert.equal(localGit(cmd, {}, 'win32', has(cmd, real)), real);
-  assert.equal(localGit('', { PATH: path.dirname(cmd) }, 'win32', has(cmd, real)), real, 'also when PATH git is the real launcher');
+  assert.equal(localGit('', { PATH: path.win32.dirname(cmd) }, 'win32', has(cmd, real)), real, 'also when PATH git is the real launcher');
   assert.equal(localGit(cmd, {}, 'win32', has(cmd)), '', 'unusual layout');
   assert.equal(localGit('/usr/bin/git', {}, 'linux', () => true), '');
 });

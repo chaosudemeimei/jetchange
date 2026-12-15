@@ -1,11 +1,14 @@
 import { existsSync } from 'node:fs';
-import * as path from 'node:path';
+import * as nodePath from 'node:path';
+/** Path rules of the target platform (tests run the Windows cases on Linux too). */
+const rules = (platform: string) => platform === 'win32' ? nodePath.win32 : nodePath.posix;
 
 /**
  * Find a direct Git for reads when PATH's `git` is a wrapper. Returns '' when PATH's git is already a real Git, or no
  * other Git is installed. `explicit` (setting jetchange.git.readPath) wins; "off" disables the detection.
  */
 export function detectReadGit(explicit: string, env: NodeJS.ProcessEnv = process.env, platform = process.platform, exists: (file: string) => boolean = existsSync): string {
+  const path = rules(platform);
   if (explicit === 'off') return '';
   if (explicit) return path.isAbsolute(explicit) && exists(explicit) ? explicit : '';
   const exe = platform === 'win32' ? 'git.exe' : 'git';
@@ -29,6 +32,7 @@ export function detectReadGit(explicit: string, env: NodeJS.ProcessEnv = process
  */
 export function localGit(readGit: string, env: NodeJS.ProcessEnv = process.env, platform = process.platform, exists: (file: string) => boolean = existsSync): string {
   if (platform !== 'win32') return '';
+  const path = rules(platform);
   const dirs = (env.PATH ?? env.Path ?? '').split(path.delimiter).filter(Boolean);
   const base = readGit || dirs.map(d => path.join(d, 'git.exe')).find(f => exists(f)) || '';
   if (!/[\\/]cmd[\\/]git\.exe$/i.test(base)) return '';
