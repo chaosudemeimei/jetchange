@@ -60,17 +60,28 @@ async function fixture(t: TestContext, initial = [modified, added, loose] as Cha
     context: { subscriptions, extension: { packageJSON: { version: '7.2.4-fixture' } } },
     async selectRepo(r: Repo) { assert.ok(model.repos.includes(r)); choices.push(r); model.active = r; composer.refresh(); return r; } } as unknown as Host;
   const composer = registerComposer(host, {
-    async read() {
+    async read(all) {
       model.reads++; if (model.readError) throw new Error(model.readError);
       const repo = model.active; if (!repo) return;
-      const w = work.get(repo)!, checked = [...new Set(w.rows.filter(c => w.checks.has(c.path)).map(c => c.path))];
-      return { repo, list: w.list, branch: w.branch, slot: repo === one ? 2 : 5, rows: w.rows, checked };
+      const single = (r: Repo): ComposerScope => {
+        const w = work.get(r)!, checked = [...new Set(w.rows.filter(c => w.checks.has(c.path)).map(c => c.path))];
+        return { repo: r, list: w.list, branch: w.branch, slot: r === one ? 2 : 5, rows: w.rows, checked };
+      };
+      if (!all) return single(repo);
+      const parts = model.repos.map(single);
+      return { repo, list: 'All repositories', branch: '', rows: parts.flatMap(p => p.rows), owners: parts.flatMap((p, i) => p.rows.map(() => i)), parts,
+        checked: parts.flatMap((p, i) => p.checked.map(c => `${i}\0${c}`)) };
     },
     toggle(scope, row, checked) {
-      assert.equal(scope.repo, model.active); const w = work.get(scope.repo)!; assert.equal(scope.rows, w.rows); assert.ok(w.rows.includes(row));
+      const part = scope.parts ? scope.parts[scope.owners![scope.rows.indexOf(row)]] : scope;
+      assert.equal(scope.repo, model.active); const w = work.get(part.repo)!; assert.equal(part.rows, w.rows); assert.ok(w.rows.includes(row));
       if (checked) w.checks.add(row.path); else w.checks.delete(row.path); toggles.push(row.path); composer.refresh();
     },
     async submit(scope: ComposerScope, rows, message, push) {
+      if (scope.parts) {
+        for (const p of scope.parts) { const mine = rows.filter(r => p.rows.includes(r)); if (mine.length) attempts.push({ root: p.repo.root, files: mine.map(r => r.path), message, push }); }
+        for (const r of rows) for (const w of work.values()) w.checks.delete(r.path); composer.refresh(); return true;
+      }
       assert.equal(scope.repo, model.active); attempts.push({ root: scope.repo.root, files: rows.map(r => r.path), message, push });
       if (model.hold) await model.hold;
       if (model.outcome === 'dirty') throw new Error('Save the selected dirty editor buffers before changing these files.');
@@ -95,8 +106,9 @@ test('composer protocol accepts bounded text and snapshot handles, not paths or 
 
 test('shipped sidebar and reusable dialog commit checked files with exact multiline text, locally or with push', async t => {
   const { side, model, work, one, composer, panels, commands, attempts } = await fixture(t), ui = side.browser;
-  assert.ok(isReply(side.state)); assert.ok(ui.app.textContent.includes('Branchwork Git v7.2.4-fixture'));
-  assert.ok(ui.app.textContent.includes('Worktree #3 · Branch: main · Changelist: Default')); assert.ok(ui.app.textContent.includes(one.root));
+  assert.ok(isReply(side.state)); assert.ok(ui.at('header').title.includes('Branchwork Git v7.2.4-fixture'), 'version in the toolbar tooltip');
+  assert.ok(ui.app.textContent.includes('Worktree #3 · Branch: main · Changelist: Default')); assert.ok(ui.at('header').title.includes(one.root));
+  assert.equal(ui.at('select').children.find(o => o.attrs.get('aria-label') === one.root)?.textContent, 'one — /work', 'the worktree picker shows the folder name (plus its parent when two share a name)');
   const fields = ui.message.parent!; assert.ok(fields.children.indexOf(ui.at('section')) < fields.children.indexOf(ui.message));
   assert.equal(ui.box(modified.path).checked, false); assert.ok(ui.commit.disabled && ui.push.disabled); assert.match(ui.hint, /Check.*enter/i);
   await composer.open(); await turn(); assert.deepEqual(commands, ['branchwork.composer.focus']); assert.equal(ui.doc.active, ui.box(modified.path));
@@ -106,13 +118,13 @@ test('shipped sidebar and reusable dialog commit checked files with exact multil
   assert.deepEqual(attempts, [{ root: one.root, files: [modified.path], message: longMessage, push: false }]);
   assert.equal(ui.message.value, ''); assert.equal(ui.box(modified.path).checked, false);
 
-  ui.at('button', 'Open Commit Dialog…').click(); await turn(); const panel = panels[0], popup = panel.browser;
+  ui.labelled('Open Commit Dialog…').click(); await turn(); const panel = panels[0], popup = panel.browser;
   model.presentation = 'dialog'; await composer.open(); await composer.open(true); await turn();
   assert.equal(panels.length, 1); assert.equal(panel.reveals, 2); assert.equal(panel.state.surface, 'dialog');
-  assert.ok(popup.at('button', 'Open Commit Dialog…').hidden); assert.equal(popup.at('details').open, true);
-  assert.equal(popup.app.all('details')[1].open, false); popup.at('summary', 'Untracked files (1)').click();
+  assert.ok(popup.labelled('Open Commit Dialog…').hidden); assert.equal(popup.at('details').open, true);
+  assert.equal(popup.app.all('details')[1].open, false); popup.labelled('Unversioned Files (1)').click();
   popup.box(loose.path).click(); popup.message.fill(longMessage + '\nPush this one.'); await turn();
-  ui.at('summary', 'Untracked files (1)').click(); assert.ok(ui.box(loose.path).checked); assert.equal(ui.message.value, popup.message.value);
+  ui.labelled('Unversioned Files (1)').click(); assert.ok(ui.box(loose.path).checked); assert.equal(ui.message.value, popup.message.value);
   work.get(one)!.checks.add(added.path); composer.refresh(); await turn(); assert.ok(popup.box(added.path).checked && ui.box(added.path).checked);
   popup.push.click(); await turn(); assert.deepEqual(attempts.at(-1), { root: one.root, files: [added.path, loose.path], message: longMessage + '\nPush this one.', push: true });
   assert.equal(ui.message.value, ''); assert.equal(popup.message.value, ''); assert.ok(popup.push.disabled && ui.commit.disabled);
@@ -122,7 +134,9 @@ test('shipped sidebar and reusable dialog commit checked files with exact multil
 
 test('worktree picker and changelists isolate drafts and checks; obsolete submit, repository and file handles cannot retarget', async t => {
   const { model, work, side, one, two, composer, choices, attempts, toggles } = await fixture(t), ui = side.browser, picker = ui.at('select');
-  assert.deepEqual(picker.all('option').map(o => o.textContent), [one.root, two.root]);
+  // Folder names like IDEA; two worktrees with the same name stay distinguishable, and the full path is the accessible name.
+  assert.deepEqual(picker.all('option').map(o => o.textContent), ['one — /work', 'one — /elsewhere', 'All repositories']);
+  assert.deepEqual(picker.all('option').slice(0, 2).map(o => o.attrs.get('aria-label')), [one.root, two.root]);
   ui.box(modified.path).click(); ui.message.fill(longMessage); await turn(); const first = side.state;
   picker.fill('1'); ui.commit.click(); await turn(); assert.equal(model.active, two); assert.deepEqual(choices, [two]);
   assert.equal(ui.box(modified.path).checked, false); assert.equal(ui.message.value, ''); assert.ok(ui.app.textContent.includes('Branch: topic'));
@@ -170,21 +184,30 @@ test('large inventories page by group and color both filename and status with th
   const tracked = Array.from({ length: 600 }, (_, i) => ({ xy: ' M', path: `tracked/${i}` }));
   const extra = Array.from({ length: 1200 }, (_, i) => ({ xy: '??', path: `loose/${i}` }));
   const { side, work, one } = await fixture(t, [modified, added, deleted, conflict, renamed, loose, ...tracked, ...extra]), ui = side.browser;
-  assert.equal(ui.app.all('input').length, 40); assert.equal(ui.app.all('img').length, 0);
-  ui.at('summary', 'Untracked files (1201)').click(); assert.equal(ui.app.all('input').length, 80);
+  // One page of 100 file checkboxes per open group, a check-all box per group, and the options: Amend, Sign-off, Author.
+  assert.equal(ui.app.all('input').length, 105); assert.equal(ui.app.all('img').length, 0);
+  ui.labelled('Unversioned Files (1201)').click(); assert.equal(ui.app.all('input').length, 205);
   const css = await readFile(path.join(__dirname, '../../media/commit.css'), 'utf8');
   assert.match(css, /\.bw-file-name,\s*\.bw-file-status\s*\{\s*color:\s*inherit/);
-  for (const [name, token, status] of [[modified.path, 'charts.blue', '[M] Worktree: modified'], [added.path, 'charts.green', '[A] Index: added'],
-    [loose.path, 'charts.red', '[?] Untracked'], [deleted.path, 'descriptionForeground', '[D] Worktree: deleted'],
-    [conflict.path, 'editorError.foreground', '[!] Conflict (UU)'], ['old-name → new-name', 'charts.purple', '[R] Index: renamed']]) {
-    const box = ui.box(name), label = box.parent!; assert.equal(label.attrs.get('data-color'), token); assert.equal(box.type, 'checkbox');
-    assert.deepEqual(label.all('span').map(n => n.className), ['bw-file-name', 'bw-file-status']); assert.ok(label.all('span')[1].textContent.startsWith(status));
+  for (const [name, token, status, base, folder] of [[modified.path, 'charts.blue', '[M] Worktree: modified', '<file>.ts', 'nested'], [added.path, 'charts.green', '[A] Index: added', 'new.ts', ''],
+    [loose.path, 'charts.red', '[?] Untracked', 'out.log', ''], [deleted.path, 'descriptionForeground', '[D] Worktree: deleted', 'gone', ''],
+    [conflict.path, 'editorError.foreground', '[!] Conflict (UU)', 'merge', ''], ['old-name → new-name', 'charts.purple', '[R] Index: renamed', 'new-name', '']]) {
+    const box = ui.box(name), row = box.parent!; assert.equal(row.attrs.get('data-color'), token); assert.equal(box.type, 'checkbox');
+    // IDEA: the name, then its folder in grey; the status is a one-letter badge with the full text as tooltip.
+    assert.deepEqual(row.all('span').map(n => n.className), ['bw-file-name', 'bw-file-dir', 'bw-file-status']);
+    assert.ok(row.all('svg')[0]?.attrs.get('data-kind'), 'IDEA file-type icon before the name');
+    const [n, d, s] = row.all('span'); assert.equal(n.textContent, base); assert.equal(d.textContent, folder);
+    assert.equal(s.textContent, status.slice(1, 2)); assert.ok(s.title.startsWith(status));
     assert.ok(box.attrs.get('aria-label')?.includes(name)); assert.ok(css.includes(`[data-color="${token}"] { color: var(--vscode-${token.replace('.', '-')});`));
   }
-  ui.at('button', 'Next').click(); assert.equal(ui.app.all('input').length, 80); ui.box('tracked/35').click(); await turn();
-  assert.deepEqual([...work.get(one)!.checks], ['tracked/35']); assert.equal(side.state.files, undefined, 'a checkbox ack need not resend thousands of filenames');
-  ui.at('button', 'Previous').click(); ui.at('button', 'Next').click(); assert.ok(ui.box('tracked/35').checked);
-});
+  ui.at('button', 'Next').click(); assert.equal(ui.app.all('input').length, 205); ui.box('tracked/135').click(); await turn();
+  assert.deepEqual([...work.get(one)!.checks], ['tracked/135']); assert.equal(side.state.files, undefined, 'a checkbox ack need not resend thousands of filenames');
+  ui.at('button', 'Previous').click(); ui.at('button', 'Next').click(); assert.ok(ui.box('tracked/135').checked);
+  // IDEA's group box checks every file of the group, across pages, with one request.
+  const before = side.browser.sent.length; ui.labelled('Check all: Unversioned Files').click(); await turn();
+  const bulk = side.browser.sent.slice(before).filter(m => m.type === 'toggle');
+  assert.equal(bulk.length, 1); assert.equal(bulk[0].type === 'toggle' && bulk[0].files?.length, 1201);
+  assert.equal(work.get(one)!.checks.size, 1202); assert.ok(ui.box('loose/0').checked);});
 
 test('a hidden form acknowledges rejected checks and saves a late draft only to its original worktree', async t => {
   const { side, model, two, one, work, composer } = await fixture(t), ui = side.browser;
@@ -217,11 +240,62 @@ test('double-click or Enter on a file name opens its diff without toggling; stal
   assert.ok(!isRequest({ type: 'diff', frame: 1, file: '../secret' }));
 });
 
-test('the form follows branchwork.language (and the editor language on auto) without losing the draft', async t => {
+test('the form follows branchwork.language (auto = the computer, editor = the editor) without losing the draft', async t => {
   const { side, model, composer } = await fixture(t), ui = side.browser;
   assert.ok(ui.app.textContent.includes('Commit message')); ui.message.fill('草稿保留'); await turn();
   model.language = 'zh-cn'; composer.refresh(); await turn();
   assert.equal(side.state.locale, 'zh-cn'); assert.equal(ui.at('button', '提交').textContent, '提交'); assert.ok(ui.at('button', '提交并推送…'));
   assert.ok(ui.app.textContent.includes('提交说明')); assert.ok(ui.app.textContent.includes('分支: main')); assert.equal(ui.message.value, '草稿保留');
   model.language = 'en'; composer.refresh(); await turn(); assert.ok(ui.at('button', 'Commit and Push…')); assert.equal(ui.message.value, '草稿保留');
+  // auto (the default) follows the computer's language, not the editor's.
+  const pinned = process.env.BRANCHWORK_SYSTEM_LANGUAGE; t.after(() => { process.env.BRANCHWORK_SYSTEM_LANGUAGE = pinned; });
+  process.env.BRANCHWORK_SYSTEM_LANGUAGE = 'zh-CN'; model.language = 'auto'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'zh-cn', 'Chinese computer, English editor');
+  // editor follows the editor's display language (the stub's English).
+  model.language = 'editor'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'en');
+  process.env.BRANCHWORK_SYSTEM_LANGUAGE = 'en-US'; model.language = 'auto'; composer.refresh(); await turn(); assert.equal(side.state.locale, 'en');
+  assert.equal(ui.message.value, '草稿保留');
+});
+test('the computer language: Windows uses the OS (not LANG, which Git for Windows sets to en_US); others use LC_ALL / LANG', async () => {
+  const { systemLanguage } = await import('../src/i18n');
+  assert.equal(systemLanguage({ BRANCHWORK_SYSTEM_LANGUAGE: 'zh-CN', LANG: 'en_US.UTF-8' }, 'win32'), 'zh-CN');
+  assert.equal(systemLanguage({ LC_ALL: 'zh_CN.UTF-8', LANG: 'en_US.UTF-8' }, 'linux'), 'zh_CN.UTF-8');
+  assert.equal(systemLanguage({ LANG: 'zh_CN.UTF-8' }, 'darwin'), 'zh_CN.UTF-8');
+  assert.equal(systemLanguage({ LANG: 'en_US.UTF-8' }, 'win32'), Intl.DateTimeFormat().resolvedOptions().locale, 'Windows ignores LANG');
+  assert.equal(systemLanguage({ LANG: 'C' }, 'linux'), Intl.DateTimeFormat().resolvedOptions().locale, 'C locale falls back to Intl');
+});
+
+test('All repositories (IDEA): one form groups changes by repository and commits each repository its own files', async t => {
+  const { model, work, side, one, two, attempts, toggles } = await fixture(t), ui = side.browser, picker = ui.at('select');
+  work.get(two)!.rows = [{ xy: ' M', path: 'other.ts' }];
+  picker.fill('2'); await turn();
+  assert.equal(model.active, one, 'the active worktree stays as it was'); assert.equal(side.state.all, true); assert.equal(picker.value, '2');
+  assert.ok(ui.app.textContent.includes('All repositories'));
+  // Both folders are called "one", so the headings fall back to the full paths.
+  assert.deepEqual(side.state.files?.map(f => f.group), [one.root, one.root, one.root, two.root]);
+  ui.box('other.ts').click(); ui.box(modified.path).click(); await turn();
+  assert.deepEqual(toggles, ['other.ts', modified.path]); assert.ok(work.get(two)!.checks.has('other.ts') && work.get(one)!.checks.has(modified.path));
+  // The repository heading's box checks every file of that repository only.
+  const heading = ui.labelled(`Check all in repository ${two.root}`); assert.equal(heading.checked, true);
+  heading.click(); await turn(); assert.ok(!work.get(two)!.checks.has('other.ts') && work.get(one)!.checks.has(modified.path));
+  heading.click(); await turn(); assert.ok(work.get(two)!.checks.has('other.ts'));
+  ui.message.fill('Across repositories'); await turn(); ui.commit.click(); await turn();
+  assert.deepEqual(attempts, [{ root: one.root, files: [modified.path], message: 'Across repositories', push: false },
+    { root: two.root, files: ['other.ts'], message: 'Across repositories', push: false }]);
+  picker.fill('1'); await turn(); assert.equal(model.active, two); assert.equal(side.state.all, false);
+});
+
+test('host messages, modal details and buttons follow the UI language; the clicked button comes back as passed', async t => {
+  const { model, one } = await fixture(t);
+  const { localize, say } = await import('../src/i18n');
+  const asked: unknown[][] = [];
+  Object.assign((vscodeStub as unknown as { window: Record<string, unknown> }).window, { showWarningMessage: async (...args: unknown[]) => { asked.push(args); return args.at(-1); } });
+  assert.equal(localize('Check files in the active changelist first.'), 'Check files in the active changelist first.', 'English stays English');
+  assert.equal(await say.warn('Delete branch topic?', { modal: true, detail: 'x' }, 'Delete'), 'Delete');
+  model.language = 'zh-cn';
+  assert.equal(localize('Check files in the active changelist first.'), '请先在当前更改列表里勾选文件。');
+  assert.equal(localize(`Committed 2 checked change(s) in ${one.root}: 0123456789ab. Push completed.`), `已在 ${one.root} 提交勾选的 2 个改动：0123456789ab。推送完成。`);
+  assert.equal(localize('Text Git printed that has no translation'), 'Text Git printed that has no translation');
+  asked.length = 0;
+  assert.equal(await say.warn('Delete branch topic?', { modal: true, detail: 'Only the local branch is deleted. Its commits stay reachable from other branches and the reflog.' }, 'Resolve Conflicts'), 'Resolve Conflicts');
+  assert.deepEqual(asked[0], ['删除分支 topic？', { modal: true, detail: '只删除本地分支。它的提交仍然可以从其他分支和 reflog 找到。' }, '解决冲突']);
 });

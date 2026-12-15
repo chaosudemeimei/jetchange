@@ -189,11 +189,26 @@ async function revision(repo: Repo, rev: string): Promise<string | undefined> {
 }
 
 /** Only prime truly new paths in our locked index. Native --only handles the two sides of a rename and runs normal commit hooks. */
-export async function commitFiles(repo: Repo, expected: readonly Change[], message: string): Promise<string> {
+/**
+ * Commit the checked files (or, with `partial`, only chosen changes of some of them). `amend` replaces HEAD like IDEA's
+ * Amend: with no files it only rewrites the message (git commit --amend --only).
+ */
+/** IDEA's commit options: Author ("Name <email>") and Sign-off (adds a Signed-off-by trailer). */
+export interface CommitOptions { readonly author?: string; readonly signoff?: boolean }
+function optionArgs(o: CommitOptions = {}): string[] {
+  if (o.author !== undefined && !/^[^<>\r\n\0-][^<>\r\n\0]* <[^<>\s\0]+>$/.test(o.author)) throw new Error('Author must look like "Name <email>".');
+  return [...(o.author ? [`--author=${o.author}`] : []), ...(o.signoff ? ['--signoff'] : [])];
+}
+export async function commitFiles(repo: Repo, expected: readonly Change[], message: string, partial?: ReadonlyMap<string, string>, amend = false, options: CommitOptions = {}): Promise<string> {
   if (!message.trim() || message.includes('\0')) throw new Error('Enter a non-empty commit message without NUL.');
+  const extra = optionArgs(options);
+  if (amend && !await revision(repo, 'HEAD')) throw new Error('There is no commit to amend yet.');
+  if (partial?.size) return commitPartial(repo, expected, message, partial, amend, extra);
+  if (!expected.length && !amend) throw new Error('Check files to commit.');
   let lateError: string | undefined;
   await withIndex(repo, async ({ env, scratch, realIndex }) => {
-    const files = await selectedPaths(repo, expected, env), { base, index } = await inspect(repo, files, env);
+    // A message-only amend has no files to resolve.
+    const files = expected.length ? await selectedPaths(repo, expected, env) : [], { base, index } = files.length ? await inspect(repo, files, env) : { base: new Set<string>(), index: new Set<string>() };
     const fresh = files.filter(p => !base.has(p) && !index.has(p));
     if (fresh.length) {
       await repo.run(['add', '--intent-to-add', '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input: nul(fresh) });
@@ -206,13 +221,15 @@ export async function commitFiles(repo: Repo, expected: readonly Change[], messa
       }
     }
     const before = await revision(repo, 'HEAD'), input = nul(files);
-    try { await repo.run(['commit', '--only', '-m', message, '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input }); }
+    // The parent of a new commit is HEAD; an amended commit keeps HEAD's parent.
+    const parent = amend && before ? await revision(repo, `${before}^`) : before;
+    try { await repo.run(['commit', '--only', ...(amend ? ['--amend'] : []), ...extra, '-m', message, ...(files.length ? ['--pathspec-from-file=-', '--pathspec-file-nul'] : [])], { env, input: files.length ? input : undefined }); }
     catch (e) {
       // A timeout or noisy post-commit hook can fail AFTER Git has advanced HEAD. Never stage the reverse of that commit.
       try {
         const after = await revision(repo, 'HEAD');
         if (after !== before) {
-          if (!after || await revision(repo, `${after}^`) !== before) throw new Error('Unexpected HEAD movement.');
+          if (!after || await revision(repo, `${after}^`) !== parent) throw new Error('Unexpected HEAD movement.');
           const recovered = path.join(scratch, 'recovered');
           await copyIndex(repo, realIndex, recovered, scratch);
           // Index-only path reset on a disposable copy: never move HEAD or touch working files.
@@ -230,6 +247,42 @@ export async function commitFiles(repo: Repo, expected: readonly Change[], messa
   return assertOid((await repo.run(['rev-parse', '--verify', 'HEAD'])).trim());
 }
 
+/**
+ * IntelliJ IDEA's partial commit: commit whole checked files plus only the chosen changes of `partial` files
+ * (path → the text to commit), without touching any working file. The commit is built in a scratch index
+ * (HEAD + those versions) and runs the normal commit hooks; afterwards the real index entries of the committed
+ * paths are set to the new HEAD, so the unselected changes remain as local changes, exactly as in IDEA.
+ */
+async function commitPartial(repo: Repo, expected: readonly Change[], message: string, partial: ReadonlyMap<string, string>, amend = false, extra: string[] = []): Promise<string> {
+  for (const c of expected) if (partial.has(c.path) && (c.from || c.xy === '??' || c.xy.includes('A') || c.xy.includes('D'))) throw new Error(`Partial commit needs a modified file that exists in HEAD, not a new, deleted or renamed one: ${printable(c.path)}.`);
+  for (const [p, text] of partial) if (text.includes('\0') || !expected.some(c => c.path === p)) throw new Error('Invalid partial commit selection. No commit was made.');
+  let lateError: string | undefined;
+  await withIndex(repo, async ({ env, scratch }) => {
+    const files = await selectedPaths(repo, expected, env), whole = files.filter(p => !partial.has(p));
+    const temp = { GIT_INDEX_FILE: path.join(scratch, 'partial-index') };
+    const before = await revision(repo, 'HEAD');
+    if (before) await repo.run(['read-tree', before], { env: temp }); else await repo.run(['read-tree', '--empty'], { env: temp });
+    if (whole.length) await repo.run(['add', '-A', '--pathspec-from-file=-', '--pathspec-file-nul'], { env: temp, input: nul(whole) });
+    for (const [p, text] of partial) {
+      // --path applies the same clean filters and line-ending conversion as git add would.
+      const oid = assertOid((await repo.run(['hash-object', '-w', '--stdin', `--path=${p}`], { input: Buffer.from(text, 'utf8') })).trim());
+      const listing = before ? (await repo.run(['ls-tree', '--full-tree', '-z', before, '--', p])).split('\0')[0] : '';
+      const mode = /^(100644|100755) blob /.exec(listing)?.[1];
+      if (!mode) throw new Error(`Partial commit needs a regular file in HEAD: ${printable(p)}.`);
+      await repo.run(['update-index', '-z', '--index-info'], { env: temp, input: nul([`${mode} ${oid}\t${p}`]) });
+    }
+    try { await repo.run(['commit', ...(amend ? ['--amend'] : []), ...extra, '-m', message], { env: temp }); }
+    catch (e) {
+      const after = await revision(repo, 'HEAD');
+      if (after === before) throw e;
+      lateError = `HEAD advanced to ${after}; do not retry the commit. Git reported: ${e instanceof Error ? e.message : e}`;
+    }
+    // Committed paths now match HEAD in the real index; working files keep every unselected change.
+    await repo.run(['reset', '--quiet', '--no-refresh', 'HEAD', '--pathspec-from-file=-', '--pathspec-file-nul'], { env, input: nul(files) });
+  });
+  if (lateError) throw new Error(lateError);
+  return assertOid((await repo.run(['rev-parse', '--verify', 'HEAD'])).trim());
+}
 export async function setEntries(repo: Repo, env: Env, files: string[], entries: Entries, oidLength: number): Promise<void> {
   const rows = files.map(p => { const e = entries.get(p); return `${e ? `${e.mode} ${e.oid}` : '0 ' + '0'.repeat(oidLength)}\t${p}`; });
   if (rows.length) await repo.run(['update-index', '-z', '--index-info'], { env, input: nul(rows) });

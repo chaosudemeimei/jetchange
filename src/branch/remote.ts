@@ -11,7 +11,7 @@ export function pushRequest(args: readonly unknown[]): PushRequest | undefined {
   if (args.length !== 2 || typeof root !== 'string' || !root || typeof oid !== 'string') throw new Error('Push after commit requires the original repository and the full successful commit ID.');
   return { root, oid: assertOid(oid) };
 }
-function expectCommit(s: Branches, expected?: PushRequest): void {
+export function expectCommit(s: Branches, expected?: PushRequest): void {
   if (!expected) return;
   if (expected.root !== s.repo.root || expected.oid !== s.head) throw new Error('The repository or committed tip changed. Nothing was pushed. Open Push in the intended checkout.');
   // A (root, oid) handoff carries no branch name. Do not resolve a tie by picking today's branch.

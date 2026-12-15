@@ -5,13 +5,21 @@ import type { Repo } from '../git';
 import type { Host } from '../host';
 import { Changelists } from './changelists';
 import { boundedStatus, canRevert, ChangesTree, type ChangesNode, GroupNode, isUntracked, sameChange, statusAppearance, WorktreeNode } from './changesTree';
-import { registerComposer, type ComposerScope } from './composer';
+import { registerComposer, uiLocale, type ComposerScope } from './composer';
+import { validAuthor } from './composerProtocol';
+import type { FileDiff } from '../diff/viewer';
+import { say } from '../i18n';
+/** Loaded on first use, like the other webview panels. */
+const showFileDiff = async (host: Host, d: FileDiff) => (await import('../diff/viewer')).showFileDiff(host, d);
 import { ChangesDecorations } from './decorations';
 import { applyFileAction, prepareFileAction } from './fileActions';
 import { CheckedPaths, DirectoryNode, FileNode, fullLabel, LayoutPreference, type LayoutScope } from './layout';
-import { type Change, commitFiles, parts, printable, selectedPaths } from './repository';
-import { type Shelf, dropShelf, restoreShelf, shelveFiles, shelfPaths, shelves } from './shelves';
-import { workingDiff } from './workingDiff';
+import { type Change, type CommitOptions, commitFiles, parts, printable, selectedPaths, validatePath } from './repository';
+import { type Shelf, dropShelf, restoreShelf, shelfFileTexts, shelveFiles, shelfPaths, shelves } from './shelves';
+import { headText } from './workingDiff';
+import { readFile } from 'node:fs/promises';
+import { changedLineIds, partialLines } from '../diff/lineDiff';
+import { applyRollback, describeRollback, planRollback } from './rollback';
 
 const changesId = 'branchwork.changes', shelvesId = 'branchwork.shelves';
 const stale = () => new Error('The view changed. Select the file, worktree or shelf again.');
@@ -50,6 +58,19 @@ class ShelfItem extends vscode.TreeItem {
     this.iconPath = new vscode.ThemeIcon('archive'); this.description = `${shelf.count} paths · ${new Date(shelf.created).toLocaleString()}`;
     this.tooltip = `${printable(shelf.label)}\n${this.description}\n${shelf.ref}`;
     this.accessibilityInformation = { label: `${printable(shelf.label)}, ${this.description}` };
+    this.collapsibleState = vscode.TreeItemCollapsibleState.Collapsed;
+  }
+}
+/** One file of a shelf (IDEA: expand a shelf to see and preview its files). */
+class ShelfFileItem extends ShelfItem {
+  constructor(repo: Repo, shelf: Shelf, version: number, readonly file: string) {
+    super(repo, shelf, version);
+    const dir = path.posix.dirname(file);
+    this.label = path.posix.basename(file); this.description = dir === '.' ? '' : dir;
+    this.id = JSON.stringify([repo.root, shelf.ref, file]); this.contextValue = 'branchworkShelfFile';
+    this.iconPath = vscode.ThemeIcon.File; this.resourceUri = vscode.Uri.file(repo.workPath(file)); this.tooltip = `${file}\n${printable(shelf.label)}`;
+    this.accessibilityInformation = { label: file }; this.collapsibleState = vscode.TreeItemCollapsibleState.None;
+    this.command = { command: 'branchwork.showShelfDiff', title: 'Show Diff', arguments: [this] };
   }
 }
 /** Only resolve dirty editor paths. Discovered roots are canonical; supported Git targets cannot traverse symlinks. */
@@ -80,7 +101,7 @@ function guardSaved(repo: Repo, files: string[]): void {
   }
 }
 async function confirm(repo: Repo, action: string, detail: string): Promise<boolean> {
-  return await vscode.window.showWarningMessage(`${action}?`, { modal: true, detail: `Worktree: ${rootPath(repo)}\n\n${detail}` }, action) === action;
+  return await say.warn(`${action}?`, { modal: true, detail: `Worktree: ${rootPath(repo)}\n\n${detail}` }, action) === action;
 }
 const sameStrings = (a: readonly string[], b: readonly string[]) => {
   if (a.length !== b.length) return false;
@@ -130,7 +151,8 @@ export function registerCommit(host: Host): void {
   });
   const shelfView = vscode.window.createTreeView<ShelfItem>(shelvesId, {
     treeDataProvider: { onDidChangeTreeData: host.onDidChange, getTreeItem: item => item, async getChildren(item) {
-      const repo = host.repo; if (item || !repo) return [];
+      const repo = host.repo; if (!repo || item instanceof ShelfFileItem) return [];
+      if (item) return (await shelfPaths(item.repo, item.shelf).catch(() => [] as string[])).map(p => new ShelfFileItem(item.repo, item.shelf, item.version, p));
       const version = ++shelfVersion, found = await shelves(repo);
       return version === shelfVersion && host.repo === repo ? found.map(s => new ShelfItem(repo, s, version)) : [];
     } }
@@ -146,43 +168,100 @@ export function registerCommit(host: Host): void {
     return true;
   }
   function clear(repo: Repo, rows: Change[]) { for (const c of rows) checks.set(repo.root, c.path, false); }
+  /** IDEA "Show Diff": HEAD on the left (read-only), the real working file on the right, editable and saved to disk. */
+  /** IDEA partial commit: per file, the changes (HEAD → working file) checked in the compare window. */
+  const partials = new Map<string, { selected: readonly number[]; total: number; head: string; work: string }>();
+  const partialKey = (repo: Repo, file: string) => `${repo.root}\0${file}`;
+  /** IDEA Amend and message history (Ctrl+M): HEAD's message and recent messages, read once per HEAD. */
+  const messages = new Map<string, { head: string; text: string; recent: string[]; authors: string[] }>();
+  const historyKey = 'branchwork.commit.messages';
+  async function messageInfo(repo: Repo): Promise<{ text: string; recent: string[]; authors: string[] }> {
+    const head = (await repo.result(['rev-parse', '--verify', '--quiet', 'HEAD'], { accept: [1] }).catch(() => undefined))?.stdout.toString().trim() ?? '';
+    const cached = messages.get(repo.root); if (cached && cached.head === head) return cached;
+    const raw = head ? await repo.run(['log', '-20', '--format=%B%x00', head], { maxBytes: 1 << 20 }).catch(() => '') : '';
+    const logged = raw.split('\0').map(s => s.replace(/^\n+|\s+$/g, '')).filter(Boolean);
+    const saved = host.context.workspaceState?.get<string[]>(historyKey, []) ?? [];
+    const recent = [...new Set([...saved, ...logged])].filter(m => m.length <= 32768).slice(0, 30);
+    // IDEA's Author field suggests people who committed here recently.
+    const people = head ? await repo.run(['log', '-300', '--format=%an <%ae>', head], { maxBytes: 1 << 20 }).catch(() => '') : '';
+    const authors = [...new Set(people.split(/\r?\n/).map(s => s.trim()).filter(validAuthor))].slice(0, 30);
+    const info = { head, text: logged[0] ?? '', recent, authors }; messages.set(repo.root, info); return info;
+  }
+  const remember = async (text: string) => { const s = host.context.workspaceState; if (!s) return; await s.update(historyKey, [text, ...(s.get<string[]>(historyKey, []) ?? []).filter(m => m !== text)].slice(0, 30)); messages.clear(); };
+  const partialCapable = (row: Change) => !row.from && row.xy !== '??' && !/[AD]/.test(row.xy);
+  async function showDiff(repo: Repo, row: Change) {
+    for (const p of parts(row)) validatePath(p);
+    const previous = row.from ?? row.path, file = repo.workPath(row.path), head = await headText(repo, previous);
+    // IDEA's compare window: blue/green/grey, changed words, » to revert a change to HEAD, Save. Text files only.
+    if (lstatSync(file, { throwIfNoEntry: false })?.isFile() && vscode.workspace.getConfiguration('branchwork.diff').get<string>('viewer', 'idea') === 'idea') {
+      const zh = uiLocale() === 'zh-cn';
+      if (await showFileDiff(host, { repo, file: row.path, otherText: head, fileSide: 'right', panelTitle: `${docName(row.path)} (HEAD ↔ ${zh ? '工作区' : 'Working Tree'})`,
+        otherTitle: `HEAD · ${previous}`, fileTitle: `${zh ? '你的版本' : 'Your version'} · ${row.path}`,
+        selection: partialCapable(row) ? { initial: partials.get(partialKey(repo, row.path))?.selected, onChange: (selected, other, work) => {
+          const k = partialKey(repo, row.path);
+          if (selected) partials.set(k, { selected, total: changedLineIds(other, work).length, head: other, work }); else partials.delete(k);
+          composer.refresh();
+        } } : undefined }).catch(() => false)) return;
+    }
+    const before = host.textUri(`HEAD-${docName(previous)}`, head);
+    const after = lstatSync(file, { throwIfNoEntry: false })?.isFile() ? vscode.Uri.file(file) : host.textUri(`deleted-${docName(row.path)}`, '');
+    await vscode.commands.executeCommand('vscode.diff', before, after, `${fullLabel(row)} (HEAD ↔ Working Tree)`, { preview: true });
+  }
+  /** Open a file, or reveal it (a deleted file: its folder) in the Explorer view or the OS file manager. '' = worktree root. */
+  async function locate(repo: Repo, rel: string, how: 'open' | 'reveal' | 'revealOS') {
+    if (rel) validatePath(rel);
+    let place = rel ? repo.workPath(rel) : repo.root;
+    while (place !== repo.root && !lstatSync(place, { throwIfNoEntry: false })) place = path.dirname(place);
+    const uri = vscode.Uri.file(place);
+    if (how === 'open') {
+      if (place !== repo.workPath(rel) || !lstatSync(place)?.isFile()) throw new Error(`${printable(rel)} does not exist on disk (deleted). Use Show Diff to see its last committed version.`);
+      await vscode.window.showTextDocument(uri, { preview: false });
+    } else await vscode.commands.executeCommand(how === 'reveal' ? 'revealInExplorer' : 'revealFileInOS', uri);
+  }
+  /** IDEA "Rollback": restore the selected files to HEAD after confirmation, keeping a copy of the current versions. */
+  async function rollback(repo: Repo, rows: Change[]) {
+    active(repo); const files = rows.flatMap(parts); guardSaved(repo, files);
+    const plan = await planRollback(repo, rows);
+    if (!await confirm(repo, 'Rollback', describeRollback(plan))) return;
+    let saved: string | undefined;
+    try { saved = await host.runWrite(repo, () => applyRollback(plan, () => { active(repo); guardSaved(repo, files); })); } finally { host.refresh(); }
+    clear(repo, rows); composer.refresh();
+    void say.info(`Rolled back ${rows.length} change(s) in ${rootPath(repo)}.${saved ? ` Previous versions: ${visiblePath(saved)}` : ''}`);
+  }
   const sessions = new WeakMap<ComposerScope, LayoutScope>(), submitting = new Set<Repo>();
   const selected = (repo: Repo, rows: readonly Change[]) => rows.filter(row => checks.has(repo.root, row.path));
-  function session(scope: ComposerScope) {
-    active(scope.repo);
+  /** `any`: a part of the all-repositories form, which need not be the active worktree. */
+  function session(scope: ComposerScope, any = false) {
+    if (!any) active(scope.repo); else if (!host.repos.includes(scope.repo)) throw stale();
     const view = sessions.get(scope), snapshot = view && tree.published(view);
     if (!snapshot || snapshot.view.repo !== scope.repo || snapshot.view.list !== scope.list || snapshot.rows !== scope.rows) throw stale();
     return snapshot;
   }
-  const composer = registerComposer(host, {
-    async read() {
-      const repo = host.repo, root = tree.roots().find(n => n.repo === repo); if (!repo || !root) return;
-      const [snapshot, branch] = await Promise.all([tree.snapshot(root, () => host.repo === repo), tree.branch(root)]);
-      if (!snapshot || host.repo !== repo || !tree.current(snapshot.view)) return;
-      const scope = { repo, list: snapshot.view.list, branch, slot: root.slot, rows: snapshot.rows, checked: [...new Set(selected(repo, snapshot.rows).map(c => c.path))] };
+  /** Which repository part of the all-repositories form a row belongs to. */
+  function partOf(scope: ComposerScope, row: Change): ComposerScope {
+    if (!scope.parts || !scope.owners) return scope;
+    const part = scope.parts[scope.owners[scope.rows.indexOf(row)]]; if (!part) throw stale();
+    return part;
+  }
+  async function readOne(repo: Repo, root: WorktreeNode, wanted: () => boolean): Promise<ComposerScope | undefined> {
+      const [snapshot, branch] = await Promise.all([tree.snapshot(root, wanted), tree.branch(root)]);
+      if (!snapshot || !wanted() || !tree.current(snapshot.view)) return;
+      const notes = new Map<string, string>(); let zh: boolean | undefined;
+      for (const r of snapshot.rows) { const p = partials.get(partialKey(repo, r.path)); if (p) notes.set(r.path, (zh ??= uiLocale() === 'zh-cn') ? `部分提交 ${p.selected.length}/${p.total} 行` : `partial ${p.selected.length}/${p.total} lines`); }
+      const info = await messageInfo(repo).catch(() => ({ text: '', recent: [] as string[], authors: [] as string[] }));
+      const scope = { repo, list: snapshot.view.list, branch, slot: root.slot, rows: snapshot.rows, checked: [...new Set(selected(repo, snapshot.rows).map(c => c.path))], notes, headMessage: info.text, recent: info.recent, authors: info.authors };
       sessions.set(scope, snapshot.view); return scope;
-    },
-    toggle(scope, row, checked) {
-      const snapshot = session(scope);
-      if (!snapshot.files.get(row.path)?.some(n => sameChange(row, n.change))) throw stale();
-      if (setCheck(snapshot.view, row, checked, false)) composer.refresh();
-    },
-    async diff(scope, row) {
-      const snapshot = session(scope);
-      if (!snapshot.files.get(row.path)?.some(n => sameChange(row, n.change))) throw stale();
-      const d = await workingDiff(scope.repo, row); session(scope);
-      await vscode.commands.executeCommand('vscode.diff', host.textUri(`HEAD-${docName(d.previous)}`, d.before),
-        host.textUri(`disk-${docName(d.path)}`, d.after), `${fullLabel(row)} (HEAD ↔ Working Tree)`, { preview: true });
-    },
-    async submit(scope, rows, message, push) {
+  }
+  let wantAll = false; // Inactive worktrees are normally cached; the all-repositories form needs them fresh.
+  async function commitOne(scope: ComposerScope, rows: Change[], message: string, push: boolean, amend = false, options: CommitOptions = {}, part = false): Promise<boolean> {
       const { repo, list } = scope;
       if (submitting.has(repo)) throw new Error('A commit is already in progress for this worktree.');
       const expected = rows.map(c => ({ ...c }));
-      if (!expected.length) throw new Error('Check files in the active changelist first.');
+      if (!expected.length && !amend) throw new Error('Check files in the active changelist first.');
       if (!message.trim() || message.includes('\0')) throw new Error('Enter a non-empty commit message without NUL.');
       const files = expected.flatMap(parts);
       function guard() {
-        const now = selected(repo, session(scope).rows);
+        const now = selected(repo, session(scope, part).rows);
         if (!sameRows(now, expected) || !sameStrings([...new Set(now.map(c => c.path))], scope.checked)) throw stale();
         guardSaved(repo, files);
       }
@@ -193,26 +272,92 @@ export function registerCommit(host: Host): void {
         // different staged version when both sides of the index/worktree boundary have changes.
         const partial = expected.filter(c => c.xy !== '??' && c.xy[0] !== ' ' && c.xy[1] !== ' ');
         if (partial.length && !await confirm(repo, 'Commit Checked Files', `Changelist: ${printable(list)}\n${partial.length} selected path(s) have both staged and unstaged changes. Commit their full on-disk versions instead of the staged versions? Unchecked files stay as they are.\n\n${preview(partial.flatMap(parts))}`)) return false;
+        if (amend) {
+          // IDEA warns before rewriting a commit that is already on the remote.
+          const pushed = (await repo.result(['branch', '-r', '--contains', 'HEAD'], { accept: [1, 129] }).catch(() => undefined))?.stdout.toString().trim();
+          const zh = uiLocale() === 'zh-cn';
+          const files = expected.length;
+          const detail = (zh ? `替换上一次提交：新的说明${files ? `，并加入勾选的 ${files} 个文件` : ''}。` : `Replace the last commit with the new message${files ? ` and the ${files} checked file(s)` : ''}.`) +
+            (pushed ? (zh ? `\n\n这个提交已经推送到 ${pushed.split('\n')[0].trim()}，修改后需要强制推送，会影响其他人。` : `\n\nThis commit is already pushed to ${pushed.split('\n')[0].trim()}. After amending you must force push, which affects everyone else.`) : '');
+          if (!await confirm(repo, zh ? '修改上一次提交（Amend）' : 'Amend Last Commit', detail)) return false;
+        }
         let oid: string;
         try {
           oid = await host.runWrite(repo, async () => {
             guard(); const live = lists.files(repo.root, await boundedStatus(repo)).filter(row => !row.path.endsWith('/'));
             guard(); if (!sameRows(live, scope.rows) || !sameRows(selected(repo, live), expected)) throw stale();
-            const result = await commitFiles(repo, expected, message); clear(repo, expected); return result;
+            // Partial commits: the exact HEAD and file texts the checkboxes were chosen on must still be current.
+            const chosen = new Map<string, string>();
+            for (const c of expected) {
+              const p = partials.get(partialKey(repo, c.path)); if (!p) continue;
+              const [head, work] = await Promise.all([headText(repo, c.path), readFile(repo.workPath(c.path), 'utf8')]);
+              if (head !== p.head || work !== p.work) throw new Error(`${printable(c.path)} changed after its changes were chosen. Open its diff again; no commit was made.`);
+              if (!p.selected.length) throw new Error(`No change of ${printable(c.path)} is checked. Check a change in its diff or uncheck the file; no commit was made.`);
+              chosen.set(c.path, partialLines(head, work, new Set(p.selected)));
+            }
+            const result = await commitFiles(repo, expected, message, chosen, amend, options); clear(repo, expected);
+            for (const c of expected) partials.delete(partialKey(repo, c.path));
+            return result;
           });
         } finally { host.refresh(); }
-        const summary = `Committed ${expected.length} checked change(s) in ${rootPath(repo)}: ${oid.slice(0, 12)}`;
-        if (!push) void vscode.window.showInformationMessage(summary);
+        void remember(message);
+        const summary = amend ? `Amended the last commit in ${rootPath(repo)}: ${oid.slice(0, 12)}` : `Committed ${expected.length} checked change(s) in ${rootPath(repo)}: ${oid.slice(0, 12)}`;
+        if (!push) void say.info(summary);
         else {
           // Never nest the push in runWrite or retry the commit. The push handler checks this exact worktree and HEAD.
           try {
             const pushed = await vscode.commands.executeCommand<boolean>('branchwork.push', repo.root, oid);
-            if (pushed === true) void vscode.window.showInformationMessage(`${summary}. Push completed.`);
-            else void vscode.window.showWarningMessage(`${summary}. The local commit is kept; no successful push was confirmed.`);
-          } catch (e) { void vscode.window.showWarningMessage(`${summary}. The local commit is kept. Push did not complete: ${errorText(e)}`); }
+            if (pushed === true) void say.info(`${summary}. Push completed.`);
+            else void say.warn(`${summary}. The local commit is kept; no successful push was confirmed.`);
+          } catch (e) { void say.warn(`${summary}. The local commit is kept. Push did not complete: ${errorText(e)}`); }
         }
         return true; // success is the local commit, including when the separate push was cancelled
       } finally { submitting.delete(repo); }
+  }
+  const composer = registerComposer(host, {
+    async read(all) {
+      wantAll = !!all && host.repos.length > 1;
+      const repo = host.repo, roots = tree.roots(), root = roots.find(n => n.repo === repo); if (!repo || !root) return;
+      if (!wantAll) return readOne(repo, root, () => host.repo === repo);
+      // IDEA shows every repository's changes in one commit form, grouped by repository.
+      const found = await Promise.all(roots.map(r => readOne(r.repo, r, () => host.repos.includes(r.repo)).catch(() => undefined)));
+      if (host.repo !== repo) return;
+      const parts = found.filter((p): p is ComposerScope => !!p), main = parts.find(p => p.repo === repo); if (!main) return;
+      const rows: Change[] = [], owners: number[] = [], checked: string[] = [], notes = new Map<string, string>();
+      parts.forEach((p, i) => {
+        for (const r of p.rows) { rows.push(r); owners.push(i); }
+        for (const c of p.checked) checked.push(`${i}\0${c}`);
+        for (const [k, v] of p.notes ?? []) notes.set(`${i}\0${k}`, v);
+      });
+      return { repo, list: uiLocale() === 'zh-cn' ? '全部仓库' : 'All repositories', branch: '', slot: main.slot, rows, owners, parts, checked, notes,
+        headMessage: main.headMessage, recent: main.recent, authors: main.authors };
+    },
+    toggle(scope, row, checked) {
+      const part = partOf(scope, row), snapshot = session(part, part !== scope);
+      if (!snapshot.files.get(row.path)?.some(n => sameChange(row, n.change))) throw stale();
+      if (setCheck(snapshot.view, row, checked, false)) composer.refresh();
+    },
+    async diff(scope, row) {
+      const part = partOf(scope, row), snapshot = session(part, part !== scope);
+      if (!snapshot.files.get(row.path)?.some(n => sameChange(row, n.change))) throw stale();
+      await showDiff(part.repo, row);
+    },
+    async submit(scope, rows, message, push, amend = false, options = {}) {
+      if (!scope.parts) return commitOne(scope, rows, message, push, amend, options);
+      const zh = uiLocale() === 'zh-cn';
+      if (amend) throw new Error(zh ? '“修改上一次提交”只能对单个仓库使用，请先选中那个仓库。' : 'Amend works on one repository. Select that repository first.');
+      // One commit per repository, one after another, each with its own checks and Git transaction.
+      const groups = scope.parts.map(p => ({ part: p, rows: rows.filter(r => partOf(scope, r) === p) })).filter(g => g.rows.length);
+      if (!groups.length) throw new Error(zh ? '请先勾选要提交的文件。' : 'Check files first.');
+      const done: string[] = [];
+      for (const g of groups) {
+        try { if (!await commitOne(g.part, g.rows, message, push, false, options, true)) break; done.push(rootPath(g.part.repo)); }
+        catch (e) {
+          if (!done.length) throw e;
+          throw new Error(`${zh ? `已提交：${done.join('、')}。没有提交 ${rootPath(g.part.repo)}：` : `Committed: ${done.join(', ')}. Not committed: ${rootPath(g.part.repo)}: `}${errorText(e)}`);
+        }
+      }
+      return done.length === groups.length;
     }
   });
   subs.push(updates, changesView, shelfView, changesView.onDidChangeCheckboxState(({ items }) => {
@@ -224,7 +369,7 @@ export function registerCommit(host: Host): void {
   }), host.onDidChange(() => {
     shelfVersion++; const roots = tree.roots(), rescan = inventory !== host.repos;
     // Runtime save/focus/Git events concern the active checkout. Keep inactive expanded trees cached.
-    for (const root of roots) if (rescan || root.repo === host.repo || root.repo === previous) {
+    for (const root of roots) if (rescan || wantAll || root.repo === host.repo || root.repo === previous) {
       tree.invalidate(root, true); if (!rescan) updates.fire(root);
     }
     if (rescan) updates.fire(undefined);
@@ -242,7 +387,7 @@ export function registerCommit(host: Host): void {
   }
   function register(id: string, fn: (arg?: unknown, multi?: unknown) => Promise<void>) {
     subs.push(vscode.commands.registerCommand(`branchwork.${id}`, async (...args: [unknown?, unknown?]) => {
-      try { await fn(...args); } catch (e) { const s = errorText(e); host.log(s); void vscode.window.showErrorMessage(s); }
+      try { await fn(...args); } catch (e) { const s = errorText(e); host.log(s); void say.error(s); }
     }));
   }
   register('commit', () => composer.open()); register('openCommitDialog', () => composer.open(true));
@@ -262,11 +407,43 @@ export function registerCommit(host: Host): void {
     if (singleOnly && Array.isArray(args[1]) && args[1].length && (args[1].length !== 1 || args[1][0] !== file)) throw new Error('Select exactly one file for this action.');
     assertCurrent(file); return file;
   }
-  register('openWorkingDiff', async (...args) => {
-    const file = singleFile(args, 'open its working diff');
-    const d = await workingDiff(file.view.repo, file.change); assertCurrent(file);
-    await vscode.commands.executeCommand('vscode.diff', host.textUri(`HEAD-${docName(d.previous)}`, d.before),
-      host.textUri(`disk-${docName(d.path)}`, d.after), `${fullLabel(file.change)} (HEAD ↔ Working Tree)`, { preview: true });
+  /** A file from a Changes row or from the commit form's native context menu (`data-vscode-context`). */
+  function target(args: [unknown?, unknown?], action: string): { repo: Repo; row: Change; node?: FileNode } {
+    const arg = args[0];
+    if (arg && typeof arg === 'object' && 'bwFrame' in arg && 'bwFile' in arg) {
+      const { bwFrame, bwFile } = arg as { bwFrame: unknown; bwFile: unknown };
+      const found = typeof bwFrame === 'number' && typeof bwFile === 'number' ? composer.resolve(bwFrame, bwFile) : undefined;
+      if (!found) throw stale(); return found;
+    }
+    const node = singleFile(args, action); return { repo: node.view.repo, row: node.change, node };
+  }
+  register('openWorkingDiff', async (...args) => { const t = target(args, 'show its diff'); await showDiff(t.repo, t.row); });
+  register('openChangedFile', async (...args) => { const t = target(args, 'open it'); await locate(t.repo, t.row.path, 'open'); });
+  for (const [id, how] of [['revealInExplorerView', 'reveal'], ['revealInOS', 'revealOS']] as const) register(id, async (...args) => {
+    const arg = args[0];
+    if (arg instanceof DirectoryNode) { assertCurrent(arg); return locate(arg.view.repo, arg.path, how); }
+    if (arg instanceof WorktreeNode) { if (!tree.open(arg)) throw stale(); return locate(arg.repo, '', how); }
+    const t = target(args, 'locate it'); await locate(t.repo, t.row.path, how);
+  });
+  register('rollback', async (...args) => {
+    const arg = args[0];
+    // IDEA Ctrl+Alt+Z in the editor: roll back the file being edited.
+    if (arg && typeof arg === 'object' && (arg as { editor?: unknown }).editor === true) {
+      const uri = vscode.window.activeTextEditor?.document.uri, repo = host.repo, root = tree.roots().find(n => n.repo === repo);
+      if (!uri || uri.scheme !== 'file' || !repo || !root) throw new Error('Open a changed file of the active worktree in the editor first.');
+      const rel = path.relative(repo.root, uri.fsPath);
+      if (!rel || rel.startsWith('..') || path.isAbsolute(rel)) throw new Error('Open a changed file of the active worktree in the editor first.');
+      const want = rel.split(path.sep).join('/'), same = (p: string) => process.platform === 'win32' ? p.toLowerCase() === want.toLowerCase() : p === want;
+      const row = (await tree.snapshot(root, () => host.repo === repo))?.rows.find(r => same(r.path));
+      if (!row) throw new Error('This file has no local changes to roll back.');
+      return rollback(repo, [row]);
+    }
+    if (arg && typeof arg === 'object' && 'bwFrame' in arg) { const t = target(args, 'roll it back'); return rollback(t.repo, [t.row]); }
+    // Changes view: every selected file row of one worktree (a multi-selection is passed as the second argument).
+    const picked = (Array.isArray(args[1]) && args[1].length ? args[1] : arg ? [arg] : changesView.selection).filter((n): n is FileNode => n instanceof FileNode);
+    if (!picked.length) throw new Error('Select the changed files to roll back.');
+    for (const n of picked) { assertCurrent(n); if (n.view !== picked[0].view) throw new Error('Select files from one worktree at a time.'); }
+    await rollback(picked[0].view.repo, picked.map(n => n.change));
   });
   for (const [id, kind, action] of [['revertLocalChanges', 'revert', 'Revert Local Changes'], ['addToGitignore', 'ignore', 'Add to .gitignore']] as const) {
     register(id, async (...args) => {
@@ -279,7 +456,7 @@ export function registerCommit(host: Host): void {
       if (!await confirm(repo, action, detail)) return;
       let recovery: string | undefined;
       try { recovery = await host.runWrite(repo, () => applyFileAction(plan, guard)); } finally { host.refresh(); }
-      void vscode.window.showInformationMessage(kind === 'revert' ? `Restored ${name} from the index.${recovery ? ` Previous working file: ${visiblePath(recovery)}` : ''}` : `Added ${name} to the root .gitignore.`);
+      void say.info(kind === 'revert' ? `Restored ${name} from the index.${recovery ? ` Previous working file: ${visiblePath(recovery)}` : ''}` : `Added ${name} to the root .gitignore.`);
     });
   }
   function command(id: string, fn: (repo: Repo, write: Write, item?: Item, multi?: unknown) => Promise<void>) {
@@ -306,7 +483,7 @@ export function registerCommit(host: Host): void {
   }
   async function focusChecks() {
     await vscode.commands.executeCommand(`${changesId}.focus`);
-    void vscode.window.showInformationMessage('Check files in the active changelist first. Highlighting a row does not check it.');
+    void say.info('Check files in the active changelist first. Highlighting a row does not check it.');
   }
   command('createChangelist', async (repo, write) => {
     const name = await vscode.window.showInputBox({ title: 'Create and switch to changelist', prompt: 'Unassigned files stay in Default. Move files to this list explicitly.' });
@@ -329,7 +506,7 @@ export function registerCommit(host: Host): void {
     } else rows = await checkedRows(repo);
     if (!rows.length) return focusChecks();
     const s = lists.state(repo.root), dest = s.names.filter(n => n !== s.active);
-    if (!dest.length) { void vscode.window.showInformationMessage('Create another changelist first.'); return; }
+    if (!dest.length) { void say.info('Create another changelist first.'); return; }
     const pick = await vscode.window.showQuickPick(dest.map(n => ({ label: printable(n), name: n })), { title: `Move ${rows.length} change(s) to changelist` });
     if (pick) await write(async () => {
       await selectedPaths(repo, rows, {});
@@ -340,7 +517,7 @@ export function registerCommit(host: Host): void {
   });
   async function shelve(repo: Repo, write: Write, all: boolean) {
     const rows = all ? await boundedStatus(repo) : await checkedRows(repo);
-    if (!rows.length) { if (!all) return focusChecks(); void vscode.window.showInformationMessage('No changes to shelve.'); return; }
+    if (!rows.length) { if (!all) return focusChecks(); void say.info('No changes to shelve.'); return; }
     const files = rows.flatMap(parts);
     const name = await vscode.window.showInputBox({ title: all ? 'Shelve all changelists' : 'Shelve checked files', prompt: 'Shelf name', validateInput: s => s.trim() && s.length <= 200 ? undefined : 'Enter 1 to 200 characters.' });
     if (!name || !await confirm(repo, all ? 'Shelve All Changes' : 'Shelve Checked Files', `Save the index and working versions to “${printable(name)}”, then return these paths to HEAD. Includes selected untracked files.\n\n${preview(files)}`)) return;
@@ -351,13 +528,32 @@ export function registerCommit(host: Host): void {
   async function chooseShelf(repo: Repo, item?: Item): Promise<Shelf | undefined> {
     if (item instanceof ShelfItem) return item.shelf;
     const options = (await shelves(repo)).map(s => ({ label: printable(s.label), description: new Date(s.created).toLocaleString(), shelf: s }));
-    if (!options.length) { void vscode.window.showInformationMessage('No Branchwork shelves in this repository.'); return; }
+    if (!options.length) { void say.info('No Branchwork shelves in this repository.'); return; }
     return (await vscode.window.showQuickPick(options, { title: 'Choose a Branchwork shelf' }))?.shelf;
   }
+  register('showShelfDiff', async (arg?: unknown) => {
+    if (!(arg instanceof ShelfFileItem)) return;
+    const { before, after } = await shelfFileTexts(arg.repo, arg.shelf, arg.file);
+    const zh = uiLocale() === 'zh-cn', name = path.posix.basename(arg.file);
+    if (!(await import('../diff/viewer')).showTextDiff(host, { title: `${name} (${zh ? '搁置' : 'Shelf'}: ${printable(arg.shelf.label)})`,
+      leftTitle: zh ? `搁置时的 HEAD · ${arg.file}` : `HEAD when shelved · ${arg.file}`, leftText: before,
+      rightTitle: zh ? `搁置的版本 · ${printable(arg.shelf.label)}` : `Shelved version · ${printable(arg.shelf.label)}`, rightText: after }))
+      void say.warn(zh ? `${name} 不是文本文件，无法预览。` : `${name} is not a text file and cannot be previewed.`);
+  });
   command('restoreShelf', async (repo, write, item) => {
     const shelf = await chooseShelf(repo, item); if (!shelf) return;
-    const files = await shelfPaths(repo, shelf);
-    if (await confirm(repo, 'Restore Shelf', `Restore staged and working versions from “${printable(shelf.label)}”. Conflicting paths will not be overwritten. The shelf is kept.\n\n${preview(files)}`)) await write(async () => { guardSaved(repo, files); await restoreShelf(repo, shelf); });
+    const all = await shelfPaths(repo, shelf);
+    // IDEA's Unshelve lets you choose files: one file from its row, otherwise a checklist (all preselected).
+    let files = all;
+    if (item instanceof ShelfFileItem) files = [item.file];
+    else if (all.length > 1) {
+      const chosen = await vscode.window.showQuickPick(all.map(p => ({ label: path.posix.basename(p), description: path.posix.dirname(p) === '.' ? '' : path.posix.dirname(p), picked: true, file: p })),
+        { title: `Restore from “${printable(shelf.label)}”`, placeHolder: 'Choose the files to restore (partial unshelve)', canPickMany: true, ignoreFocusOut: true });
+      if (!chosen?.length) return; files = chosen.map(c => c.file);
+    }
+    const partial = files.length < all.length;
+    if (await confirm(repo, 'Restore Shelf', `Restore staged and working versions of ${partial ? `${files.length} of ${all.length} files` : 'all files'} from “${printable(shelf.label)}”. Conflicting paths will not be overwritten. The shelf is kept.\n\n${preview(files)}`))
+      await write(async () => { guardSaved(repo, files); await restoreShelf(repo, shelf, partial ? files : undefined); });
   });
   command('deleteShelf', async (repo, write, item) => {
     const shelf = await chooseShelf(repo, item); if (!shelf) return;

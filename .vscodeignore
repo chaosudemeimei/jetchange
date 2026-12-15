@@ -12,6 +12,9 @@
 !out/src/insight/**/*.js
 !out/src/log/**/*.js
 !out/src/merge/**/*.js
+!out/src/diff/**/*.js
+!out/src/history/**/*.js
+!out/src/repo/**/*.js
 !out/src/workbench/**/*.js
 !out/src/tools/**/*.js
 !out/web/*.js

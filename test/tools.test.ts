@@ -10,9 +10,10 @@ import { Repo } from '../src/git';
 import { anchor } from '../src/log/history';
 import type { Approval, Controls } from '../src/branch/operations';
 import { createTag } from '../src/tools/actions';
-import { applyStash, createStash, dropStash, inspectStash, listStashes } from '../src/tools/stashes';
+import { applyStash, clearStashes, createStash, dropStash, inspectStash, listStashes, unstashAsBranch } from '../src/tools/stashes';
 import { listWorktrees, openableRoot, parseWorktrees, verifyWorktree } from '../src/tools/worktrees';
 import { cleanup, fixture, put } from './fixture';
+import { provideVscode } from './helpers/vscodeApi';
 
 async function base(t: TestContext) {
   const repo = await fixture(t); await put(repo, 'tracked', 'base\n'); await put(repo, '.gitignore', 'cache/\n');
@@ -172,6 +173,7 @@ async function harness(t: TestContext, active?: Repo, repos: Repo[] = active ? [
     onDidChange: (fn: () => void) => { listeners.add(fn); return { dispose: () => listeners.delete(fn) }; }, refresh: () => listeners.forEach(fn => fn()),
     runWrite: async (repo: Repo, job: () => Promise<void>) => { assert.equal(repo, state.active); await state.beforeWrite(); await job(); } };
   const entry = createRequire(__filename).resolve('../src/tools/index'), local = createRequire(entry), tools = {} as typeof import('../src/tools');
+  provideVscode(api);
   compileFunction(await fs.readFile(entry, 'utf8'), ['exports', 'require'], { filename: entry })(tools, (id: string) => id === 'vscode' ? api : local(id));
   tools.registerTools(host as unknown as Host); t.after(() => subscriptions.forEach(x => x.dispose()));
   return { state, workspace, calls, steps, errors, copied, dirt, handlers, host, run: (id: string, ...args: unknown[]) => handlers.get(`branchwork.${id}`)!(...args) };
@@ -190,7 +192,8 @@ test('only an explicit action opens a known workspace worktree in a new window; 
   const r = await base(t), other = await linked(t, r), h = await harness(t, r);
   const selected = (rows: Choice[]) => rows.find(x => x.label === '(detached HEAD)');
   h.steps.push(() => undefined); await h.run('worktrees'); assert.deepEqual(h.calls, []); assert.deepEqual(h.copied, []);
-  h.steps.push(selected, rows => { assert.deepEqual(rows.map(x => x.value), ['copy']); return rows[0]; }); await h.run('worktrees');
+  // A linked worktree that is not the current one can also be removed (IDEA); it is still not openable from outside.
+  h.steps.push(selected, rows => { assert.deepEqual(rows.map(x => x.value), ['copy', 'remove']); return rows[0]; }); await h.run('worktrees');
   assert.equal(path.resolve(h.copied[0]), other.root); assert.deepEqual(h.calls, []);
   h.host.repos.push(other); h.workspace.workspaceFolders.push({ uri: FakeUri.file(other.root) });
   h.steps.push(selected, () => undefined); await h.run('worktrees'); assert.deepEqual(h.calls, []);
@@ -210,4 +213,40 @@ test('a repository switch (even away and back), untitled editor, or newly dirty 
   h.steps.push(stored, drop); await h.run('stashes'); assert.match(h.errors.pop()!, /unsaved editors/); assert.equal((await listStashes(r)).entries.length, 1);
   h.dirt.pop(); h.state.beforeWrite = async () => {}; h.steps.push(stored, drop); await h.run('stashes');
   assert.equal((await listStashes(r)).entries.length, 0); assert.deepEqual(h.errors, []); assert.deepEqual(h.steps, []);
+});
+
+test('Unstash as New Branch creates the branch where the stash was made, restores staging and drops only that stash; Clear removes all', async t => {
+  const r = await base(t), ui = new ApprovalUI(r), start = (await r.run(['rev-parse', 'HEAD'])).trim();
+  const older = await nativeStash(r, 'older\n');
+  await put(r, 'tracked', 'staged\n'); await r.run(['add', '--', 'tracked']); await r.run(['stash', 'push', '-qm', 'staged work']);
+  await put(r, 'other', 'x\n'); await r.run(['add', '--', 'other']); await r.run(['commit', '-qm', 'moves on']);
+  let s = await listStashes(r);
+  await assert.rejects(unstashAsBranch(s, 0, 'bad name', ui), /valid new branch/);
+  await r.run(['branch', 'taken']); await assert.rejects(unstashAsBranch(s, 0, 'taken', ui), /already exists/);
+  await put(r, 'tracked', 'dirty\n');
+  await assert.rejects(unstashAsBranch(s, 0, 'from-stash', ui), /tracked changes first/);
+  await r.run(['checkout', '--', 'tracked']);
+  assert.equal(await unstashAsBranch(s, 0, 'from-stash', ui), true);
+  assert.equal((await r.run(['branch', '--show-current'])).trim(), 'from-stash');
+  assert.equal((await r.run(['rev-parse', 'HEAD'])).trim(), start, 'the branch starts where the stash was made');
+  assert.equal(await content(r, 'tracked'), 'staged\n');
+  assert.equal((await r.run(['diff', '--cached', '--name-only'])).trim(), 'tracked', 'staging is restored');
+  s = await listStashes(r); assert.deepEqual(s.entries.map(e => e.oid), [older], 'only that stash was dropped');
+  await r.run(['stash', 'push', '-qm', 'third']).catch(() => {}); s = await listStashes(r);
+  ui.allow = false; assert.equal(await clearStashes(s, ui), false); assert.equal((await listStashes(r)).entries.length, s.entries.length);
+  ui.allow = true; assert.equal(await clearStashes(s, ui), true); assert.equal((await listStashes(r)).entries.length, 0);
+  await assert.rejects(clearStashes(await listStashes(r), ui), /no stashes/);
+});
+
+test('Remove Worktree refuses a worktree with changes unless forced, and keeps its branch', async t => {
+  const r = await base(t), holder = await fixture(t), dir = path.join(holder.root, 'wt');
+  const { addWorktree, removeWorktree } = await import('../src/repo/git');
+  await addWorktree(r, dir, 'side', true);
+  await fs.writeFile(path.join(dir, 'tracked'), 'changed\n');
+  await assert.rejects(removeWorktree(r, dir, false));
+  assert.ok(await fs.stat(dir).then(() => true, () => false), 'Git refused: the folder is still there');
+  await removeWorktree(r, dir, true);
+  assert.equal(await fs.stat(dir).then(() => true, () => false), false);
+  assert.match(await r.run(['branch', '--list', 'side']), /side/, 'the branch is kept');
+  assert.equal((await r.run(['worktree', 'list', '--porcelain'])).split('\n').filter(l => l.startsWith('worktree ')).length, 1);
 });

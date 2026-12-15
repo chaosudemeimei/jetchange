@@ -4,15 +4,27 @@
     { "command": "branchwork.newBranch", "title": "New Branch and Switch…", "category": "Branchwork", "icon": "$(git-branch-create)" },
     { "command": "branchwork.mergeBranch", "title": "Merge into Current Branch…", "category": "Branchwork" },
     { "command": "branchwork.rebaseBranch", "title": "Rebase Current Branch onto…", "category": "Branchwork" },
-    { "command": "branchwork.updateProject", "title": "Update Project (Fast-Forward Only)…", "category": "Branchwork" },
-    { "command": "branchwork.pull", "title": "Pull (Fast-Forward Only)…", "category": "Branchwork", "icon": "$(repo-pull)" },
+    { "command": "branchwork.updateProject", "title": "Update Project…", "category": "Branchwork", "icon": "$(repo-sync)" },
+    { "command": "branchwork.pull", "title": "Pull…", "category": "Branchwork", "icon": "$(repo-pull)" },
     { "command": "branchwork.fetch", "title": "Fetch Upstream…", "category": "Branchwork", "icon": "$(cloud-download)" },
     { "command": "branchwork.push", "title": "Push to Upstream…", "category": "Branchwork", "icon": "$(repo-push)" },
     { "command": "branchwork.gitMenu", "title": "Git Menu…", "category": "Branchwork", "icon": "$(source-control)" }
   ],
+  "configuration": {
+    "properties": {
+      "branchwork.git.readPath": { "type": "string", "default": "", "scope": "machine", "description": "Git executable for read-only commands (status, log, diff, blame…). Empty = automatic: when the git on PATH is a wrapper (for example git-ai), reads use Git for Windows directly, which roughly halves their time; commits, merges, checkouts and pushes still use the git on PATH. \"off\" = always use the git on PATH." },
+      "branchwork.git.autofetchMinutes": { "type": "number", "default": 15, "minimum": 0, "maximum": 1440, "scope": "machine", "description": "Fetch every remote of the open repositories in the background every N minutes (IDEA's background fetch), then update the ahead/behind counts. 0 disables it." },
+      "branchwork.confirm.safeOperations": { "type": "boolean", "default": false, "scope": "window", "description": "Ask before safe branch operations (create branch, checkout, merge) when no local change is in the way. Off = act immediately, like IntelliJ IDEA. Rebase, reset, force push, deletes and operations that must stash your changes always ask." },
+      "branchwork.update.method": { "type": "string", "enum": ["merge", "rebase"], "enumDescriptions": ["Merge incoming changes into the current branch (IntelliJ IDEA default)", "Rebase the current branch on top of incoming changes"], "default": "merge", "scope": "window", "description": "Update Project: what to do when a branch has both local and incoming commits. Branches with only incoming commits are fast-forwarded. The dialog always offers both." },
+      "branchwork.push.dialog": { "type": "string", "enum": ["idea", "compact"], "enumDescriptions": ["IntelliJ IDEA's Push dialog: destination, outgoing commits and files, push tags, set upstream, Force Push with lease", "One confirmation for a fast-forward push of the current branch to its existing upstream"], "default": "idea", "scope": "window", "description": "How Push (Ctrl+Shift+K, Commit and Push) asks before pushing." },
+      "branchwork.update.showInfo": { "type": "boolean", "default": true, "scope": "window", "description": "After Update Project, open Update Info with the commits that arrived in each repository, like IntelliJ IDEA's Update Info tab." },
+      "branchwork.update.otherBranches": { "type": "boolean", "default": true, "scope": "window", "description": "Update Project: also fast-forward other local branches (for example master while feature is checked out) to their upstream, like IntelliJ IDEA's Update on a branch that is not checked out. Never merges, rebases or resets them; diverged branches are left alone. The Update Project picker remembers your last choice per workspace." }
+    }
+  },
   "menus": {
     "view/title": [
-      { "command": "branchwork.gitMenu", "when": "view == branchwork.changes || view == branchwork.composer || view == branchwork.shelves", "group": "navigation@0" }
+      { "command": "branchwork.gitMenu", "when": "view == branchwork.changes || view == branchwork.composer || view == branchwork.shelves", "group": "navigation@0" },
+      { "command": "branchwork.updateProject", "when": "view == branchwork.changes || view == branchwork.composer", "group": "navigation@0" }
     ]
   }
 }

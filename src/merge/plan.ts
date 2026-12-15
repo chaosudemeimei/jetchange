@@ -103,7 +103,7 @@ async function makeModel(file: string, sources: Sources, workText: string, work:
       await gap(plain, complete && known.some(parts => parts?.[i] === plain) ? git.gaps[i] : undefined);
       if (i < ids.length) {
         const h = git.hunks[ids[i]];
-        if (h) regions.push({ kind: 'conflict', initial: h.yours, yours: h.yours, theirs: h.theirs });
+        if (h) regions.push({ kind: 'conflict', initial: h.yours, yours: h.yours, theirs: h.theirs, ...(h.base !== undefined ? { base: h.base } : {}) });
         else regions.push({ kind: 'text', initial: work.hunks[i].raw });
       }
     }
@@ -115,7 +115,7 @@ async function makeModel(file: string, sources: Sources, workText: string, work:
     const mapped = await sideGaps(workText, git, side, diff);
     for (const [i, plain] of (mapped ?? git.gaps).entries()) {
       await gap(plain, git.gaps[i]);
-      const h = git.hunks[i]; if (h) regions.push({ kind: 'conflict', initial: h[side] ?? h.yours, yours: h.yours, theirs: h.theirs });
+      const h = git.hunks[i]; if (h) regions.push({ kind: 'conflict', initial: h[side] ?? h.yours, yours: h.yours, theirs: h.theirs, ...(h.base !== undefined ? { base: h.base } : {}) });
     }
     return result(mapped ? 'The working file matches an index side. Apply Git’s non-conflicting changes and choose a result for each hunk.' :
       'The working file matches an index side. Repeated context is ambiguous, so Git’s clean changes are prefilled; choose each conflict separately.');

@@ -43,7 +43,7 @@ assert.equal(c.viewsContainers.panel[0].title, titleKey, 'The bottom panel uses 
 // Selected design B: the branch starts on G's bar (12,12) and ends at (18.5,5.8), at the commit dot.
 const logo = text('extension/media/branch.svg');
 assert.match(logo, /M12 12c3-3 4-5 6\.5-6\.2/); assert.match(logo, /<circle cx="18\.5" cy="5\.8"/);
-for (const name of ['log','merge','commit']) { assert.ok(text(`extension/out/web/${name}.js`).includes('acquireVsCodeApi')); entry(`extension/media/${name}.css`); }
+for (const name of ['log','merge','commit','untracked','diff','conflicts','updateinfo','push','pull','history']) { assert.ok(text(`extension/out/web/${name}.js`).includes('acquireVsCodeApi')); entry(`extension/media/${name}.css`); }
 const pathUI = path.posix;
 for (const match of text('extension/media/base.css').matchAll(/@import\s+url\(['"]([^'"]+)['"]\)/g)) entry(pathUI.join('extension/media',match[1]));
 // Resolve the entire CommonJS dependency graph with Linux case sensitivity, including on Windows.

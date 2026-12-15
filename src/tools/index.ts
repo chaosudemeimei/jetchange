@@ -9,8 +9,10 @@ import type { Host } from '../host';
 import { anchor } from '../log/history';
 import { identity } from '../workbench/roots';
 import { createTag } from './actions';
-import { applyStash, createStash, dropStash, inspectStash, listStashes, type Stash } from './stashes';
+import { applyStash, clearStashes, createStash, dropStash, inspectStash, listStashes, unstashAsBranch, type Stash } from './stashes';
 import { listWorktrees, openableRoot, verifyWorktree } from './worktrees';
+import { removeWorktree } from '../repo/git';
+import { say } from '../i18n';
 
 interface Session { host: Host; repo: Repo; check(): void }
 type Row<T> = vscode.QuickPickItem & { value: T };
@@ -46,17 +48,19 @@ function savedEditors(repo: Repo): void {
 function controls(s: Session, checkBuffers: boolean): Controls {
   return {
     guard: () => { s.check(); if (checkBuffers) savedEditors(s.repo); },
-    confirm: async p => await vscode.window.showWarningMessage(p.title, { modal: true, detail: p.detail }, p.button) === p.button,
+    confirm: async p => await say.warn(p.title, { modal: true, detail: p.detail }, p.button) === p.button,
     write: (repo, job) => s.host.runWrite(repo, job), refresh: () => s.host.refresh()
   };
 }
 async function stashPicker(s: Session): Promise<void> {
   const stack = await listStashes(s.repo); s.check();
-  const rows: Row<'create' | Stash>[] = [{ label: 'Create Git Stash…', description: 'Tracked changes; opt in separately to untracked files', value: 'create' }];
+  const rows: Row<'create' | 'clear' | Stash>[] = [{ label: 'Create Git Stash…', description: 'Tracked changes; opt in separately to untracked files', value: 'create' }];
+  if (stack.entries.length > 1) rows.push({ label: 'Clear All Stashes…', description: `Remove all ${stack.entries.length} entries`, value: 'clear' });
   for (const entry of stack.entries) rows.push({ label: `stash@{${entry.index}} · ${label(entry.subject)}`, description: short(entry.oid), value: entry });
   const picked = await pick(rows, `Git Stashes · ${label(s.repo.root)}`, `${stack.entries.length} native Git stash entries · Branchwork Shelves are separate`);
   if (!picked) return; s.check();
   const entry = picked.value, ui = controls(s, true);
+  if (entry === 'clear') { if (await clearStashes(stack, ui)) void say.info('Cleared all Git stashes.'); return; }
   if (entry === 'create') {
     ui.guard();
     const scope = await pick([{ label: 'Tracked Changes Only', description: 'Leave untracked files on disk', value: false },
@@ -64,12 +68,13 @@ async function stashPicker(s: Session): Promise<void> {
     if (!scope) return; ui.guard();
     const message = await vscode.window.showInputBox({ title: 'Create Git Stash · Message', prompt: 'Optional single-line message. Leave blank for Git’s default.', ignoreFocusOut: true });
     if (message === undefined) return;
-    if (await createStash(stack, scope.value, message, ui)) void vscode.window.showInformationMessage('Created a native Git stash.');
+    if (await createStash(stack, scope.value, message, ui)) void say.info('Created a native Git stash.');
     return;
   }
   const action = await pick([
     { label: 'Inspect Stash', description: 'Read-only patch and stashed index', value: 'inspect' },
     { label: 'Apply and Keep…', description: 'Apply to this worktree without dropping the stash', value: 'apply' },
+    { label: 'Unstash as New Branch…', description: 'git stash branch: new branch where the stash was made, restore it, then drop it', value: 'branch' },
     { label: 'Drop This Stash…', description: 'Remove this exact reflog entry without applying it', value: 'drop' }
   ], `stash@{${entry.index}} · ${short(entry.oid)}`, label(entry.subject));
   if (!action) return; s.check();
@@ -78,8 +83,11 @@ async function stashPicker(s: Session): Promise<void> {
     const doc = await vscode.workspace.openTextDocument(s.host.textUri(`stash-${short(entry.oid)}.diff`, text)); s.check();
     await vscode.window.showTextDocument(doc, { preview: true });
   } else if (action.value === 'apply') {
-    if (await applyStash(stack, entry.index, ui)) void vscode.window.showInformationMessage('Applied the changes. The Git stash was kept.');
-  } else if (action.value === 'drop' && await dropStash(stack, entry.index, ui)) void vscode.window.showInformationMessage('Dropped the selected Git stash.');
+    if (await applyStash(stack, entry.index, ui)) void say.info('Applied the changes. The Git stash was kept.');
+  } else if (action.value === 'branch') {
+    const name = await vscode.window.showInputBox({ title: 'Unstash as New Branch', prompt: 'New branch name', ignoreFocusOut: true }); if (!name) return; s.check();
+    if (await unstashAsBranch(stack, entry.index, name.trim(), ui)) void say.info(`Switched to ${name.trim()} with the stashed changes. The stash was dropped.`);
+  } else if (action.value === 'drop' && await dropStash(stack, entry.index, ui)) void say.info('Dropped the selected Git stash.');
 }
 function folders() { return (vscode.workspace.workspaceFolders ?? []).filter(f => f.uri.scheme === 'file' && !f.uri.authority).map(f => f.uri.fsPath); }
 async function worktreePicker(s: Session): Promise<void> {
@@ -91,12 +99,38 @@ async function worktreePicker(s: Session): Promise<void> {
   })), `Git Worktrees · ${label(s.repo.root)}`, 'Select a worktree to see available actions. Listing never opens a folder.');
   if (!picked) return; s.check(); const w = picked.value;
   const eligible = await openableRoot(w, s.host.repos, folders()); s.check();
-  const rows: Row<'open' | 'copy'>[] = [];
+  const rows: Row<'open' | 'copy' | 'remove' | 'prune'>[] = [];
+  // IDEA never removes the main worktree or the one you are in.
+  const main = trees[0] === w, here = identity(w.path) === identity(s.repo.root);
   if (eligible) rows.push({ label: 'Open in New Window', description: 'Already discovered in this trusted workspace', value: 'open' });
   rows.push({ label: 'Copy Worktree Path', description: eligible ? undefined : 'Path only; this entry will not be opened', value: 'copy' });
+  if (w.prunable) rows.push({ label: 'Prune Stale Entry…', description: 'Its folder is gone; git worktree prune', value: 'prune' });
+  else if (!main && !here && !w.bare) rows.push({ label: 'Remove Worktree…', description: w.locked ? 'Locked: unlock it with Git first' : 'Delete the folder and its worktree entry; the branch is kept', value: 'remove' });
   const action = await pick(rows, label(w.path), eligible ? 'Choose an action' : 'Not an openable, known workspace worktree');
   if (!action) return; s.check(); await verifyWorktree(s.repo, w); s.check();
   if (action.value === 'copy') { await vscode.env.clipboard.writeText(w.path); return; }
+  if (action.value === 'prune' || action.value === 'remove') {
+    const prune = action.value === 'prune', yes = prune ? 'Prune' : 'Remove Worktree';
+    if (!prune && w.locked) throw new Error('This worktree is locked. Unlock it with git worktree unlock first.');
+    const branch = w.branch ? ` ${label(w.branch.slice('refs/heads/'.length))}` : '';
+    const detail = prune ? `${label(w.path)}\nThe folder no longer exists. Remove its stale entry from Git.`
+      : `${label(w.path)}\nDeletes this folder and its worktree entry. The branch${branch} and its commits are kept.`;
+    if (await say.warn(`${yes}?`, { modal: true, detail }, yes) !== yes) return; s.check();
+    let removed = true;
+    await s.host.runWrite(s.repo, async () => {
+      if (prune) { await s.repo.run(['worktree', 'prune']); return; }
+      try { await removeWorktree(s.repo, w.path, false); }
+      catch (e) {
+        // Git refuses when the worktree has modified or untracked files: ask again before forcing.
+        const force = 'Remove Anyway', why = e instanceof Error ? e.message.split('\n')[0] : '';
+        if (await say.warn('This worktree has uncommitted changes or untracked files.', { modal: true, detail: `${label(w.path)}\nRemoving it anyway deletes those changes. ${why}` }, force) !== force) { removed = false; return; }
+        await removeWorktree(s.repo, w.path, true);
+      }
+    });
+    s.host.refresh();
+    if (removed) void say.info(prune ? 'Pruned the stale worktree entry.' : `Removed the worktree ${label(w.path)}.`);
+    return;
+  }
   const scope = folders(), root = eligible && await openableRoot(w, s.host.repos, scope); s.check();
   if (!root || root !== eligible || !s.host.repos.some(r => identity(r.root) === identity(root)) || JSON.stringify(scope) !== JSON.stringify(folders())) throw new Error('Worktree trust or location changed. Reopen Worktrees.');
   await vscode.commands.executeCommand('vscode.openFolder', vscode.Uri.file(root), { forceNewWindow: true });
@@ -106,13 +140,13 @@ async function tagPicker(s: Session): Promise<void> {
   if (!at.head) throw new Error('Create an initial commit before tagging HEAD.');
   const name = await vscode.window.showInputBox({ title: `Lightweight Tag · ${label(s.repo.root)}`, prompt: `Local tag name at ${at.head}`, ignoreFocusOut: true });
   if (name === undefined) return;
-  if (await createTag(s.repo, at, name, controls(s, false))) void vscode.window.showInformationMessage(`Created local lightweight tag ${printable(name)}. Nothing was pushed.`);
+  if (await createTag(s.repo, at, name, controls(s, false))) void say.info(`Created local lightweight tag ${printable(name)}. Nothing was pushed.`);
 }
 async function clone(): Promise<void> {
   trusted(); const available = await vscode.commands.getCommands(true); trusted();
   if (available.includes('git.clone')) { await vscode.commands.executeCommand('git.clone'); return; }
   const action = 'Show Built-in Git Extension';
-  if (await vscode.window.showInformationMessage('Git: Clone is unavailable. Enable the built-in Git extension and install Git, then retry. Alternatively, clone with your own Git client and use File → Open Folder. No clone was started.', action) === action) {
+  if (await say.info('Git: Clone is unavailable. Enable the built-in Git extension and install Git, then retry. Alternatively, clone with your own Git client and use File → Open Folder. No clone was started.', action) === action) {
     trusted(); await vscode.commands.executeCommand('workbench.extensions.search', '@builtin git');
   }
 }
@@ -124,6 +158,6 @@ export function registerTools(host: Host): void {
     'branchwork.createTag': () => scoped(host, tagPicker), 'branchwork.clone': clone
   };
   for (const [id, handler] of Object.entries(handlers)) host.context.subscriptions.push(vscode.commands.registerCommand(id, async () => {
-    try { await handler(); } catch (error) { void vscode.window.showErrorMessage(stripVTControlCharacters(error instanceof Error ? error.message : String(error)).slice(0, 4000)); }
+    try { await handler(); } catch (error) { void say.error(stripVTControlCharacters(error instanceof Error ? error.message : String(error)).slice(0, 4000)); }
   }));
 }

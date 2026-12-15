@@ -48,3 +48,18 @@ export function localDayStart(day: string, next = false): number {
   local.setFullYear(year, month - 1, date + Number(next)); local.setHours(0, 0, 0, 0);
   return local.getTime() / 1000;
 }
+/** A Show History / Show in Git Log handoff: preset the search box or the path filter, or pin a line-range history. */
+export interface LogPreset { search?: string; path?: string; lines?: readonly [number, number] }
+/** Undefined when nothing usable was handed over (an empty or malformed preset opens the plain log). */
+export function logPreset(x: unknown): LogPreset | undefined {
+  if (!x || typeof x !== 'object' || Array.isArray(x)) return;
+  const p = x as Record<string, unknown>, out: LogPreset = {};
+  if (p.search !== undefined) { if (!queryText(p.search) || !p.search) return; out.search = p.search; }
+  if (p.path !== undefined) { if (!queryPath(p.path) || !p.path) return; out.path = p.path; }
+  if (p.lines !== undefined) {
+    const l = p.lines;
+    if (!out.path || !Array.isArray(l) || l.length !== 2 || !l.every(n => Number.isSafeInteger(n) && n >= 1 && n <= 1000000) || l[0] > l[1]) return;
+    out.lines = [l[0], l[1]];
+  }
+  return out.search || out.path ? out : undefined;
+}

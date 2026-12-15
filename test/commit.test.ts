@@ -162,3 +162,19 @@ test('a small working edit cannot clear a base too large for safe shelf restore'
   const original = await realIndex(r); await assert.rejects(shelveFiles(r, await changes(r), 'too large'), /size limit/i);
   assert.equal((await disk(r, 'large')).toString(), 'valuable small edit'); assert.deepEqual(await realIndex(r), original); assert.deepEqual(await shelves(r), []);
 });
+
+test('IDEA commit options: Author commits as another person and Sign-off adds the trailer; bad authors are refused before Git runs', async t => {
+  const r = await fixture(t);
+  await put(r, 'a.txt', 'one\n');
+  const rows = await changes(r);
+  await commitFiles(r, rows, 'by someone else', undefined, false, { author: 'Ada Lovelace <ada@example.com>', signoff: true });
+  assert.equal((await r.run(['log', '-1', '--format=%an <%ae>'])).trim(), 'Ada Lovelace <ada@example.com>');
+  const body = (await r.run(['log', '-1', '--format=%B'])).trim();
+  assert.match(body, /^by someone else\n\nSigned-off-by: .+ <.+>$/);
+  assert.notEqual((await r.run(['log', '-1', '--format=%cn'])).trim(), 'Ada Lovelace', 'the committer stays the local identity');
+  await put(r, 'b.txt', 'two\n');
+  for (const author of ['--amend <x@y>', 'No email', 'Two <a@b> <c@d>', 'Line\nBreak <a@b>']) {
+    await assert.rejects(commitFiles(r, await changes(r), 'refused', undefined, false, { author }), /Author must look like/);
+  }
+  assert.equal((await r.run(['rev-list', '--count', 'HEAD'])).trim(), '1');
+});

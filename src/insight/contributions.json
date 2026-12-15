@@ -1,6 +1,7 @@
 {
   "commands": [
     { "command": "branchwork.insight.showCommitDiff", "title": "Open Current Line’s Commit Diff", "category": "Branchwork" },
+    { "command": "branchwork.insight.showInLog", "title": "Show Current Line’s Commit in Git Log", "category": "Branchwork" },
     { "command": "branchwork.insight.showLocalHistory", "title": "Show Local History", "category": "Branchwork", "icon": "$(history)" },
     { "command": "branchwork.insight.restoreSnapshot", "title": "Restore Local History Snapshot…", "category": "Branchwork", "icon": "$(history)" },
     { "command": "branchwork.insight.toggleInlineBlame", "title": "Toggle Inline Blame", "category": "Branchwork" },

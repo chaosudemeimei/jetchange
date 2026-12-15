@@ -40,8 +40,8 @@ export class Worktrees {
     this.active = this.repos.find(r => preferred && identity(r.root) === identity(preferred)) ?? this.repos[0];
   }
   select(repo: Repo) { if (!this.repos.includes(repo)) throw new Error('This repository is no longer open.'); this.active = repo; }
-  async write<T>(repo: Repo, job: () => Promise<T>): Promise<T> {
-    if (this.active !== repo || !this.repos.includes(repo)) throw new Error('Select this repository again before writing.');
+  async write<T>(repo: Repo, job: () => Promise<T>, anyOpenRepo = false): Promise<T> {
+    if ((!anyOpenRepo && this.active !== repo) || !this.repos.includes(repo)) throw new Error('Select this repository again before writing.');
     const k = identity(repo.root);
     if (this.busy.has(k)) throw new Error('Another Branchwork write is running in this worktree. Wait for it to finish.');
     this.busy.add(k); try { return await job(); } finally { this.busy.delete(k); }

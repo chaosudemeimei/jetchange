@@ -12,3 +12,5 @@ npm-debug.log*
 Thumbs.db
 .idea/
 *.swp
+# Local list of names that must never be committed (see scripts/privacy-check.cjs)
+.privacy-denylist

@@ -53,16 +53,20 @@ async function checkWorktree(repo: Repo, purpose: Purpose): Promise<void> {
   if (purpose === 'push' && shallow === 'true') throw new Error('Push needs complete history to preview the outgoing commits. Review this shallow checkout with native Git.');
 }
 
-export async function upstream(s: Branches, purpose: Purpose): Promise<Binding> {
+/**
+ * The configured upstream of the current branch, or (`ref`, Update only) of another local branch,
+ * like IntelliJ IDEA's Update on a branch that is not checked out.
+ */
+export async function upstream(s: Branches, purpose: Purpose, ref = s.branch): Promise<Binding> {
   if (s.operation) throw new Error(recovery(s.operation));
-  if (!s.head || !s.branch.startsWith('refs/heads/')) throw new Error('Check out a local branch with an initial commit first.');
-  const branch = selected(s, s.branch), u = branch.upstream;
+  if (ref === s.branch ? !s.head || !s.branch.startsWith('refs/heads/') : purpose !== 'update' || !ref.startsWith('refs/heads/')) throw new Error('Check out a local branch with an initial commit first.');
+  const branch = selected(s, ref), u = branch.upstream;
   if (!u) throw new Error('No upstream is configured for this branch. Fetch the intended branch with Git, then use git branch --set-upstream-to=<remote>/<branch> on this checkout. Nothing was sent.');
   const local = u.remote === '.';
   if (local && purpose !== 'update') throw new Error('This branch tracks another local branch, not a remote. Configure a named remote upstream first; Update Project can use the local upstream.');
   // Only accept named remotes, not an option, a URL, userinfo or a filesystem location in branch.*.remote.
   if (!local && !/^[\p{L}\p{N}_][\p{L}\p{N}._-]*(?:\/[\p{L}\p{N}_][\p{L}\p{N}._-]*)*$/u.test(u.remote)) throw unsafe();
-  if (!u.source.startsWith('refs/heads/') || u.ref === s.branch || (local ? u.source !== u.ref : !u.ref.startsWith(`refs/remotes/${u.remote}/`))) throw unsafe();
+  if (!u.source.startsWith('refs/heads/') || u.ref === ref || (local ? u.source !== u.ref : !u.ref.startsWith(`refs/remotes/${u.remote}/`))) throw unsafe();
   const target = s.refs.find(b => b.ref === u.ref);
   if (!target || target.kind !== (local ? 'local' : 'remote')) throw new Error('The configured upstream is missing or not a direct commit ref. Check the remote branch and fetch its tracking ref with Git before retrying.');
 
@@ -101,11 +105,34 @@ export function sameUpstream(a: Binding, b: Binding): void {
 }
 
 /** No raw Git diagnostics cross the UI boundary: they can include credentials or server output. */
-export async function fetchTracking(repo: Repo, u: Binding): Promise<Branch> {
-  const raw = await repo.run(['fetch', '--porcelain', '--verbose', '--no-progress', '--no-tags', '--no-prune', '--no-prune-tags', '--no-recurse-submodules', '--no-write-fetch-head', '--no-auto-maintenance', '--refmap=', '--', u.remote, `${u.source}:${u.ref}`], { maxBytes: 65536 }).catch(() => {
-    throw new Error('Fetch did not complete. Check remote access, the configured branch, and your Git credentials, then review the tracking ref. The local branch was not moved.');
+/**
+ * Fetch only the configured upstream branch into its tracking ref.
+ * `requirePrevious` (the reviewed single-repo flows) also demands that the tracking ref did not move in between;
+ * Update Project reads the upstream just before fetching and accepts a concurrent background fetch.
+ */
+export async function fetchTracking(repo: Repo, u: Binding, requirePrevious = true): Promise<Branch> {
+  const tip = (await fetchTrackings(repo, [u], requirePrevious)).get(u.ref);
+  if (!tip) throw new Error('Fetch did not report the expected tracking ref and previous tip. Inspect it before updating; the local branch was not moved.');
+  return tip;
+}
+/**
+ * Fetch several configured upstream branches of ONE remote in a single connection, each only into its own
+ * tracking ref. Returns the reported new tip per tracking ref. Never touches local branches.
+ */
+export async function fetchTrackings(repo: Repo, us: readonly Binding[], requirePrevious = false): Promise<Map<string, Branch>> {
+  const out = new Map<string, Branch>();
+  if (!us.length) return out;
+  if (us.some(u => u.remote !== us[0].remote || u.remote === '.')) throw new Error('Internal error: fetch one named remote at a time.');
+  const specs = [...new Map(us.map(u => [u.ref, `${u.source}:${u.ref}`])).values()];
+  const raw = await repo.run(['fetch', '--porcelain', '--verbose', '--no-progress', '--no-tags', '--no-prune', '--no-prune-tags', '--no-recurse-submodules', '--no-write-fetch-head', '--no-auto-maintenance', '--refmap=', '--', us[0].remote, ...specs], { maxBytes: 262144, timeoutMs: 180000 }).catch((cause: unknown) => {
+    throw new Error('Fetch did not complete. Check remote access, the configured branch, and your Git credentials, then review the tracking ref. The local branch was not moved.', { cause });
   });
-  const record = /^[ =+] ([a-f0-9]+) ([a-f0-9]{40}|[a-f0-9]{64}) ([^\n]+)\n?$/.exec(raw);
-  if (!record || record[1] !== u.target.oid || record[3] !== u.ref) throw new Error('Fetch did not report the expected tracking ref and previous tip. Inspect it before updating; the local branch was not moved.');
-  return { ...u.target, oid: record[2] };
+  // One porcelain line per updated ref. Ignore anything else a Git wrapper may print.
+  const records = new Map<string, RegExpExecArray>();
+  for (const line of raw.split(/\r?\n/)) { const m = /^[ =+] ([a-f0-9]+) ([a-f0-9]{40}|[a-f0-9]{64}) (.+)$/.exec(line); if (m) records.set(m[3], m); }
+  for (const u of us) {
+    const record = records.get(u.ref);
+    if (record && (!requirePrevious || record[1] === u.target.oid)) out.set(u.ref, { ...u.target, oid: record[2] });
+  }
+  return out;
 }

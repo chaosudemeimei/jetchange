@@ -14,7 +14,11 @@ export interface Host {
   readonly onDidChangeFiles?: vscode.Event<Repo>;
   selectRepo(target?: Repo): Promise<Repo | undefined>;
   refresh(): void;
-  runWrite<T>(repo: Repo, job: () => Promise<T>): Promise<T>;
+  /** Serialize writes per worktree. Normally only the active repository may be written;
+   * `anyOpenRepo` lets a multi-repository action (Update Project) write any open one. */
+  runWrite<T>(repo: Repo, job: () => Promise<T>, options?: { anyOpenRepo?: boolean; title?: string }): Promise<T>;
+  /** Show the extension's output channel (operation details). */
+  showOutput?(): void;
   /** An immutable, read-only virtual document, e.g. one side of a diff. */
   textUri(filename: string, text: string): vscode.Uri;
   log(message: string): void;

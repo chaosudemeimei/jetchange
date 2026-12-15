@@ -1,7 +1,18 @@
 {
   "commands": [
-    { "command": "branchwork.showLog", "title": "Show Git Log", "category": "Branchwork" }
+    { "command": "branchwork.showLog", "title": "Show Git Log", "category": "Branchwork" },
+    { "command": "branchwork.showGitHistory", "title": "Show Git History", "category": "Branchwork", "icon": "$(history)" },
+    { "command": "branchwork.showGitHistorySelection", "title": "Show Git History for Selection", "category": "Branchwork" }
   ],
+  "menus": {
+    "editor/context": [
+      { "command": "branchwork.showGitHistory", "when": "isWorkspaceTrusted && branchwork.hasRepo && resourceScheme == 'file'", "group": "branchwork@1" },
+      { "command": "branchwork.showGitHistorySelection", "when": "isWorkspaceTrusted && branchwork.hasRepo && editorHasSelection && resourceScheme == 'file'", "group": "branchwork@2" }
+    ],
+    "explorer/context": [
+      { "command": "branchwork.showGitHistory", "when": "isWorkspaceTrusted && branchwork.hasRepo", "group": "branchwork@1" }
+    ]
+  },
   "configuration": {
     "properties": {
       "branchwork.log.openOnStartup": {

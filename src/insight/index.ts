@@ -5,6 +5,7 @@ import type { Host } from '../host';
 import { defaults, eligible, HistoryOptions, LocalHistory, Snapshot } from './history';
 import { registerInline } from './inline';
 import { fileWithin, localAbsolute } from './paths';
+import { say } from '../i18n';
 
 const prefix = 'branchwork.insight.';
 function options(uri: vscode.Uri): HistoryOptions {
@@ -67,29 +68,29 @@ export function registerInsight(host: Host): void {
       if (!other.isDirty || other.uri.scheme !== 'file' || other.uri.authority || !localAbsolute(other.uri.fsPath)) return false;
       try { return path.relative(realpathSync.native(other.uri.fsPath), canonical) === ''; } catch { return true; }
     });
-    if (!clean()) { void vscode.window.showWarningMessage('Restore canceled: save or discard pending changes, then reopen local history.'); return; }
+    if (!clean()) { void say.warn('Restore canceled: save or discard pending changes, then reopen local history.'); return; }
     const plan = await history.prepareRestore(root, file, snapshot.id, policy);
     if (!clean() || doc.getText() !== plan.currentText) throw new Error('The editor no longer matches disk.');
     const repo = host.repos.filter(r => fileWithin(r.root, doc.uri.fsPath)).sort((a, b) => b.root.length - a.root.length)[0];
     const confirm = 'Restore Snapshot';
-    const answer = await vscode.window.showWarningMessage(`Restore ${file} from ${new Date(snapshot.time).toLocaleString()}?`,
+    const answer = await say.warn(`Restore ${file} from ${new Date(snapshot.time).toLocaleString()}?`,
       { modal: true, detail: 'This replaces the file on disk after keeping its current contents in local history. Pause other programs writing this file first.' }, confirm);
     if (answer !== confirm) return;
     const apply = () => history.restore(plan, policy, clean);
     const changed = repo ? await host.runWrite(repo, apply) : await apply();
-    void vscode.window.showInformationMessage(changed ? 'Snapshot restored. The previous contents are in local history.' : 'The snapshot already matches the file.');
+    void say.info(changed ? 'Snapshot restored. The previous contents are in local history.' : 'The snapshot already matches the file.');
   }
   async function show(restoring: boolean) {
     try {
       const comparison = restoring && activeComparison();
       if (comparison) { await restore(comparison); return; }
       const t = target(vscode.window.activeTextEditor?.document), started = epoch;
-      if (!history || !t) { void vscode.window.showInformationMessage('Local history requires an eligible local workspace file and enabled history.'); return; }
+      if (!history || !t) { void say.info('Local history requires an eligible local workspace file and enabled history.'); return; }
       const { doc, root, file, policy } = t, version = doc.version;
       const available = () => !doc.isClosed && valid(t, started);
       const entries = await history.list(root, file, policy);
       if (!available()) return;
-      if (!entries.length) { void vscode.window.showInformationMessage('No saved snapshots for this file.'); return; }
+      if (!entries.length) { void say.info('No saved snapshots for this file.'); return; }
       const choice = await pick(entries, file, restoring);
       if (!choice || !available()) return;
       const selection = { t, snapshot: choice.entry, epoch: started, version };
@@ -108,7 +109,7 @@ export function registerInsight(host: Host): void {
         `${name}: ${new Date(choice.entry.time).toLocaleString()} ↔ ${doc.isDirty ? 'unsaved editor (last saved encoding)' : 'current editor'}`, { preview: false }); }
       catch (error) { comparisons.delete(key); throw error; }
       updateContext();
-    } catch { void vscode.window.showWarningMessage('Could not complete the local history action. Check for changes, file limits, or unavailable storage and reopen history.'); }
+    } catch { void say.warn('Could not complete the local history action. Check for changes, file limits, or unavailable storage and reopen history.'); }
   }
   async function toggle(key: string) {
     const uri = activeComparison()?.t.doc.uri ?? vscode.window.activeTextEditor?.document.uri;
@@ -116,7 +117,7 @@ export function registerInsight(host: Host): void {
     const scope = level?.workspaceFolderValue !== undefined ? vscode.ConfigurationTarget.WorkspaceFolder :
       level?.workspaceValue !== undefined ? vscode.ConfigurationTarget.Workspace : vscode.ConfigurationTarget.Global;
     try { await cfg.update(key, !cfg.get(key, true), scope); }
-    catch { void vscode.window.showWarningMessage('Could not update the Branchwork setting.'); }
+    catch { void say.warn('Could not update the Branchwork setting.'); }
   }
   function invalidate() { epoch++; comparisons.clear(); updateContext(); }
   subscriptions.push(vscode.commands.registerCommand(prefix + 'showLocalHistory', () => show(false)),

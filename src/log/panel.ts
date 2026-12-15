@@ -41,8 +41,9 @@ export function scopeGroups(s: Pick<State, 'branch' | 'head' | 'refs' | 'ref'>):
   const tip = s.branch.replace(/^refs\/heads\//, '') || s.head.slice(0, 10);
   const groups: ScopeGroup[] = [{ label: '', choices: [{ value: '', label: 'All refs' }, { value: HEAD_SCOPE, label: tip ? `HEAD · ${tip}` : 'HEAD (unborn)' }] }];
   for (const [prefix, label] of [['refs/heads/', 'Local branches'], ['refs/remotes/', 'Remote branches'], ['refs/tags/', 'Tags']]) {
-    const choices: ScopeChoice[] = s.refs.filter(r => r.name.startsWith(prefix)).map(r => ({ value: r.name, label: r.name.slice(prefix.length) }));
-    if (s.ref.startsWith(prefix) && !choices.some(c => c.value === s.ref)) choices.push({ value: s.ref, label: `${s.ref.slice(prefix.length)} (unavailable)`, unavailable: true });
+    // Several repositories can share a branch name (master): one entry per name.
+    const choices: ScopeChoice[] = [...new Set(s.refs.filter(r => r.name.startsWith(prefix)).map(r => r.name))].map(name => ({ value: name, label: name.slice(prefix.length) }));
+    for (const one of s.ref === HEAD_SCOPE ? [] : s.ref.split('\n')) if (one.startsWith(prefix) && !choices.some(c => c.value === one)) choices.push({ value: one, label: `${one.slice(prefix.length)} (unavailable)`, unavailable: true });
     groups.push({ label, choices });
   }
   return groups;

@@ -3,13 +3,16 @@ export const MAX_TEXT = 2 * 1024 * 1024;
 export const MAX_REGIONS = 2001;
 export type Region =
   | { kind: 'text'; initial: string; automatic?: string }
-  | { kind: 'conflict'; initial: string; yours: string; theirs: string };
+  | { kind: 'conflict'; initial: string; yours: string; theirs: string; /** Common ancestor of this hunk (diff3), when known. */ base?: string };
 export interface MergeModel {
   file: string;
   yours: string;
   theirs: string;
   regions: Region[];
   note: string;
+  /** Common ancestor (stage 1), '' when there is none. Used to color each side's changes like IDEA. */
+  base?: string;
+  locale?: 'en' | 'zh-cn';
 }
 export type FromView = { type: 'ready' } | { type: 'resolve'; parts: string[] };
 export type ToView = { type: 'model'; model: MergeModel } | { type: 'notice'; message: string };
@@ -26,10 +29,10 @@ export function isToView(v: unknown): v is ToView {
   if (v.type === 'notice') return text(v.message);
   if (v.type !== 'model' || !record(v.model)) return false;
   const m = v.model;
-  return text(m.file) && text(m.yours) && text(m.theirs) && text(m.note) && Array.isArray(m.regions) &&
+  return text(m.file) && text(m.yours) && text(m.theirs) && text(m.note) && (m.base === undefined || text(m.base)) && (m.locale === undefined || m.locale === 'en' || m.locale === 'zh-cn') && Array.isArray(m.regions) &&
     m.regions.length > 0 && m.regions.length <= MAX_REGIONS && m.regions.every((r: unknown) => record(r) && text(r.initial) &&
       ((r.kind === 'text' && (r.automatic === undefined || text(r.automatic))) ||
-       (r.kind === 'conflict' && text(r.yours) && text(r.theirs))));
+       (r.kind === 'conflict' && text(r.yours) && text(r.theirs) && (r.base === undefined || text(r.base)))));
 }
 
 /** Each editor owns a stable region. A clean merge never replaces a hand edit or hunk decision. */

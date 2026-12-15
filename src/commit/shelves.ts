@@ -120,26 +120,47 @@ export async function shelveFiles(repo: Repo, expected: readonly Change[], label
     return shelf;
   });
 }
-export async function restoreShelf(repo: Repo, shelf: Shelf): Promise<void> {
+/** A shelved file before (HEAD when shelved) and after (the shelved working version), for IDEA's shelf diff preview. */
+export async function shelfFileTexts(repo: Repo, shelf: Shelf, file: string): Promise<{ before: string; after: string }> {
+  const m = await identify(repo, shelf); if (!m.paths.includes(file)) throw new Error('This file is not in the shelf.');
+  const read = async (side: string) => { const r = await repo.result(['cat-file', 'blob', `${shelf.oid}:${side}/${file}`], { accept: [128], maxBytes: byteLimit }); return r.code ? '' : r.stdout.toString('utf8'); };
+  const [before, after] = await Promise.all([read('base'), read('work')]);
+  return { before, after };
+}
+/**
+ * Restore a shelf, or (IDEA's partial unshelve) only `only` of its files. The shelf is kept either way;
+ * the same conflict checks apply to the chosen files.
+ */
+export async function restoreShelf(repo: Repo, shelf: Shelf, only?: readonly string[]): Promise<void> {
   await withIndex(repo, async ({ env, scratch }) => {
-    const m = await identify(repo, shelf), files = m.paths, allowed = new Set(files);
+    const m = await identify(repo, shelf), files = only ? m.paths.filter(p => only.includes(p)) : m.paths, allowed = new Set(m.paths);
+    if (!files.length) throw new Error('Choose at least one file of the shelf.');
+    const raw = files.map(p => m.raw[m.paths.indexOf(p)]);
     const get = async (key: string) => assertOid((await repo.run(['rev-parse', '--verify', `${shelf.oid}:${key}`])).trim());
-    const [bt, it, wt] = await Promise.all(['base', 'index', 'work'].map(get));
-    const [base, index, work] = await Promise.all([bt, it, wt].map(t => treeEntries(repo, t)));
-    for (const tree of [base, index, work]) if ([...tree.keys()].some(p => !allowed.has(p))) throw new Error('Unlisted path in shelf; refusing to restore it.');
+    let [bt, it, wt] = await Promise.all(['base', 'index', 'work'].map(get));
+    const [base0, index0, work0] = await Promise.all([bt, it, wt].map(t => treeEntries(repo, t)));
+    for (const tree of [base0, index0, work0]) if ([...tree.keys()].some(p => !allowed.has(p))) throw new Error('Unlisted path in shelf; refusing to restore it.');
+    const pick = (e: Entries) => new Map([...e].filter(([p]) => files.includes(p))) as Entries;
+    const [base, index, work] = [pick(base0), pick(index0), pick(work0)];
+    if (only) {
+      // Miniature trees of just the chosen files, so the checkout below touches nothing else.
+      const tmp = { GIT_INDEX_FILE: path.join(scratch, 'subset') }, len = bt.length;
+      const tree = async (e: Entries) => { await repo.run(['read-tree', '--empty'], { env: tmp }); await setEntries(repo, tmp, files, e, len); return writeTree(repo, tmp); };
+      bt = await tree(base); it = await tree(index); wt = await tree(work);
+    }
     const live = await inspect(repo, files, env); await checkAttributes(repo, files);
     for (let i = 0; i < files.length; i++) {
       const p = files[i];
       if (!same(base.get(p), live.base.get(p)) || !same(base.get(p), live.index.get(p))) throw new Error(`Shelf conflicts with HEAD or the index at ${printable(p)}. The shelf was kept.`);
       const e = work.get(p);
-      if ((e ? digest(await checkoutBytes(repo, p, e.oid)) : null) !== m.raw[i]) throw new Error(`Checkout conversion changed for ${printable(p)}. The shelf was kept.`);
+      if ((e ? digest(await checkoutBytes(repo, p, e.oid)) : null) !== raw[i]) throw new Error(`Checkout conversion changed for ${printable(p)}. The shelf was kept.`);
     }
     const original = await verifyWork(repo, files, base);
     const apply = await prepareCheckout(repo, { GIT_INDEX_FILE: path.join(scratch, 'restore') }, bt, wt);
     await setEntries(repo, env, files, index, live.head.length);
     if ((await headTree(repo)) !== live.head) throw new Error('HEAD changed; the shelf was kept.');
     await verifyWork(repo, files, base, original);
-    try { await apply(); await verifyWork(repo, files, work, m.raw); }
+    try { await apply(); await verifyWork(repo, files, work, raw); }
     catch (e) { throw new Error(`Restore did not complete. The shelf was kept; inspect the worktree. ${e instanceof Error ? e.message : e}`); }
   });
 }

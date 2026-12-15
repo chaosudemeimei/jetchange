@@ -1,0 +1,21 @@
+/* Imported by media/base.css; local to IDEA's Pull dialog webview. */
+.bw-pl { display: flex; flex-direction: column; gap: .6rem; max-width: 720px; }
+.bw-pl h1 { margin: .4rem 0 0; font-weight: 600; }
+.bw-pl-form { display: flex; flex-direction: column; gap: .45rem; }
+.bw-pl-row { display: flex; align-items: center; gap: .5rem; }
+.bw-pl-label { width: 8.5em; color: var(--vscode-descriptionForeground); }
+.bw-pl-row select, .bw-pl-row input { padding: .2rem .35rem; min-width: 14em; } .bw-pl-row input { font-family: var(--vscode-editor-font-family, monospace); width: 22em; }
+.bw-pl-into { color: var(--vscode-textLink-foreground); margin-left: .4rem; } .bw-pl-hint { color: var(--vscode-descriptionForeground); }
+.bw-pl-options { margin: 0; padding: .4rem .7rem .6rem; border: 1px solid var(--vscode-panel-border, #555); border-radius: 3px; }
+.bw-pl-options legend { padding: 0 .3rem; color: var(--vscode-descriptionForeground); }
+.bw-pl-flag { display: flex; align-items: center; gap: .4rem; padding: .15rem 0; }
+.bw-pl-flag code { color: var(--vscode-textPreformat-foreground, var(--vscode-foreground)); }
+.bw-pl-flag input:disabled + label { opacity: .5; }
+.bw-pl-notice { margin: 0; color: var(--vscode-errorForeground, #f85149); } .bw-pl-notice:empty { display: none; }
+.bw-pl-footer { display: flex; gap: .5rem; } .bw-pl-spacer { flex: 1; }
+.bw-pl button { padding: .3rem .9rem; }
+.bw-pl .bw-pl-primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border-color: transparent; }
+/* Never let the column squeeze the buttons (they were cut to a few pixels). */
+.bw-pl > * { flex: none; }
+.bw-pl-footer { align-items: center; padding-bottom: .3rem; }
+.bw-pl button { height: 26px; min-height: 26px; border-radius: 4px; }

@@ -1,0 +1,28 @@
+﻿/* IntelliJ IDEA project-view icons (src/web/fileIcons.ts), Darcula / IntelliJ Light colors. */
+.bw-icon { flex: none; width: 16px; height: 16px; overflow: visible; }
+.bw-icon-disc { fill: #40b6e0; stroke: none; }
+.bw-icon-interface .bw-icon-disc { fill: #62b543; } .bw-icon-enum .bw-icon-disc { fill: #b99bf8; } .bw-icon-annotation .bw-icon-disc { fill: #62b543; }
+.bw-icon-kotlin .bw-icon-disc { fill: #9a7bd6; }
+.bw-icon-hollow { fill: none; stroke: #40b6e0; stroke-width: 1.4; stroke-dasharray: 2 1.2; }
+.bw-icon-letter { font: 700 9px/1 var(--vscode-font-family, sans-serif); fill: #1e1f22; }
+.bw-icon-abstract .bw-icon-letter { fill: #40b6e0; }
+.bw-icon-bolt { fill: #f26522; stroke: #1e1f22; stroke-width: .4; }
+.bw-icon-run { fill: #5fb865; stroke: #1e1f22; stroke-width: .4; }
+.bw-icon-page { fill: none; stroke: var(--vscode-descriptionForeground, #9aa0a6); stroke-width: 1; }
+.bw-icon-badge { stroke: none; fill: #6e7781; }
+.bw-icon-badge-text { font: 700 5.6px/1 var(--vscode-font-family, sans-serif); fill: #fff; }
+.bw-icon-ts .bw-icon-badge { fill: #3178c6; } .bw-icon-js .bw-icon-badge { fill: #d6b42a; } .bw-icon-js .bw-icon-badge-text { fill: #1e1f22; }
+.bw-icon-json .bw-icon-badge, .bw-icon-yaml .bw-icon-badge, .bw-icon-properties .bw-icon-badge { fill: #8c8c8c; }
+.bw-icon-xml .bw-icon-badge, .bw-icon-html .bw-icon-badge { fill: #e08855; } .bw-icon-maven .bw-icon-badge { fill: #3592c4; }
+.bw-icon-gradle .bw-icon-badge { fill: #02a2a8; } .bw-icon-md .bw-icon-badge { fill: #5b8fd6; } .bw-icon-py .bw-icon-badge { fill: #3a76a8; }
+.bw-icon-sql .bw-icon-badge { fill: #c27d2b; } .bw-icon-css .bw-icon-badge { fill: #7a5bbf; } .bw-icon-shell .bw-icon-badge { fill: #4f5b62; }
+.bw-icon-picture { fill: #62b543; stroke: none; } .bw-icon-lines { stroke: var(--vscode-descriptionForeground, #9aa0a6); stroke-width: 1; }
+.bw-icon-folder { fill: rgba(135,147,154,.25); stroke: #87939a; stroke-width: 1; }
+.bw-icon-dir-source .bw-icon-folder { fill: rgba(53,146,196,.35); stroke: #3592c4; }
+.bw-icon-dir-test .bw-icon-folder { fill: rgba(98,181,67,.35); stroke: #62b543; }
+.bw-icon-dir-resources .bw-icon-folder, .bw-icon-dir-test-resources .bw-icon-folder { fill: rgba(135,147,154,.25); }
+.bw-icon-res { stroke: #f4af3d; stroke-width: 1.2; } .bw-icon-dir-test-resources .bw-icon-res { stroke: #62b543; }
+.bw-icon-module { fill: #3592c4; stroke: #1e1f22; stroke-width: .5; }
+.bw-icon-repo { fill: none; stroke: #5f8ad6; stroke-width: 1.2; }
+.bw-detail-where { opacity: .8; }
+.bw-detail-refs { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0; }

@@ -8,6 +8,7 @@ import { Repo, type RunOptions } from '../src/git';
 import type { Host } from '../src/host';
 import { gitSections } from '../src/branch/menu';
 import { fixture } from './fixture';
+import { provideVscode } from './helpers/vscodeApi';
 
 type Row = { label: string; kind?: number; value: string; description?: string };
 type Prompt = { title: string; detail: string; button: string };
@@ -18,7 +19,7 @@ async function desktop(t: TestContext, initial?: Repo) {
   const items = new Map<string, { text: string; tooltip: string; command: string; visible: boolean }>();
   const steps: ((rows: Row[]) => Row | undefined)[] = [], answers: ((p: Prompt) => string | undefined)[] = [];
   const input: (string | undefined)[] = [], listeners = new Set<() => void>(), subscriptions: { dispose(): void }[] = [];
-  const api = { StatusBarAlignment: { Left: 1 }, QuickPickItemKind: { Separator: -1 }, workspace: { textDocuments: [], notebookDocuments: [] },
+  const api = { StatusBarAlignment: { Left: 1 }, QuickPickItemKind: { Separator: -1 }, workspace: { textDocuments: [], notebookDocuments: [], getConfiguration: () => ({ get: <T>(key: string, fallback: T) => key === 'safeOperations' ? true as T : (key === 'dialog' ? 'compact' : fallback) as T }) }, // the compact push path
     commands: { registerCommand(id: string, fn: (...args: unknown[]) => Promise<unknown>) { commands.set(id, fn); return { dispose: () => commands.delete(id) }; },
       async executeCommand(id: string, ...args: unknown[]) { calls.push(id); await commands.get(id)?.(...args); } },
     window: { tabGroups: { all: [] }, createStatusBarItem(id: string) {
@@ -35,6 +36,7 @@ async function desktop(t: TestContext, initial?: Repo) {
     selectRepo: async () => { selections++; return repo; }, onDidChange(fn: () => void) { listeners.add(fn); return { dispose: () => listeners.delete(fn) }; },
     runWrite: async (r: Repo, job: () => Promise<void>) => { assert.equal(r, repo); writes++; await job(); } };
   const entry = createRequire(__filename).resolve('../src/branch/index'), local = createRequire(entry), feature = {} as typeof import('../src/branch');
+  provideVscode(api);
   compileFunction(await fs.readFile(entry, 'utf8'), ['exports', 'require'], { filename: entry })(feature, (id: string) => id === 'vscode' ? api : local(id));
   feature.registerBranches(host as unknown as Host); t.after(() => subscriptions.forEach(d => d.dispose()));
   const run = (id: string, ...args: unknown[]) => { const fn = commands.get(`branchwork.${id}`); assert.ok(fn); return fn(...args); };

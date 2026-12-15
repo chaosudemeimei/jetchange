@@ -7,10 +7,12 @@ type MessageListener = (event: { data: unknown }) => void;
 /** Minimal document surface for the actual esbuild IIFE. No copy of the composer or its state machine. */
 export class Control {
   children: Control[] = []; parent?: Control; attrs = new Map<string, string>();
-  value = ''; type = ''; className = ''; id = ''; checked = false; disabled = false; open = false; hidden = false;
+  value = ''; type = ''; className = ''; id = ''; title = ''; checked = false; disabled = false; open = false; hidden = false;
   private text = '';
   private listeners = new Map<string, ((event: Key & { preventDefault(): void }) => void)[]>();
   constructor(readonly tag: string, private readonly doc: { active?: Control }) {}
+  /** Enough of DOMTokenList for class toggles in the shipped bundles. */
+  readonly classList = { add: (...c: string[]) => { this.className = [...new Set([...this.className.split(' ').filter(Boolean), ...c])].join(' '); }, remove: (...c: string[]) => { this.className = this.className.split(' ').filter(x => x && !c.includes(x)).join(' '); }, contains: (c: string) => this.className.split(' ').includes(c), toggle: (c: string, on?: boolean) => { const has = this.className.split(' ').includes(c); if (on ?? !has) this.classList.add(c); else this.classList.remove(c); } };
   get textContent(): string { return this.text + this.children.map(c => c.textContent).join(''); }
   set textContent(s: string) { this.replaceChildren(); this.text = s; }
   append(...nodes: Control[]) { for (const n of nodes) { n.parent = this; this.children.push(n); } }
@@ -42,20 +44,27 @@ export class ComposerBrowser {
   constructor(bundle: string, send: (request: ComposerRequest) => void) {
     runInNewContext(bundle, { acquireVsCodeApi: () => ({ postMessage: (m: ComposerRequest) => {
       const request = structuredClone(m); this.sent.push(request); send(request);
-    } }), document: { getElementById: () => this.app, createElement: (tag: string) => new Control(tag, this.doc) },
+    } }), document: { getElementById: () => this.app, createElement: (tag: string) => new Control(tag, this.doc), createElementNS: (_ns: string, tag: string) => new Control(tag, this.doc) },
     window: { addEventListener: (_name: string, fn: MessageListener) => { this.listener = fn; } } });
   }
   receive(message: unknown) { this.listener({ data: structuredClone(message) }); }
   at(tag: string, text?: string) {
     const result = this.app.all(tag).find(c => text === undefined || c.textContent === text); assert.ok(result, `${tag}: ${text ?? '(first)'}`); return result;
   }
-  box(file: string) {
-    const row = this.app.all('div').find(l => l.className === 'bw-file' && l.children.some(c => c.className === 'bw-file-name' && c.textContent === file));
-    assert.ok(row, `Visible checkbox row: ${file}`); return row.all('input')[0];
+  /** The row of a file by its full label (the row shows the name and its folder separately, like IDEA). */
+  row(file: string) {
+    const row = this.app.all('div').find(l => l.className === 'bw-file' && l.attrs.get('data-file') === file);
+    assert.ok(row, `Visible file row: ${file}`); return row;
   }
+  box(file: string) { return this.row(file).all('input')[0]; }
   name(file: string) {
-    const name = this.app.all('span').find(c => c.className === 'bw-file-name' && c.textContent === file);
+    const name = this.row(file).all('span').find(c => c.className === 'bw-file-name');
     assert.ok(name, `Visible file name: ${file}`); return name;
+  }
+  /** A control by its accessible name (toolbar icons have no visible text). */
+  labelled(label: string) {
+    const c = [...this.app.all('button'), ...this.app.all('input'), ...this.app.all('summary')].find(x => x.attrs.get('aria-label') === label);
+    assert.ok(c, `Control labelled ${label}`); return c;
   }
   get message() { return this.at('textarea'); }
   get commit() { return this.at('button', 'Commit'); }

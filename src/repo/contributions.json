@@ -1,0 +1,20 @@
+{
+  "commands": [
+    { "command": "branchwork.annotate", "title": "Git: Annotate with Git Blame", "category": "Branchwork" },
+    { "command": "branchwork.annotate.openCommit", "title": "Show Commit Diff of Annotated Line", "category": "Branchwork" },
+    { "command": "branchwork.tags", "title": "Tags…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
+    { "command": "branchwork.remotes", "title": "Manage Remotes…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
+    { "command": "branchwork.createPatch", "title": "Create Patch from Local Changes…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
+    { "command": "branchwork.applyPatch", "title": "Apply Patch…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" },
+    { "command": "branchwork.newWorktree", "title": "New Worktree…", "category": "Branchwork", "enablement": "isWorkspaceTrusted && branchwork.hasRepo" }
+  ],
+  "menus": {
+    "commandPalette": [{ "command": "branchwork.annotate.openCommit", "when": "false" }],
+    "editor/context": [
+      { "command": "branchwork.annotate", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@0" }
+    ],
+    "editor/title/context": [
+      { "command": "branchwork.annotate", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "7_branchwork@0" }
+    ]
+  }
+}

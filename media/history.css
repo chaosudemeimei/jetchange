@@ -1,0 +1,17 @@
+/* Imported by media/base.css; local to the file History webview. */
+.bw-hi { display: flex; flex-direction: column; gap: .4rem; height: calc(100vh - 1rem); }
+.bw-hi h1 { margin: .3rem 0 0; font-weight: 600; }
+.bw-hi-bar { display: flex; gap: .4rem; } .bw-hi button { padding: .25rem .8rem; }
+.bw-hi .bw-hi-primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border-color: transparent; }
+.bw-hi-table { flex: 1; overflow: auto; border: 1px solid var(--vscode-panel-border, #555); background: var(--vscode-sideBar-background, var(--vscode-editor-background)); user-select: none; }
+.bw-hi-table:focus { outline: none; }
+.bw-hi-row { display: grid; grid-template-columns: 6em minmax(0,1fr) 12em 13em; gap: .5rem; align-items: center; height: 24px; padding: 0 .5rem; white-space: nowrap; cursor: default; }
+.bw-hi-row > span { overflow: hidden; text-overflow: ellipsis; }
+.bw-hi-row:not(.bw-hi-head):hover { background: var(--vscode-list-hoverBackground); }
+.bw-hi-head { position: sticky; top: 0; color: var(--vscode-descriptionForeground); background: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background)); border-bottom: 1px solid var(--vscode-panel-border, #555); }
+.bw-hi-selected, .bw-hi-selected:hover { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.bw-hi-hash { font-family: var(--vscode-editor-font-family, monospace); color: var(--vscode-textLink-foreground); }
+.bw-hi-selected .bw-hi-hash { color: inherit; }
+.bw-hi-path { color: var(--vscode-descriptionForeground); }
+.bw-hi-info { margin: 0; color: var(--vscode-descriptionForeground); }
+.bw-hi-notice { margin: 0; } .bw-hi-notice:empty { display: none; }

@@ -1,0 +1,22 @@
+{
+  "commands": [
+    { "command": "branchwork.fileHistory", "title": "Git: Show History", "category": "Branchwork", "icon": "$(history)" },
+    { "command": "branchwork.compareWithRevision", "title": "Git: Compare with Revision…", "category": "Branchwork" },
+    { "command": "branchwork.compareWithBranch", "title": "Git: Compare with Branch…", "category": "Branchwork" }
+  ],
+  "menus": {
+    "editor/title/context": [
+      { "command": "branchwork.fileHistory", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "7_branchwork@1" },
+      { "command": "branchwork.compareWithBranch", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "7_branchwork@2" }
+    ],
+    "editor/context": [
+      { "command": "branchwork.fileHistory", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@1" },
+      { "command": "branchwork.compareWithRevision", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@2" },
+      { "command": "branchwork.compareWithBranch", "when": "isWorkspaceTrusted && resourceScheme == file && branchwork.hasRepo", "group": "9_branchwork@3" }
+    ],
+    "explorer/context": [
+      { "command": "branchwork.fileHistory", "when": "isWorkspaceTrusted && !explorerResourceIsFolder && branchwork.hasRepo", "group": "7_branchwork@1" },
+      { "command": "branchwork.compareWithBranch", "when": "isWorkspaceTrusted && !explorerResourceIsFolder && branchwork.hasRepo", "group": "7_branchwork@2" }
+    ]
+  }
+}

@@ -1,21 +1,56 @@
-/* Imported by media/base.css; all selectors are local to the merge webview. */
-.bw-merge { color: var(--vscode-foreground); }
-.bw-merge h1, .bw-merge h2, .bw-merge h3 { margin: .35rem 0; }
-.bw-merge-path, .bw-merge-message { overflow-wrap: anywhere; white-space: pre-wrap; }
-.bw-merge-tools, .bw-merge-hunk, .bw-merge-choices { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
-.bw-merge-tools { padding-block: .4rem; }
-.bw-merge button { border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: 3px; padding: .35rem .65rem; color: var(--vscode-button-foreground); background: var(--vscode-button-background); cursor: pointer; }
-.bw-merge button:disabled { cursor: default; opacity: .65; }
-.bw-merge :focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
-.bw-merge-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); gap: .65rem; align-items: start; }
-.bw-merge-pane { min-width: 0; border: 1px solid var(--vscode-panel-border, currentColor); border-radius: 4px; padding: .55rem; }
-.bw-merge-pane > p { margin: .4rem 0; }
-.bw-merge-source, .bw-merge-excerpt, .bw-merge-editors { overflow: auto; max-height: 64vh; }
-.bw-merge pre, .bw-merge textarea { font: var(--vscode-editor-font-size, 13px) / 1.4 var(--vscode-editor-font-family, monospace); tab-size: 4; white-space: pre; }
-.bw-merge pre { margin: .4rem 0; }
-.bw-merge-excerpt { max-height: 12rem; border-inline-start: 3px solid var(--vscode-focusBorder); padding-inline-start: .5rem; }
-.bw-merge textarea { box-sizing: border-box; width: 100%; resize: vertical; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, var(--vscode-panel-border)); }
-.bw-merge-conflict { border-inline-start: 3px solid var(--vscode-focusBorder); padding: .3rem; }
-.bw-merge-choices { margin-block: .3rem; }
+/* Imported by media/base.css; all selectors are local to the merge webview. IntelliJ IDEA's colors:
+   red = conflict, blue = modified, green = added, grey = deleted (each side against the common ancestor). */
+.bw-merge { --mg-con: rgba(199,84,80,.24); --mg-con-mark: #c75450; --mg-mod: rgba(53,146,196,.22); --mg-mod-mark: #3592c4;
+  --mg-ins: rgba(73,156,84,.22); --mg-ins-mark: #499c54; --mg-del-mark: #7a7a7a;
+  display: flex; flex-direction: column; gap: .35rem; height: calc(100vh - 1rem); color: var(--vscode-foreground); }
+body.vscode-light .bw-merge { --mg-con: rgba(199,84,80,.16); --mg-mod: rgba(53,146,196,.15); --mg-ins: rgba(73,156,84,.15); }
+.bw-merge h1, .bw-merge h2 { margin: .2rem 0; }
+.bw-merge-head { display: flex; align-items: baseline; gap: .8rem; }
+.bw-merge-path, .bw-merge-message, .bw-merge-note { overflow-wrap: anywhere; white-space: pre-wrap; color: var(--vscode-descriptionForeground); margin: 0; }
 .bw-merge-message:empty { display: none; }
-@media (max-width: 620px) { .bw-merge-grid { grid-template-columns: 1fr; } .bw-merge-source { max-height: 18vh; } }
+.bw-merge-bar { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; }
+.bw-merge-spacer { flex: 1; }
+.bw-merge button { border: 1px solid var(--vscode-button-border, transparent); border-radius: 3px; padding: .25rem .6rem; color: var(--vscode-button-secondaryForeground, var(--vscode-foreground)); background: var(--vscode-button-secondaryBackground, rgba(128,128,128,.2)); cursor: pointer; }
+.bw-merge button:disabled { cursor: default; opacity: .55; }
+.bw-merge .bw-merge-primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); }
+.bw-merge .bw-merge-tool { width: 28px; padding: .25rem 0; }
+.bw-merge :focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: 1px; }
+.bw-merge-status { margin: 0 .5rem; color: var(--mg-con-mark); font-weight: 600; }
+.bw-merge-status.bw-merge-done { color: var(--mg-ins-mark); }
+.bw-merge-legend { display: inline-flex; gap: .7rem; margin-right: .5rem; color: var(--vscode-descriptionForeground); }
+.bw-merge-key::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: .3rem; border-radius: 2px; vertical-align: -1px; }
+.bw-merge-key-conflict::before { background: var(--mg-con-mark); } .bw-merge-key-modified::before { background: var(--mg-mod-mark); }
+.bw-merge-key-inserted::before { background: var(--mg-ins-mark); } .bw-merge-key-deleted::before { background: var(--mg-del-mark); }
+.bw-merge-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr); gap: .5rem; }
+.bw-merge-pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--vscode-panel-border, #555); border-radius: 3px; }
+.bw-merge-pane > h2 { padding: .25rem .5rem; font-size: .95em; font-weight: 600; color: var(--vscode-descriptionForeground); border-bottom: 1px solid var(--vscode-panel-border, #555); }
+.bw-merge-lines, .bw-merge-editors { flex: 1; overflow: auto; font: var(--vscode-editor-font-size, 13px) / 1.5 var(--vscode-editor-font-family, monospace); background: var(--vscode-editor-background); }
+.bw-merge-lines:focus { outline: none; }
+.bw-merge-line { display: grid; grid-template-columns: 3em minmax(0,1fr) 1.9em; min-height: 1.5em; }
+.bw-merge-theirs .bw-merge-line { grid-template-columns: 1.9em 3em minmax(0,1fr); }
+.bw-merge-num { padding-right: .5rem; text-align: right; color: var(--vscode-editorLineNumber-foreground, #858585); user-select: none; }
+.bw-merge-code { padding: 0 .4rem; white-space: pre; overflow: hidden; tab-size: 4; }
+.bw-merge-arrow-cell { display: flex; align-items: center; justify-content: center; }
+.bw-merge .bw-merge-arrow { width: 1.6em; height: 1.35em; padding: 0; line-height: 1; border: 0; color: #fff; background: var(--mg-con-mark); }
+.bw-merge-taken .bw-merge-arrow { background: var(--mg-mod-mark); }
+.bw-merge-conflict .bw-merge-code { background: var(--mg-con); } .bw-merge-modified .bw-merge-code { background: var(--mg-mod); } .bw-merge-inserted .bw-merge-code { background: var(--mg-ins); }
+.bw-merge-yours .bw-merge-conflict { box-shadow: inset -3px 0 var(--mg-con-mark); } .bw-merge-theirs .bw-merge-conflict { box-shadow: inset 3px 0 var(--mg-con-mark); }
+.bw-merge-yours .bw-merge-modified { box-shadow: inset -3px 0 var(--mg-mod-mark); } .bw-merge-theirs .bw-merge-modified { box-shadow: inset 3px 0 var(--mg-mod-mark); }
+.bw-merge-yours .bw-merge-inserted { box-shadow: inset -3px 0 var(--mg-ins-mark); } .bw-merge-theirs .bw-merge-inserted { box-shadow: inset 3px 0 var(--mg-ins-mark); }
+.bw-merge-delbefore { border-top: 2px solid var(--mg-del-mark); }
+.bw-merge-editors { padding: .3rem; }
+.bw-merge-region { margin-bottom: .15rem; }
+.bw-merge textarea { box-sizing: border-box; display: block; width: 100%; resize: vertical; padding: .1rem .4rem; font: inherit; white-space: pre; tab-size: 4;
+  color: var(--vscode-editor-foreground, var(--vscode-foreground)); background: transparent; border: 1px solid transparent; border-radius: 2px; }
+.bw-merge textarea:focus { border-color: var(--vscode-focusBorder); outline: none; }
+.bw-merge-conflict-block { border-left: 3px solid var(--mg-mod-mark); background: var(--mg-mod); border-radius: 2px; }
+.bw-merge-conflict-block.bw-merge-open { border-left-color: var(--mg-con-mark); background: var(--mg-con); }
+.bw-merge-conflict-block.bw-merge-current { outline: 1px solid var(--vscode-focusBorder); }
+.bw-merge-hunk { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem; padding: .2rem .35rem; font-family: var(--vscode-font-family, sans-serif); font-size: var(--vscode-font-size, 13px); }
+.bw-merge-hunk button { padding: .05rem .45rem; }
+.bw-merge-state { color: var(--vscode-descriptionForeground); }
+.bw-merge-open .bw-merge-state { color: var(--mg-con-mark); }
+@media (max-width: 760px) { .bw-merge-grid { grid-template-columns: 1fr; } .bw-merge-lines { max-height: 22vh; } }
+.bw-merge-line { grid-template-columns: 3em minmax(0,1fr) 3.4em; } .bw-merge-theirs .bw-merge-line { grid-template-columns: 3.4em 3em minmax(0,1fr); }
+.bw-merge-arrow-cell { gap: 2px; }
+.bw-merge .bw-merge-ignore { width: 1.4em; height: 1.35em; padding: 0; line-height: 1; border: 0; color: var(--vscode-foreground); background: rgba(128,128,128,.35); }

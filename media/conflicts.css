@@ -1,0 +1,24 @@
+/* Imported by media/base.css; local to IDEA's "Conflicts" dialog webview. */
+.bw-cf { display: flex; flex-direction: column; gap: .45rem; max-width: 900px; height: calc(100vh - 1rem); }
+.bw-cf h1 { margin: .4rem 0 .1rem; font-weight: 600; }
+.bw-cf-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) auto; gap: .6rem; }
+.bw-cf-table { overflow: auto; border: 1px solid var(--vscode-panel-border, #555); background: var(--vscode-sideBar-background, var(--vscode-editor-background)); user-select: none; }
+.bw-cf-table:focus { outline: none; } .bw-cf-table:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
+.bw-cf-row { display: grid; grid-template-columns: minmax(0,1fr) 7em 7em; align-items: center; height: 24px; padding: 0 .5rem; white-space: nowrap; cursor: default; }
+.bw-cf-row:not(.bw-cf-head):hover { background: var(--vscode-list-hoverBackground); }
+.bw-cf-head { position: sticky; top: 0; color: var(--vscode-descriptionForeground); background: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background)); border-bottom: 1px solid var(--vscode-panel-border, #555); }
+.bw-cf-selected, .bw-cf-selected:hover { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.bw-cf-name { overflow: hidden; text-overflow: ellipsis; }
+.bw-cf-name > span:first-child { color: #c75450; } .bw-cf-selected .bw-cf-name > span:first-child { color: inherit; }
+.bw-cf-dir { margin-left: .5rem; color: var(--vscode-descriptionForeground); }
+.bw-cf-modified { color: #3592c4; } .bw-cf-added { color: #499c54; } .bw-cf-deleted { color: var(--vscode-descriptionForeground); }
+.bw-cf-selected .bw-cf-modified, .bw-cf-selected .bw-cf-added, .bw-cf-selected .bw-cf-deleted { color: inherit; }
+.bw-cf-empty { padding: .6rem; color: var(--vscode-descriptionForeground); }
+.bw-cf-side { display: flex; flex-direction: column; gap: .4rem; min-width: 9rem; }
+.bw-cf button { padding: .3rem .8rem; }
+.bw-cf .bw-cf-primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border-color: transparent; }
+.bw-cf .bw-cf-danger { color: #fff; background: #c75450; border-color: transparent; }
+.bw-cf-footer { display: flex; align-items: center; gap: .5rem; padding-bottom: .2rem; }
+.bw-cf-spacer { flex: 1; }
+.bw-cf-info, .bw-cf-notice { margin: 0; color: var(--vscode-descriptionForeground); overflow-wrap: anywhere; }
+.bw-cf-notice { color: var(--vscode-errorForeground, #f85149); } .bw-cf-notice:empty { display: none; }

@@ -18,13 +18,25 @@ const nop = () => ({dispose() {}});
 const delay = (ms:number) => new Promise<void>(r=>setTimeout(r,ms));
 async function until(f: () => boolean) { const end = Date.now()+5000; while (!f()) { if (Date.now()>end) throw Error('Expected event did not arrive'); await delay(25); } }
 
-test('all repository panels share at most two direct Git subprocess slots, even when a queued task fails', async () => {
+test('all repository panels share at most four direct Git subprocess slots, even when a queued task fails', async () => {
   const slots = new GitSlots(); let jobs=0, high=0; const order:number[]=[];
   const results=await Promise.allSettled(Array.from({length:9},(_,i)=>slots.run(async()=>{
     high=Math.max(high,++jobs); order.push(i);
     try { await delay(6); if (i===2) throw Error('test'); return i; } finally {jobs--;}
   })));
-  assert.equal(high,2); assert.equal(results.filter(r=>r.status==='fulfilled').length,8); assert.deepEqual(order,[0,1,2,3,4,5,6,7,8]);
+  assert.equal(high,4); assert.equal(results.filter(r=>r.status==='fulfilled').length,8); assert.deepEqual(order,[0,1,2,3,4,5,6,7,8]);
+});
+
+test('a priority read (a clicked diff) uses the reserved slot or jumps the queue, never waiting behind background refreshes', async () => {
+  const slots = new GitSlots(); const started: string[] = []; const release: (() => void)[] = [];
+  const job = (name: string) => () => new Promise<void>(resolve => { started.push(name); release.push(resolve); });
+  const bg = ['bg1', 'bg2', 'bg3', 'bg4', 'bg5', 'bg6'].map(n => slots.run(job(n)));
+  await delay(5); assert.deepEqual(started, ['bg1', 'bg2', 'bg3', 'bg4']);
+  const urgent = slots.run(job('diff'), true); await delay(5); assert.deepEqual(started, ['bg1', 'bg2', 'bg3', 'bg4', 'diff'], 'reserved slot starts the diff at once');
+  const urgent2 = slots.run(job('blame'), true); await delay(5); assert.equal(started.length, 5, 'only one reserved slot');
+  release.shift()!(); await delay(5); assert.equal(started[5], 'blame', 'a waiting priority read is served before queued background reads');
+  while (release.length) { release.shift()!(); await delay(5); }
+  await Promise.all([...bg, urgent, urgent2]); assert.deepEqual(started.slice(6), ['bg5', 'bg6']);
 });
 
 test('save events refresh only the owning worktree, not Git Log; switching roots keeps selection and metadata refresh explicit', async t => {

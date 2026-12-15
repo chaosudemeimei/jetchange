@@ -2,7 +2,7 @@ import { isUtf8 } from 'node:buffer';
 import { constants, type Stats } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { assertOid, type Repo } from '../git';
-import { changes, existingHeadTree, fields, leaf, parts, printable, validatePath, type Change } from './repository';
+import { changes, fields, leaf, parts, printable, validatePath, type Change } from './repository';
 
 export const diffByteLimit = 1 << 20;
 const local = { GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0' };
@@ -15,10 +15,13 @@ function text(bytes: Buffer, file: string): string {
   }
   return bytes.toString('utf8'); // Preserve BOM, line endings and the final newline on both sides.
 }
-async function headText(repo: Repo, file: string): Promise<string> {
-  const tree = await existingHeadTree(repo, local); if (!tree) return '';
-  // ls-tree resolves a literal path in the pinned HEAD, including mode and size, without reading other blobs.
-  const rows = fields(await repo.runBytes(['ls-tree', '--full-tree', '-zl', tree, '--', file], { env: local, maxBytes: 65536 }));
+/** HEAD version of one file as text ('' when HEAD or the path does not exist). Two Git calls: ls-tree, cat-file. */
+export async function headText(repo: Repo, file: string): Promise<string> {
+  validatePath(file);
+  // ls-tree resolves a literal path in HEAD, including mode and size, without reading other blobs. 128 = unborn HEAD.
+  const listing = await repo.result(['ls-tree', '--full-tree', '-zl', 'HEAD', '--', file], { env: local, maxBytes: 65536, accept: [128], priority: true });
+  if (listing.code) return '';
+  const rows = fields(listing.stdout);
   if (!rows.length) return '';
   const tab = rows[0].indexOf('\t');
   if (rows.length !== 1 || tab < 0 || rows[0].slice(tab + 1) !== file) throw new Error('Unexpected HEAD path in working diff.');
@@ -26,7 +29,7 @@ async function headText(repo: Repo, file: string): Promise<string> {
   if (type === 'tree') return ''; // A file replaced a directory of the same name.
   if (type !== 'blob' || !['100644', '100755'].includes(mode)) throw new Error('Working diffs require regular files, not symlinks or submodules.');
   bounded(Number(size));
-  return text(await repo.runBytes(['cat-file', 'blob', assertOid(oid)], { env: local, maxBytes: diffByteLimit }), file);
+  return text(await repo.runBytes(['cat-file', 'blob', assertOid(oid)], { env: local, maxBytes: diffByteLimit, priority: true }), file);
 }
 const sameFile = (a: Stats, b?: Stats) => b?.isFile() && a.dev === b.dev && a.ino === b.ino && a.size === b.size && a.ctimeMs === b.ctimeMs && a.mtimeMs === b.mtimeMs;
 async function diskText(repo: Repo, file: string): Promise<string> {

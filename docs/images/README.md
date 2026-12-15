@@ -1,15 +1,18 @@
 # Screenshots / 截图
 
-Put real screenshots here and reference them from the READMEs. Suggested files (PNG, about 1600 px wide, dark theme):
+These images are rendered from the extension's real webview code with a **fictional** demo project (no real repository, names or e-mail addresses):
 
-| File | What to capture |
+```sh
+npm run compile
+npm run screenshots      # needs Chrome or Edge; pass --browser <path> otherwise
+```
+
+| File | Shows |
 | --- | --- |
-| `commit-form.png` | Git Workbench sidebar: commit form with tracked and untracked groups, message and both buttons |
-| `changes-by-repository.png` | Changes by Repository with two repositories, colours and status badges |
-| `git-log.png` | Bottom Git Workbench panel: graph, Author/Date/Path dropdowns, commit details |
-| `merge.png` | Three-pane merge: Yours / Result / Theirs |
-| `status-bar.png` | Status bar items `⑂ Git` and `⑂ main ↑0 ↓0 · repo` |
+| `commit-form.png` | Commit form in the sidebar |
+| `git-log.png` | Bottom Git Log panel: graph, filters, commit details |
+| `merge.png` | Three-pane merge window |
 
-Remove private repository names, paths and e-mail addresses before committing a screenshot.
+The native Changes tree and the status bar cannot be rendered this way; add real captures by hand if you like, and remove private names, paths and e-mail addresses first.
 
-请把真实截图放在这里，并在 README 中引用。提交截图前请抹掉私有仓库名、路径和邮箱。
+以上图片由插件真实的界面代码配合**虚构**的示例项目渲染，不含任何真实仓库、姓名或邮箱。

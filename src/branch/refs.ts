@@ -13,9 +13,13 @@ const markers = ['rebase-apply/applying', 'rebase-merge', 'rebase-apply', 'MERGE
 const operations = ['am', 'rebase', 'rebase', 'merge', 'cherry-pick', 'revert', 'sequencer', 'bisect'] as const;
 export type Operation = typeof operations[number];
 
+const gitDirs = new WeakMap<Repo, Promise<string>>();
 export async function inProgress(repo: Repo): Promise<Operation | undefined> {
-  // The administrative directory belongs to this worktree, not necessarily <root>/.git.
-  const dir = (await repo.run(['rev-parse', '--absolute-git-dir'])).replace(/\r?\n$/, '');
+  // The administrative directory belongs to this worktree, not necessarily <root>/.git. It never changes for an open
+  // worktree, so it is read once; a failed read is not cached.
+  let pending = gitDirs.get(repo);
+  if (!pending) { pending = repo.run(['rev-parse', '--absolute-git-dir']).then(s => s.replace(/\r?\n$/, '')); gitDirs.set(repo, pending); pending.catch(() => gitDirs.delete(repo)); }
+  const dir = await pending;
   const found = await Promise.all(markers.map(async marker => {
     try { await lstat(path.join(dir, marker)); return true; }
     catch (e) { if ((e as NodeJS.ErrnoException).code === 'ENOENT') return false; throw e; }

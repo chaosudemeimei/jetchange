@@ -4,9 +4,13 @@ import * as path from 'node:path';
 import type { Host } from '../host';
 import type { Repo } from '../git';
 import { mountView } from '../view';
+import { uiLocale } from '../commit/composer';
 import { applyConfirmed, resultBytes } from './apply';
 import { isFromView, type ToView } from './protocol';
 import { conflicts, openConflict, unsupportedStages } from './session';
+import { openConflicts } from './conflicts';
+import { inProgress } from '../branch/refs';
+import { say } from '../i18n';
 
 const commandId = 'branchwork.resolveConflicts';
 const describe = (error: unknown) => error instanceof Error ? error.message : String(error);
@@ -53,14 +57,20 @@ export function registerMerge(host: Host): void {
       status.tooltip = 'Open the three-pane conflict editor'; status.show();
     }, () => { if (id === generation) status.hide(); }); }, 180);
   };
+  /** IDEA: Resolve Conflicts opens the Conflicts dialog (all files, Accept Yours / Theirs / Merge…, Continue / Abort). */
   const show = async () => {
     const repo = host.repo ?? await host.selectRepo(); if (!repo) return;
-    const entries = await conflicts(repo);
-    if (!entries.length) { void vscode.window.showInformationMessage('No unmerged index paths in this repository.'); return; }
-    const selected = entries.length === 1 ? entries[0] : (await vscode.window.showQuickPick(entries.map(c => ({ label: c.file, description: unsupportedStages(c), conflict: c })),
-      { title: 'Resolve Git Conflicts', placeHolder: 'Select an unmerged path', matchOnDescription: true }))?.conflict;
-    if (!selected) return;
-    const file = selected.file, key = repo.root + '\0' + file;
+    const [entries, op] = await Promise.all([conflicts(repo), inProgress(repo).catch(() => undefined)]);
+    if (!entries.length && !op) { void say.info(uiLocale() === 'zh-cn' ? '这个仓库没有冲突，也没有进行中的合并或变基。' : 'No conflicts and no merge or rebase in progress in this repository.'); return; }
+    await openConflicts(host, repo, file => openFile(repo, file));
+  };
+  /** The three-pane Merge Revisions window for one conflicted file. */
+  const openFile = async (repo: Repo, file: string) => {
+    const [selected] = await conflicts(repo, file);
+    if (!selected) throw new Error(uiLocale() === 'zh-cn' ? `${file} 已经没有冲突了。` : `${file} is no longer conflicted.`);
+    const reason = unsupportedStages(selected);
+    if (reason) throw new Error(uiLocale() === 'zh-cn' ? `${file} 不能用文本合并窗口处理（${reason}），请用“接受你的 / 接受他们的”。` : `${reason}: use Accept Yours or Accept Theirs for ${file}.`);
+    const key = repo.root + '\0' + file;
     const existing = panels.get(key); if (existing) { existing.reveal(); return; }
     if (opening.has(key)) return; opening.add(key);
     const guard = editorGuard(repo.workPath(file)); let transferred = false;
@@ -75,17 +85,17 @@ export function registerMerge(host: Host): void {
       const listener = panel.webview.onDidReceiveMessage(async (raw: unknown) => {
         if (closed) return;
         if (!isFromView(raw)) { send({ type: 'notice', message: 'Invalid or oversized draft. Nothing was written.' }); return; }
-        if (raw.type === 'ready') { send({ type: 'model', model: session.model }); return; }
+        if (raw.type === 'ready') { send({ type: 'model', model: { ...session.model, locale: uiLocale() } }); return; }
         if (busy) return; busy = true;
         try {
           check(); resultBytes(session, raw.parts);
-          const yes = 'Mark Resolved';
-          const answer = await vscode.window.showWarningMessage(`Mark ${file} as resolved?`, { modal: true,
-            detail: 'Write the displayed result to the working file and stage only this path. This does not continue, commit, or finish the Git operation.' }, yes);
+          const zh = uiLocale() === 'zh-cn', yes = zh ? '标记为已解决' : 'Mark Resolved';
+          const answer = await say.warn(zh ? `把 ${file} 标记为已解决？` : `Mark ${file} as resolved?`, { modal: true,
+            detail: zh ? '把显示的结果写入工作区文件，并只暂存这一个文件。不会继续合并、提交或结束 Git 操作。' : 'Write the displayed result to the working file and stage only this path. This does not continue, commit, or finish the Git operation.' }, yes);
           if (answer !== yes || closed) { send({ type: 'notice', message: 'Cancelled. The draft is unchanged.' }); return; }
           const applied = await host.runWrite(repo, () => applyConfirmed(session, raw.parts, check));
           if (applied.backup) host.log(`Merge recovery copy for ${file}: ${applied.backup}`);
-          host.refresh(); panel.dispose(); void vscode.window.showInformationMessage(`Marked ${file} resolved. No commit or continue was run.`);
+          host.refresh(); panel.dispose(); void say.info(`Marked ${file} resolved. No commit or continue was run.`);
         } catch (e) { host.refresh(); send({ type: 'notice', message: describe(e) }); }
         finally { busy = false; }
       });
@@ -93,7 +103,7 @@ export function registerMerge(host: Host): void {
       transferred = true; mountView(panel.webview, host.context.extensionUri, 'merge', 'Resolve Conflicts');
     } finally { opening.delete(key); if (!transferred) guard.dispose(); }
   };
-  host.context.subscriptions.push(status, host.onDidChange(refresh), vscode.commands.registerCommand(commandId, () => show().catch(e => vscode.window.showErrorMessage(describe(e)))),
+  host.context.subscriptions.push(status, host.onDidChange(refresh), vscode.commands.registerCommand(commandId, () => show().catch(e => say.error(describe(e)))),
     { dispose: () => { ++generation; if (timer) clearTimeout(timer); for (const panel of panels.values()) panel.dispose(); } });
   refresh();
 }

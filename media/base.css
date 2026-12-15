@@ -1,6 +1,14 @@
+@import url('./icons.css');
 @import url('./log.css');
 @import url('./merge.css');
 @import url('./commit.css');
+@import url('./untracked.css');
+@import url('./diff.css');
+@import url('./conflicts.css');
+@import url('./updateinfo.css');
+@import url('./push.css');
+@import url('./pull.css');
+@import url('./history.css');
 :root { color-scheme: light dark; }
 body { margin: 0; padding: .5rem .75rem; color: var(--vscode-foreground); background: var(--vscode-editor-background); font-family: var(--vscode-font-family, system-ui, sans-serif); font-size: var(--vscode-font-size, 13px); }
 h1,h2,h3 { font-size: 1rem; line-height: 1.45; }
@@ -10,3 +18,9 @@ button:disabled { cursor: default; opacity: .6; }
 :focus-visible { outline: 2px solid var(--vscode-focusBorder); outline-offset: -1px; }
 [hidden] { display: none !important; }
 code,pre { font-family: var(--vscode-editor-font-family,monospace); }
+/* IDEA's draggable divider (shared by webviews). */
+.bw-splitter { position: relative; cursor: col-resize; touch-action: none; user-select: none; background: transparent; }
+.bw-splitter::after { content: ''; position: absolute; inset: 0 2px; background: var(--vscode-panel-border, rgba(128,128,128,.35)); }
+.bw-splitter:hover::after, .bw-splitter-active::after, .bw-splitter:focus-visible::after { inset: 0 1px; background: var(--vscode-sash-hoverBorder, var(--vscode-focusBorder)); }
+.bw-splitter:focus-visible { outline: none; }
+.bw-resizing, .bw-resizing * { cursor: col-resize !important; user-select: none !important; }

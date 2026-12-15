@@ -87,7 +87,9 @@ class ReadRepo extends Repo {
     if (this.unborn && args[0] === 'symbolic-ref') return ok('refs/heads/main\n');
     if (this.unborn && args[0] === 'show-ref') return ok('', 1);
     if (args[0] === 'ls-tree') {
-      const file = args.at(-1); assert.deepEqual(args, ['ls-tree', '--full-tree', '-zl', tree, '--', file]);
+      // One call against HEAD itself: no separate rev-parse of HEAD^{tree}. 128 = unborn HEAD.
+      const file = args.at(-1); assert.deepEqual(args, ['ls-tree', '--full-tree', '-zl', 'HEAD', '--', file]);
+      if (this.unborn) return ok('', 128);
       const h = this.head; return !h || file !== h.path ? ok() : ok(nul([`${h.mode ?? '100644 blob'} ${blob}   ${h.size ?? h.bytes.length}\t${h.path}`]));
     }
     if (args[0] === 'cat-file') {
@@ -173,7 +175,7 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
   let provider!: Provider, decorations!: import('../src/commit/decorations').ChangesDecorations;
   const api = { EventEmitter: Emitter, Uri, TreeItem: class { constructor(readonly label: string, readonly collapsibleState: number) {} },
     ThemeIcon: Icon, ThemeColor: class { constructor(readonly id: string) {} }, TreeItemCollapsibleState: { Collapsed: 1, Expanded: 2, None: 0 }, TreeItemCheckboxState: { Unchecked: 0, Checked: 1 },
-    workspace: { textDocuments: dirty, notebookDocuments: [] },
+    workspace: { textDocuments: dirty, notebookDocuments: [], getConfiguration: () => ({ get: <T>(key: string, fallback: T) => (key === 'viewer' ? 'editor' : fallback) as T }) }, // the editor's diff path
     commands: { registerCommand: (id: string, fn: (...args: unknown[]) => Promise<void>) => handlers.set(id, fn), executeCommand: (...args: unknown[]) => {
       calls.push(args); if (args[0] === 'branchwork.push') { assert.equal(writeDepth, 0); if (pushFailure) throw Error('push refused'); return false; }
     } }, window: { tabGroups: { all: [] }, registerFileDecorationProvider: (p: typeof decorations) => { decorations = p; return { dispose() {} }; },
@@ -190,7 +192,7 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
   const shim = t.mock.method(Module.prototype, 'require', function(this: NodeJS.Module, id: string) {
     if (id === 'vscode') return api;
     if (id === './composer') return { registerComposer: (_: Host, cb: Callbacks) => { callbacks = cb;
-      return { open: async (separate?: boolean) => { opened.push({ separate, scope: await cb.read() }); }, refresh: () => { composerUpdates++; } }; } };
+      return { open: async (separate?: boolean) => { opened.push({ separate, scope: await cb.read() }); }, refresh: () => { composerUpdates++; }, resolve: () => undefined }; } };
     const mod = requireModule.call(this, id);
     if (id === './repository' && this.filename.endsWith(path.join('commit', 'index.js'))) return { ...mod,
       commitFiles: async (repo: Repo, rows: Change[], msg: string) => {
@@ -268,14 +270,14 @@ test('registered worktrees, checkboxes, file commands and composer keep selectio
   dirty.push({ uri: Uri.file(a.workPath(file)), isDirty: true }); await run('revertLocalChanges', moved); assert.match(errors.pop()!, /dirty editor/);
   await assert.rejects(callbacks.submit(scopeA, [moved.change], 'unsaved', false), /dirty editor/); dirty.length = 0;
   const click = item(moved).command!; assert.equal(click.command, 'branchwork.openWorkingDiff'); await handlers.get(click.command)!(...click.arguments!);
-  assert.deepEqual(docs, [{ name: 'HEAD-same.txt', text: 'HEAD A' }, { name: 'disk-same.txt', text: 'disk A' }]);
-  assert.deepEqual(calls.pop(), ['vscode.diff', docs[0], docs[1], `${file} (HEAD ↔ Working Tree)`, { preview: true }]);
-  const delay = gate(); a.pauseStatus = delay.wait; const late = run('openWorkingDiff', moved);
-  await run('activateCommitRepository', rb); assert.equal(host.repo, b); const other = await nested(); assert.equal(item(other).checkboxState, 0); delay.release(); await late;
-  assert.match(errors.pop()!, /view changed/); assert.equal(docs.length, 2); box(moved, 0); assert.equal(item(other).checkboxState, 0);
+  // Left: immutable HEAD snapshot. Right: the real working file, so the diff is editable like IDEA's.
+  assert.deepEqual(docs, [{ name: 'HEAD-same.txt', text: 'HEAD A' }]);
+  assert.deepEqual(calls.pop(), ['vscode.diff', docs[0], Uri.file(a.workPath(file)), `${file} (HEAD ↔ Working Tree)`, { preview: true }]);
+  await run('activateCommitRepository', rb); assert.equal(host.repo, b); const other = await nested(); assert.equal(item(other).checkboxState, 0);
+  await run('openWorkingDiff', moved); assert.match(errors.pop()!, /view changed/); assert.equal(docs.length, 1); box(moved, 0); assert.equal(item(other).checkboxState, 0);
   await assert.rejects(callbacks.submit(scopeA, [moved.change], 'wrong repo', false), /active worktree/);
-  selection.push(other); await run('openWorkingDiff', undefined); assert.match(errors.pop()!, /Select a changed file/); assert.equal(docs.length, 2);
-  await run('openWorkingDiff'); assert.deepEqual(docs.slice(2).map(d => d.text), ['HEAD B', 'disk B']);
+  selection.push(other); await run('openWorkingDiff', undefined); assert.match(errors.pop()!, /Select a changed file/); assert.equal(docs.length, 1);
+  await run('openWorkingDiff'); assert.deepEqual(docs.slice(1).map(d => d.text), ['HEAD B']); assert.deepEqual(calls.pop()?.[2], Uri.file(b.workPath(file)));
   await run('activateCommitRepository', ra); assert.equal(item(await nested()).checkboxState, 1);
   await assert.rejects(callbacks.submit(scopeA, [moved.change], 'switched back', false), /view changed/);
   const reload = gate(), started = gate(), saved = a.rows; a.rows = []; a.pauseStatus = reload.wait; a.statusStarted = started.release; host.refresh(); const obsolete = children(ra);

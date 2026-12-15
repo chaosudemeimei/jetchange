@@ -98,7 +98,7 @@ export async function openConflict(repo: Repo, file: string): Promise<Session> {
   const work = await image(repo.workPath(file), MAX_TEXT), current = normalized(work.bytes);
   const readStage = async (s?: Stage) => s ? normalized(await repo.runBytes(['cat-file', 'blob', s.oid], { maxBytes: MAX_TEXT })) : normalized(Buffer.alloc(0));
   const [base, ours, theirs] = await Promise.all([readStage(c.stages[1]), readStage(c.stages[2]), readStage(c.stages[3])]);
-  const model = await planMerge(repo, file, { yours: ours.text, theirs: theirs.text, base: base.text }, current.text, attrs.size);
+  const model = { ...await planMerge(repo, file, { yours: ours.text, theirs: theirs.text, base: base.text }, current.text, attrs.size), base: base.text };
   const session = { repo, file, mode: c.stages[2]!.mode, indexFile, indexStamp, work, attrs: attrs.raw, markerSize: attrs.size,
     crlf: current.crlf || (!current.text.includes('\n') && (attrs.eol === 'crlf' || ours.crlf)), model };
   await checkWork(session); await checkIndex(session);

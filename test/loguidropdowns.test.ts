@@ -87,7 +87,9 @@ test('shipped commit detail distinguishes subject/body/MR/identity/local time/pa
   assert.equal(find('bw-detail-reference').textContent,'group/demo!42'); assert.ok(!v.root.all().some(n=>n.tag==='img'));
   assert.equal(find('bw-detail-author').tag,'strong'); assert.equal(find('bw-detail-email').textContent,'<author@example.test>');
   assert.equal(find('bw-detail-time').tag,'time'); assert.equal(find('bw-detail-time').textContent,'2026-12-08 16:34:10'); assert.equal(find('bw-detail-zone').textContent,'UTC+08:00');
-  assert.equal(find('bw-detail-badge').textContent,'M'); assert.equal(find('bw-detail-name').textContent,'Parser.java'); assert.equal(find('bw-detail-directory').textContent,'client/src/demo/');
+  assert.equal(find('bw-detail-badge').textContent,'M'); assert.equal(find('bw-detail-name').textContent,'Parser.java');
+  // IDEA's changes tree: the repository, then the folder chain joined into one row, each with its file count.
+  const folders=v.root.all().filter(n=>n.className==='bw-detail-folder-name').map(n=>n.textContent); assert.equal(folders.at(-1),'client/src/demo'); assert.equal(find('bw-detail-directory').textContent,'1 file');
   assert.equal(find('bw-detail-file').dataset.status,'modified'); find('bw-detail-file').click(); assert.deepEqual(v.requests.at(-1),{type:'diff',rev:2,oid,parent:0,file:0});
   find('bw-detail-revision').click(); assert.deepEqual(v.requests.at(-1),{type:'copyRevision',rev:2,oid});
   v.get(n=>n.attrs['aria-label']==='Comparison parent').change('1'); assert.deepEqual(v.requests.at(-1),{type:'select',rev:2,oid,parent:1});

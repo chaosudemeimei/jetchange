@@ -35,6 +35,44 @@ export async function blameLine(repo: Repo, file: string, line: number, text: st
   return { oid: assertOid(header[1]), file: safeRelative(origin), author, time };
 }
 
+/**
+ * Blame every line of the editor text in one Git call, so moving the cursor needs no further Git process.
+ * Returns final line number (1-based) → attribution. Lines not committed yet are absent.
+ */
+export async function blameFile(repo: Repo, file: string, text: string, current = () => true): Promise<Map<number, Attribution> | undefined> {
+  safeRelative(file);
+  if (!text || Buffer.byteLength(text) > BLAME_BYTES || text.includes('\0')) return;
+  if ((await checkedFile(repo.root, file)).stat.size > BigInt(BLAME_BYTES) || !current()) return;
+  // VS Code removes the encoding BOM from getText(); Git includes it in the first line of a UTF-8 blob.
+  const sample = await openChecked(repo.root, file, BLAME_BYTES, false, 3);
+  try { if (!text.startsWith('\ufeff') && sample.bytes.equals(Buffer.from([0xef, 0xbb, 0xbf]))) text = '\ufeff' + text; }
+  finally { await sample.handle.close(); }
+  // Index check and blame run in parallel: one round trip of latency, not two.
+  const [index, output] = await Promise.all([
+    repo.run(['ls-files', '--stage', '-z', '--', file], { ...gitRead, maxBytes: 8192, priority: true }),
+    repo.result(['-c', 'core.quotePath=false', 'blame', '--no-textconv', '--encoding=UTF-8', '--porcelain', '--contents', '-', '--', file],
+      { ...gitRead, timeoutMs: 15000, input: text, maxBytes: 32 << 20, accept: [128], priority: true })
+  ]);
+  if (!/^100(?:644|755) [a-f0-9]+ 0\t/.test(index) || index.slice(index.indexOf('\t') + 1) !== `${file}\0` || output.code !== 0 || !current()) return;
+  const lines = new Map<number, Attribution>(), commits = new Map<string, { author?: string; time?: number; file?: string }>();
+  let oid = '', at = 0;
+  for (const raw of output.stdout.toString('utf8').split('\n')) {
+    if (raw.startsWith('\t')) {
+      const info = commits.get(oid);
+      if (at && info?.author && info.file && Number.isFinite(info.time) && !/^0+$/.test(oid)) lines.set(at, { oid, file: info.file, author: info.author, time: info.time! });
+      continue;
+    }
+    const header = /^([0-9a-f]{40}|[0-9a-f]{64}) \d+ (\d+)(?: \d+)?$/.exec(raw);
+    if (header) { oid = header[1]; at = Number(header[2]); if (!commits.has(oid)) commits.set(oid, {}); continue; }
+    const space = raw.indexOf(' '), keyName = raw.slice(0, space), value = raw.slice(space + 1), info = commits.get(oid);
+    if (!info || space < 0) continue;
+    if (keyName === 'author') info.author = value;
+    else if (keyName === 'author-time') info.time = Number(value) * 1000;
+    else if (keyName === 'filename') info.file = safeRelative(value);
+  }
+  return lines;
+}
+
 interface Identity { name: string; email: string; date: string }
 export interface CommitInfo { oid: string; author: Identity; committer: Identity; parents: string[]; message: string }
 function identity(value: string): Identity {

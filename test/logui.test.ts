@@ -53,18 +53,20 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
   const doc = (uri: Uri) => ({ uri, isDirty: true, isClosed: false });
   const docs: ReturnType<typeof doc>[] = [], notes: ReturnType<typeof doc>[] = [], tabs: { isDirty: boolean; input: { modified: Uri } }[] = [];
   let approve = true, beforeWrite: (() => void) | undefined, writes = 0, choice: Repo | undefined, mount!: (v: typeof view) => void;
-  const host = { repo: a, context: { extensionUri: new Uri(a.root), subscriptions: [] }, onDidChange: changed.listen,
+  const host = { repo: a, repos: [a, b], context: { extensionUri: new Uri(a.root), subscriptions: [] }, onDidChange: changed.listen,
     selectRepo: async () => { if (choice) host.repo = choice; return choice; },
     runWrite: async (repo: Repo, job: () => Promise<unknown>) => { assert.equal(repo, host.repo); writes++; beforeWrite?.(); return job(); }, log: () => {} };
   const api = { Uri, env: { clipboard: { writeText: async (id: string) => { copied.push(id); } } }, workspace: { isTrusted: true,
     getConfiguration: (section: string) => ({ get: (key: string, fallback: boolean) => {
+      if (section + '.' + key === 'branchwork.language') return 'en'; // the Log's display language
       assert.equal(section + '.' + key, 'branchwork.log.openOnStartup'); assert.equal(fallback, true); return startup ?? fallback;
-    } }), textDocuments: docs, notebookDocuments: notes }, window: { tabGroups: { all: [{ tabs }] },
+    } }), textDocuments: docs, notebookDocuments: notes }, window: { tabGroups: { all: [{ tabs }] }, // The Git Log repository picker (several may be chosen): pick `choice` alone.
+      showQuickPick: async (items: { repo?: unknown }[]) => items.filter(i => i.repo === choice),
     registerWebviewViewProvider: (_id: string, provider: { resolveWebviewView: typeof mount }, options: { webviewOptions: { retainContextWhenHidden: boolean } }) => {
       assert.ok(options.webviewOptions.retainContextWhenHidden); mount = provider.resolveWebviewView;
     }, showWarningMessage: (_title: string, _options: unknown, button: string) => { prompts.push(button); return approve ? button : undefined; },
     showInputBox: () => 'created-with-dirty-editor' }, commands: {
-    registerCommand: (id: string, job: () => Promise<void>) => { assert.equal(id, 'branchwork.showLog'); manualShow = job; },
+    registerCommand: (id: string, job: () => Promise<void>) => { if (id === 'branchwork.showLog') manualShow = job; },
     executeCommand: async (...args: unknown[]) => { focusCalls.push(args); } } };
   const original = Module.prototype.require;
   const shim = t.mock.method(Module.prototype, 'require', function(this: NodeJS.Module, id: string) { return id === 'vscode' ? api : original.call(this, id); });
@@ -135,9 +137,14 @@ test('registered Log host: scope, draft lifetime and dirty editor checks', async
     const rev = state().rev; await send({ type: 'copyRevision', rev, oid: tip });
     await send({ type: 'copyRevision', rev, oid: first }); assert.match(last('notice').text, /outside this log view/); assert.deepEqual(copied, [tip]);
     await changed.fire(); assert.deepEqual(state().filters, filters); assert.ok(state().rev > rev);
-    await send({ type: 'copyRevision', rev, oid: tip }); assert.match(last('notice').text, /log changed/); assert.deepEqual(copied, [tip]);
-    await send({ type: 'query', rev, ref: '', search: '' }); assert.match(last('notice').text, /log changed/);
-    await send({ type: 'more', rev }); assert.match(last('notice').text, /log changed/); assert.deepEqual(state().rows.map(r => r.oid), [tip]);
+    // After a refresh: copying a commit that is still shown is harmless and proceeds; a stale filter is refused
+    // (never applied to a different snapshot); superseded paging/selection is dropped without an alarming notice.
+    await send({ type: 'copyRevision', rev, oid: tip }); assert.deepEqual(copied, [tip, tip]);
+    await send({ type: 'copyRevision', rev, oid: first }); assert.match(last('notice').text, /no longer shown|outside this log view/); assert.deepEqual(copied, [tip, tip]);
+    await send({ type: 'query', rev, ref: '', search: '' }); assert.match(last('notice').text, /refreshed while this filter/); assert.deepEqual(state().filters, filters);
+    const notices = out.filter(m => m.type === 'notice').length;
+    await send({ type: 'more', rev }); await send({ type: 'select', rev, oid: tip, parent: 0 });
+    assert.equal(out.filter(m => m.type === 'notice').length, notices, 'no notice for superseded requests'); assert.deepEqual(state().rows.map(r => r.oid), [tip]);
     const q = clearedQuery(state(), 'search'); assert.deepEqual(await query(q.ref, q.search, q.filters), [tip, first]); assert.equal(state().filters.path, 'work');
     assert.deepEqual(await query('refs/tags/release', '', { ...filters, path: 'no such file' }), []); assert.equal(state().more, false);
     const clear = clearedQuery(state()); assert.deepEqual(await query(clear.ref, clear.search, clear.filters), [tip, first]); assert.deepEqual(activeScopes(state()), []);

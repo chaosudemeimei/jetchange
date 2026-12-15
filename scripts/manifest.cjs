@@ -28,9 +28,14 @@ const c = {
   } },
   keybindings: [['branchwork.commit', 'ctrl+k', 'cmd+k'], ['branchwork.push', 'ctrl+shift+k', 'cmd+shift+k'], ['branchwork.updateProject', 'ctrl+t', 'cmd+t'],
     ['branchwork.showLog', 'alt+9', 'cmd+9'], ['branchwork.branches', 'ctrl+shift+`', 'ctrl+shift+`'], ['branchwork.gitMenu', 'alt+`', 'ctrl+v']]
-    .map(([command, key, mac]) => ({ command, key, mac, when: keyboard }))
+    .map(([command, key, mac]) => ({ command, key, mac, when: keyboard })).concat(
+    // IDEA in the Changes view: Ctrl+D Show Diff, Ctrl+Alt+Z Rollback. In the editor, Ctrl+Alt+Z rolls back the open file.
+    // (The commit form handles both keys itself; the editor keeps its own Ctrl+D.)
+    { command: 'branchwork.openWorkingDiff', key: 'ctrl+d', mac: 'cmd+d', when: `${keyboard} && focusedView == 'branchwork.changes'` },
+    { command: 'branchwork.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', when: `${keyboard} && focusedView == 'branchwork.changes'` },
+    { command: 'branchwork.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', args: { editor: true }, when: `${keyboard} && editorTextFocus && resourceScheme == 'file' && !editorReadonly` })
 };
-for (const mod of ['commit', 'log', 'merge', 'insight', 'branch', 'tools']) {
+for (const mod of ['commit', 'log', 'merge', 'insight', 'branch', 'tools', 'history', 'repo']) {
   const f = JSON.parse(fs.readFileSync(path.join(root, 'src', mod, 'contributions.json'), 'utf8'));
   c.commands.push(...f.commands); c.viewsWelcome.push(...(f.viewsWelcome || []));
   for (const k of ['views', 'menus']) for (const [id, items] of Object.entries(f[k] || {})) (c[k][id] ??= []).push(...items);

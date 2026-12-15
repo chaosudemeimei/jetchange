@@ -29,7 +29,10 @@ body:has(> #app.bw-log) { padding: 0; }
 .bw-log .log-status, .bw-log .log-alert, .bw-log .log-recovery { overflow-wrap: anywhere; max-height: 5em; overflow: auto; white-space: pre-wrap; }
 .bw-log :is(.log-status,.log-alert,.log-recovery):empty { display: none; }
 .bw-log .log-alert { color: var(--vscode-errorForeground); }
-.bw-log .log-layout { display: grid; grid-template-areas: 'scopes graph details'; grid-template-columns: var(--log-rail-width, clamp(8.5rem, 16vw, 14rem)) minmax(0, 3fr) minmax(13rem, 1.6fr); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.bw-log .log-layout { display: grid; grid-template-areas: 'scopes split1 graph split2 details'; grid-template-columns: var(--log-rail-width, clamp(8.5rem, 16vw, 14rem)) 5px minmax(0, 1fr) 5px var(--log-detail-width, clamp(13rem, 36%, 40rem)); grid-template-rows: minmax(0, 1fr); flex: 1; min-height: 0; }
+.bw-log .log-split-rail { grid-area: split1; } .bw-log .log-split-details { grid-area: split2; }
+.bw-log.scopes-collapsed .log-split-rail { display: none; }
+.bw-log.scopes-collapsed .log-layout { grid-template-columns: 0 0 minmax(0, 1fr) 5px var(--log-detail-width, clamp(13rem, 36%, 40rem)); }
 .bw-log.scopes-collapsed { --log-rail-width: 0px; }
 .bw-log .log-scope-select, .bw-log.scopes-collapsed .log-scopes { display: none; }
 .bw-log.scopes-collapsed .log-scope-select { display: block; }
@@ -107,7 +110,8 @@ body:has(> #app.bw-log) { padding: 0; }
 .bw-log .log-menu button { background: transparent; border: 1px solid transparent; color: inherit; text-align: start; padding: 3px 8px; }
 .bw-log .log-menu button:is(:hover,:focus) { color: var(--vscode-menu-selectionForeground); background: var(--vscode-menu-selectionBackground); }
 @media (max-width: 820px) {
-  .bw-log { --log-rail-width: 0px; }
+  .bw-log .log-layout { grid-template-columns: 0 0 minmax(0, 1fr) 5px var(--log-detail-width, clamp(13rem, 36%, 40rem)); }
+  .bw-log .log-split-rail { display: none; }
   .bw-log .log-scopes, .bw-log .log-scope-toggle { display: none; }
   .bw-log .log-scope-select { display: block; }
   .bw-log .log-subject { max-width: 30ch; }
@@ -115,8 +119,119 @@ body:has(> #app.bw-log) { padding: 0; }
 }
 @media (max-width: 580px) {
   .bw-log .log-layout { grid-template-areas: 'graph' 'details'; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
+  .bw-log .bw-splitter { display: none; }
   .bw-log .log-details { border-inline-start: none; border-top: 1px solid var(--vscode-panel-border); }
   .bw-log .log-field { flex-basis: 15ch; }
   .bw-log .log-tools select { max-width: 80%; }
   .bw-log :is(td,th):nth-child(3), .bw-log :is(td,th):nth-child(4) { display: none; } /* Author and date remain in commit details. */
 }
+/* The dividers draw the pane borders. */
+.bw-log .log-layout > .log-scopes { border-inline-end: none; } .bw-log .log-layout > .log-details { border-inline-start: none; }
+
+/* ===== IDEA look (Git tool window): compact toolbar, branch tree, label icons, relative times, changes tree ===== */
+.bw-log .log-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bw-log .log-tools.log-compact { flex-wrap: nowrap; align-items: center; gap: 2px; overflow: visible; max-height: none; padding: 2px 0; border-bottom: 1px solid var(--vscode-panel-border, rgba(128,128,128,.3)); }
+.bw-log .log-compact > button, .bw-log .log-compact .log-choice-trigger, .bw-log .log-compact select { height: 24px; padding: 0 7px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--vscode-foreground); white-space: nowrap; }
+.bw-log .log-compact > button:hover, .bw-log .log-compact .log-choice-trigger:hover, .bw-log .log-compact select:hover { background: var(--vscode-toolbar-hoverBackground, rgba(90,93,94,.31)); }
+.bw-log .log-compact .log-choice-trigger[aria-expanded='true'] { background: var(--vscode-toolbar-activeBackground, rgba(99,102,103,.31)); }
+.bw-log .log-compact .log-field { display: flex; align-items: center; flex: 0 1 auto; min-width: 0; }
+.bw-log .log-compact .log-field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bw-log .log-compact .log-search { flex: 0 1 18rem; min-width: 9rem; margin: 0 4px; }
+.bw-log .log-compact .log-search input { height: 24px; padding: 0 6px 0 22px; border-radius: 4px; background-color: var(--vscode-input-background); }
+.bw-log .log-compact .log-search::before { content: '⌕'; position: absolute; margin-inline-start: 7px; color: var(--vscode-descriptionForeground); pointer-events: none; }
+.bw-log .log-compact .log-search { position: relative; }
+.bw-log .log-compact .log-field:has(input[type='date']) input { height: 24px; }
+.bw-log .log-icon-button { min-width: 26px; font-size: 1.05em; }
+.bw-log .log-applied { font-size: .92em; min-height: 0; }
+.bw-log .log-applied > span:only-child { display: none; }
+/* Branch tree */
+.bw-log .log-scopes { padding: 2px 2px 6px; }
+.bw-log .log-scopes h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.bw-log .log-rail-search { width: 100%; box-sizing: border-box; height: 24px; margin: 2px 0 4px; padding: 0 6px; border-radius: 4px; }
+.bw-log .log-scopes summary { padding: 2px 4px; color: var(--vscode-foreground); list-style-position: inside; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bw-log .log-scopes summary:hover { background: var(--vscode-list-hoverBackground); }
+.bw-log .log-scopes button { display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px; border-radius: 3px; }
+.bw-log .log-scopes details > button { padding-inline-start: 1.5em; }
+.bw-log .log-scopes .log-subgroup { margin-inline-start: 1em; }
+.bw-log .log-scopes .log-subgroup > button { padding-inline-start: 1.6em; }
+.bw-log .log-scopes button[aria-pressed='true'] { border-inline-start: 0; font-weight: 600; }
+/* Label icons (IDEA): yellow = HEAD / current branch, green = local, purple = remote, orange = tag */
+.bw-log .log-tag-icon { flex: none; }
+.bw-log .log-tag { fill-rule: evenodd; stroke: rgba(0,0,0,.35); stroke-width: .6; }
+.bw-log .log-tag-head { fill: #e5b84a; } .bw-log .log-tag-local { fill: #62b543; } .bw-log .log-tag-remote { fill: #9a7bd6; } .bw-log .log-tag-tag { fill: #e08855; }
+/* Commit rows */
+.bw-log :is(td,th) { height: 24px; padding: 0 6px; }
+.bw-log td.log-summary { width: 100%; max-width: 0; }
+.bw-log .log-cell { display: flex; align-items: center; min-width: 0; gap: 6px; }
+.bw-log .log-cell .log-subject { flex: 1 1 auto; min-width: 0; max-width: none; padding: 0 2px; font-weight: 400; }
+.bw-log .log-current .log-subject { font-weight: 400; }
+.bw-log .log-refs { flex: 0 1 auto; display: inline-flex; align-items: center; justify-content: flex-end; gap: 10px; max-width: 55%; min-width: 0; overflow: hidden; color: var(--vscode-foreground); }
+.bw-log .log-ref { display: inline-flex; align-items: center; gap: 3px; min-width: 0; white-space: nowrap; }
+.bw-log .log-ref > span { overflow: hidden; text-overflow: ellipsis; }
+.bw-log .log-ref-head > span { font-weight: 600; }
+.bw-log td.log-author { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; }
+.bw-log td.log-when { min-width: 9ch; text-align: start; }
+.bw-log tbody tr { cursor: default; }
+.bw-log tbody tr:hover { background: var(--vscode-list-hoverBackground); }
+.bw-log tbody tr.log-current { background: var(--vscode-list-inactiveSelectionBackground); }
+.bw-log .log-scroll:focus-within tbody tr.log-current { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.bw-log .log-scroll:focus-within tbody tr.log-current td { color: inherit; }
+.bw-log tr.log-merge .log-subject, .bw-log tr.log-merge td.log-author, .bw-log tr.log-merge td.log-when { color: var(--vscode-disabledForeground, var(--vscode-descriptionForeground)); }
+.bw-log .log-subject:focus-visible { outline-offset: -1px; }
+/* Context menu at the pointer */
+.bw-log .log-menu { position: fixed; inset: auto; z-index: 10; min-width: 15rem; max-height: calc(100vh - 8px); border-radius: 5px; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.bw-log .log-menu p { margin: 2px 8px 4px; color: var(--vscode-descriptionForeground); font-size: .9em; }
+.bw-log .log-menu button { padding: 3px 14px; border-radius: 3px; }
+/* Details: changes tree on top, commit info below (IDEA) */
+.bw-log .bw-detail { display: flex; flex-direction: column; gap: 0; padding: 0; min-height: 100%; }
+.bw-detail-changes { flex: 1 1 auto; padding: .3em 0 .6em; }
+.bw-detail-changes-head { display: flex; align-items: center; justify-content: space-between; gap: .5em; flex-wrap: wrap; padding: 0 .2em .2em; }
+.bw-detail-changes-head .bw-detail-section { margin: 0; font-size: 1em; }
+.bw-log .bw-detail-tree, .bw-log .bw-detail-group { list-style: none; margin: 0; padding: 0; }
+.bw-log .bw-detail-tree .bw-detail-folder, .bw-log .bw-detail-tree .bw-detail-file { display: flex; align-items: center; gap: 5px; width: 100%; height: 22px; padding: 0 6px; border: 0; border-radius: 3px; text-align: start; white-space: nowrap; color: var(--vscode-foreground); background: transparent; overflow: hidden; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file):hover { background: var(--vscode-list-hoverBackground); }
+.bw-detail-twisty { flex: none; width: 10px; color: var(--vscode-descriptionForeground); }
+.bw-detail-folder .bw-detail-twisty::before { content: '▾'; } .bw-detail-folder[aria-expanded='false'] .bw-detail-twisty::before { content: '▸'; }
+.bw-detail-icon { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.2; }
+.bw-detail-icon-repo { color: #5f8ad6; } .bw-detail-icon-folder { color: var(--vscode-descriptionForeground); } .bw-detail-icon-file { color: var(--bw-file-fg, var(--vscode-descriptionForeground)); }
+.bw-detail-folder-name { overflow: hidden; text-overflow: ellipsis; }
+.bw-log .bw-detail-tree .bw-detail-directory { flex: none; margin-inline-start: 4px; }
+.bw-log .bw-detail-tree .bw-detail-path { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex: 1 1 auto; }
+.bw-log .bw-detail-tree .bw-detail-name { font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+.bw-detail-file[data-status='deleted'] .bw-detail-name { text-decoration: line-through; }
+.bw-detail-from { color: var(--vscode-descriptionForeground); font-size: .9em; overflow: hidden; text-overflow: ellipsis; }
+.bw-log .bw-detail-tree .bw-detail-badge { flex: none; margin-inline-start: auto; border: 0; min-width: 1.2em; font-size: .8em; font-weight: 600; opacity: .8; }
+.bw-detail-tree [data-depth='1'] { padding-inline-start: 22px; } .bw-detail-tree [data-depth='2'] { padding-inline-start: 38px; } .bw-detail-tree [data-depth='3'] { padding-inline-start: 54px; }
+.bw-detail-tree [data-depth='4'] { padding-inline-start: 70px; } .bw-detail-tree [data-depth='5'] { padding-inline-start: 86px; } .bw-detail-tree [data-depth='6'] { padding-inline-start: 102px; }
+.bw-detail-tree [data-depth='7'] { padding-inline-start: 118px; } .bw-detail-tree [data-depth='8'] { padding-inline-start: 134px; } .bw-detail-tree [data-depth='9'] { padding-inline-start: 150px; }
+.bw-detail-tree [data-depth='10'] { padding-inline-start: 166px; } .bw-detail-tree [data-depth='11'] { padding-inline-start: 182px; } .bw-detail-tree [data-depth='12'] { padding-inline-start: 198px; }
+.bw-detail-info { flex: none; display: grid; gap: .55em; padding: .8em .4em 1em; border-top: 1px solid var(--vscode-panel-border, rgba(128,128,128,.35)); }
+.bw-detail-info .bw-detail-header { display: grid; gap: .2em; }
+.bw-log .bw-detail-info h2.bw-detail-subject { font-family: var(--vscode-editor-font-family, monospace); font-size: 1.02em; font-weight: 700; line-height: 1.4; }
+.bw-detail-info .bw-detail-body { font-family: var(--vscode-editor-font-family, monospace); font-size: .95em; }
+.bw-log .bw-detail-info .bw-detail-facts { display: block; border: 0; padding: 0; margin: 0; line-height: 1.6; }
+.bw-log .bw-detail-info .bw-detail-revision { padding: 0 .3em; border: 0; background: transparent; }
+.bw-detail-info .bw-detail-email { color: var(--vscode-textLink-foreground); }
+.bw-detail-branches { margin: 0; color: var(--vscode-descriptionForeground); }
+/* Tree indentation (more specific than the row rule). */
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='1'] { padding-inline-start: 22px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='2'] { padding-inline-start: 38px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='3'] { padding-inline-start: 54px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='4'] { padding-inline-start: 70px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='5'] { padding-inline-start: 86px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='6'] { padding-inline-start: 102px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='7'] { padding-inline-start: 118px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='8'] { padding-inline-start: 134px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='9'] { padding-inline-start: 150px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='10'] { padding-inline-start: 166px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='11'] { padding-inline-start: 182px; }
+.bw-log .bw-detail-tree :is(.bw-detail-folder,.bw-detail-file)[data-depth='12'] { padding-inline-start: 198px; }
+/* Windowed rendering needs an exact row height. */
+.bw-log tbody tr { height: 24px; }
+.bw-log tbody td { height: 24px; max-height: 24px; overflow: hidden; }
+.bw-log .log-cell .log-subject { height: 22px; line-height: 20px; padding-block: 0; }
+.bw-log tr.log-spacer td { padding: 0; height: auto; max-height: none; border: 0; }
+/* Multi-root log: one stripe color per repository (IDEA). */
+.bw-log td.log-graph[class*='log-rs'] { box-shadow: inset 3px 0 var(--bw-rs); }
+.bw-log .log-rs0 { --bw-rs: #4a8fd6; } .bw-log .log-rs1 { --bw-rs: #62b543; } .bw-log .log-rs2 { --bw-rs: #d18616; } .bw-log .log-rs3 { --bw-rs: #9a7bd6; }
+.bw-log .log-rs4 { --bw-rs: #cca700; } .bw-log .log-rs5 { --bw-rs: #c75450; } .bw-log .log-rs6 { --bw-rs: #2aa198; } .bw-log .log-rs7 { --bw-rs: #e08855; }

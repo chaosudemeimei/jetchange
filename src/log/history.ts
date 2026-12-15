@@ -1,6 +1,6 @@
 import { isUtf8 } from 'node:buffer';
 import { HEAD_SCOPE } from './panel';
-import { Repo, assertOid } from '../git';
+import { Repo, assertOid, assertRelativePath } from '../git';
 import { MAX_COMMITS, MAX_FILES, MAX_LANES, MAX_REFS, PAGE } from './protocol';
 import { EMPTY_FILTERS, localDayStart, queryText, validFilters, type LogFilters } from './filters';
 import type { Commit, Details, FileChange, Line, Ref, Row } from './protocol';
@@ -65,9 +65,13 @@ function readCommits(raw: string): Commit[] {
 export function scopeTips(snap: Snapshot, ref: string): string[] {
   if (ref === HEAD_SCOPE) return snap.head ? [snap.head] : [];
   if (!ref) return [...new Set([...snap.refs.map(r => r.oid), snap.head].filter(Boolean))];
-  const chosen = snap.refs.find(r => r.name === ref);
-  if (!chosen) throw new Error('The selected ref is not part of this repository snapshot.');
-  return [chosen.oid];
+  const tips: string[] = [];
+  for (const name of ref.split('\n')) {
+    const chosen = snap.refs.find(r => r.name === name);
+    if (!chosen) throw new Error('The selected ref is not part of this repository snapshot.');
+    tips.push(chosen.oid);
+  }
+  return [...new Set(tips)];
 }
 export async function page(repo: Repo, snap: Snapshot, ref: string, search: string, skip: number, count = PAGE, filters: LogFilters = EMPTY_FILTERS): Promise<{ commits: Commit[]; more: boolean; capped: boolean }> {
   if (!queryText(search) || !validFilters(filters) || !Number.isInteger(count) || count < 1 || count > PAGE || !Number.isInteger(skip) || skip < 0 || skip >= MAX_COMMITS) throw new Error('Invalid history query or page.');
@@ -80,6 +84,19 @@ export async function page(repo: Repo, snap: Snapshot, ref: string, search: stri
   if (!tips.length || end <= 0) return { commits: [], more: false, capped: false };
   const log = ['log', ...pretty, '--no-use-mailmap', '-z'];
   const input = (ids: string[]) => ({ env: offline, input: ids.map(assertOid).join('\n') + '\n', maxBytes: 4 << 20, timeoutMs: 15000 });
+  // IDEA's search box also takes a commit hash: a full or abbreviated hash that names a commit reachable from
+  // the scope shows that commit (other filters still apply to text searches only).
+  if (/^[0-9a-f]{4,64}$/i.test(search) && !author && !since && !until && !path) {
+    const hit = (await repo.result(['rev-parse', '--verify', '--quiet', '--end-of-options', `${search}^{commit}`], { env: offline, accept: [1, 128] })).stdout.toString('utf8').trim();
+    if (/^[0-9a-f]{40,64}$/.test(hit)) {
+      const reachable = tips.includes(hit) || (await Promise.all(tips.slice(0, 64).map(t => repo.result(['merge-base', '--is-ancestor', hit, t], { env: offline, accept: [1, 128] })))).some(r => r.code === 0);
+      if (reachable) {
+        if (skip) return { commits: [], more: false, capped: false };
+        const objects = await repo.run([...log, '--no-walk=unsorted', commitFormat, '--stdin', '--'], input([hit]));
+        return { commits: readCommits(objects), more: false, capped: false };
+      }
+    }
+  }
   const walk = (format: string, offset: number, limit: number) => repo.run([...log, '--topo-order', format,
     `--skip=${offset}`, `--max-count=${limit}`, '--fixed-strings', '--regexp-ignore-case',
     ...(search ? [`--grep=${search}`] : []), ...(author ? [`--author=${author}`] : []),
@@ -150,14 +167,19 @@ export function graph(commits: readonly Commit[], filtered = false): Row[] {
 interface Side { mode: string; oid: string }
 export interface Entry extends FileChange { old: Side; next: Side }
 export interface Selection { detail: Details; entries: Entry[] }
-export async function selectCommit(repo: Repo, id: string, parent = 0): Promise<Selection> {
+/** `known`: the parents shown in the log row, so the message and the file list are read at the same time. */
+export async function selectCommit(repo: Repo, id: string, parent = 0, known?: readonly string[]): Promise<Selection> {
   assertOid(id);
+  const tree = (ps: readonly string[]) => repo.runBytes(['diff-tree', '--no-commit-id', '--no-ext-diff', '--no-textconv', '--raw', '--no-abbrev', '--find-renames', '-l256', '-r', '-z', ...(ps.length ? [ps[parent], id] : ['--root', id]), '--'], { env: offline, maxBytes: 4 << 20 });
+  const early = known && Number.isInteger(parent) && parent >= 0 && parent < Math.max(1, known.length) ? tree(known) : undefined;
+  early?.catch(() => { /* checked below */ });
   const raw = await repo.run(['show', ...pretty, '--format=format:%H%x00%P%x00%an <%ae>%x00%ct%x00%B%x00', id, '--'], { env: offline, maxBytes: 512 * 1024 });
   const f = commitFields(raw);
   if (f.length !== 5 || f[0] !== id) throw new Error('Expected exactly the selected commit.');
   const ps = parents(f[1]);
   if (!Number.isInteger(parent) || parent < 0 || parent >= Math.max(1, ps.length)) throw new Error('Invalid comparison parent.');
-  const bytes = await repo.runBytes(['diff-tree', '--no-commit-id', '--no-ext-diff', '--no-textconv', '--raw', '--no-abbrev', '--find-renames', '-l256', '-r', '-z', ...(ps.length ? [ps[parent], id] : ['--root', id]), '--'], { env: offline, maxBytes: 4 << 20 });
+  // Only use the early read when the log's parents are the commit's real parents.
+  const bytes = early && known!.join() === ps.join() ? await early : await tree(ps);
   if (!isUtf8(bytes)) throw new Error('This change contains a filename that is not UTF-8.');
   const tokens = fields(bytes.toString('utf8'), 1), entries: Entry[] = [];
   let pos = 0;
@@ -173,14 +195,79 @@ export async function selectCommit(repo: Repo, id: string, parent = 0): Promise<
 export async function diffSides(repo: Repo, selection: Selection, index: number): Promise<[string, string]> {
   const entry = selection.entries[index];
   if (!Number.isInteger(index) || !entry) throw new Error('Select a file from the displayed commit.');
-  const content = async (side: Side) => {
-    if (side.mode === '000000') return '';
-    if (side.mode === '160000') return `Subproject commit ${side.oid}\n`;
-    const size = Number((await repo.run(['cat-file', '-s', assertOid(side.oid)], { env: offline })).trim());
-    if (!Number.isSafeInteger(size) || size < 0 || size > 1 << 20) throw new Error('Text diffs are limited to 1 MiB per blob.');
-    const data = await repo.runBytes(['cat-file', 'blob', side.oid], { env: offline, maxBytes: 1 << 20 });
+  const special = (side: Side) => side.mode === '000000' ? '' : side.mode === '160000' ? `Subproject commit ${side.oid}\n` : undefined;
+  const wanted = [entry.old, entry.next].filter(s => special(s) === undefined).map(s => assertOid(s.oid));
+  // Both sides in one Git process (starting Git is the slow part on many Windows machines).
+  const blobs = wanted.length ? await readBlobs(repo, wanted, 1 << 20) : new Map<string, Buffer>();
+  const content = (side: Side) => {
+    const fixed = special(side); if (fixed !== undefined) return fixed;
+    const data = blobs.get(side.oid); if (!data) throw new Error('Not a regular text blob.');
     if (data.includes(0) || !isUtf8(data)) throw new Error('Binary or non-UTF-8 blob: text diff is not available.');
     return data.toString('utf8');
   };
-  return Promise.all([content(entry.old), content(entry.next)]);
+  return [content(entry.old), content(entry.next)];
+}
+/** Read several blobs with one `git cat-file --batch`; any blob larger than `limit` is refused. */
+export async function readBlobs(repo: Repo, oids: readonly string[], limit: number): Promise<Map<string, Buffer>> {
+  const unique = [...new Set(oids.map(assertOid))];
+  let out: Buffer;
+  try { out = await repo.runBytes(['cat-file', '--batch'], { env: offline, input: unique.map(o => o + '\n').join(''), maxBytes: unique.length * (limit + 256) }); }
+  catch (e) { if (e instanceof Error && /size limit/.test(e.message)) throw new Error('Text diffs are limited to 1 MiB per blob.'); throw e; }
+  const found = new Map<string, Buffer>(); let pos = 0;
+  for (let i = 0; i < unique.length; i++) {
+    const nl = out.indexOf(10, pos); if (nl < 0) throw new Error('Incomplete Git record.');
+    const m = /^([0-9a-f]{40,64}) (\S+) (\d+)$/.exec(out.subarray(pos, nl).toString('latin1'));
+    if (!m || m[1] !== unique[i]) throw new Error('Not a regular text blob.');
+    const size = Number(m[3]); if (m[2] !== 'blob') throw new Error('Not a regular text blob.');
+    if (size > limit) throw new Error('Text diffs are limited to 1 MiB per blob.');
+    if (nl + 1 + size > out.length) throw new Error('Incomplete Git record.');
+    found.set(m[1], out.subarray(nl + 1, nl + 1 + size)); pos = nl + 1 + size + 1;
+  }
+  return found;
+}
+
+/** Branches (local, then remote) that contain a commit, plus HEAD when it does; symbolic remote HEADs are skipped. */
+export async function containing(repo: Repo, oid: string): Promise<string[]> {
+  const [raw, ancestor] = await Promise.all([
+    repo.run(['for-each-ref', '--contains', oid, '--format=%(refname)%00%(symref)', 'refs/heads', 'refs/remotes'], { maxBytes: 1 << 20, timeoutMs: 20000 }),
+    repo.result(['merge-base', '--is-ancestor', oid, 'HEAD'], { accept: [1, 128] })]);
+  const names = raw.split('\n').map(l => l.split('\0')).filter(([ref, sym]) => ref && !sym).map(([ref]) => ref);
+  const local = names.filter(n => n.startsWith('refs/heads/')).map(n => n.slice('refs/heads/'.length)).sort();
+  const remote = names.filter(n => n.startsWith('refs/remotes/')).map(n => n.slice('refs/remotes/'.length)).sort();
+  const head = ancestor.code === 0;
+  return [...(head ? ['HEAD'] : []), ...local, ...remote].slice(0, 500);
+}
+
+/**
+ * IDEA "Show History for Selection": commits that changed lines `from`..`to` of `path` (git log -L), newest first.
+ * -L forces patch output; each commit is introduced by a \x1e marker, so the first line after a marker is the
+ * header and everything until the next marker (the patch) is ignored.
+ */
+export async function lineHistory(repo: Repo, path: string, from: number, to: number): Promise<Commit[]> {
+  assertRelativePath(path);
+  if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || from < 1 || to < from || to - from > 100000) throw new Error('Select lines of the file first.');
+  const out = await repo.run(['log', '--encoding=UTF-8', '--no-notes', '--no-show-signature', `--max-count=${MAX_COMMITS}`,
+    '--format=format:%x1e%H%x00%P%x00%an <%ae>%x00%ct%x00%s', '-L', `${from},${to}:${path}`], { env: offline, maxBytes: 32 << 20 });
+  const commits: Commit[] = [];
+  for (const segment of out.split('\x1e')) {
+    const end = segment.indexOf('\n'), header = end < 0 ? segment : segment.slice(0, end);
+    if (!header) continue;
+    const f = header.split('\x00');
+    if (f.length === 5 && /^[0-9a-f]{40}$/.test(f[0])) commits.push({ oid: assertOid(f[0]), parents: parents(f[1]), author: f[2].slice(0, 1024), date: f[3], subject: f[4].slice(0, 4096) });
+  }
+  return commits;
+}
+/**
+ * IDEA's multi-root log: merge each repository's loaded commits, newest first. A repository that still has more
+ * commits limits what can be shown: anything older than its oldest loaded commit waits for the next page.
+ * Returns the merged commits (tagged with their repository index) and, per commit, the owning list index.
+ */
+export function mergeLogs(lists: readonly { commits: readonly Commit[]; more: boolean }[], max: number): { commits: Commit[]; owner: Map<string, number>; more: boolean } {
+  let cutoff = -Infinity;
+  for (const l of lists) if (l.more && l.commits.length) cutoff = Math.max(cutoff, Date.parse(l.commits[l.commits.length - 1].date));
+  const merged: Commit[] = [], owner = new Map<string, number>();
+  lists.forEach((l, i) => { for (const c of l.commits) if (!owner.has(c.oid) && Date.parse(c.date) >= cutoff) { owner.set(c.oid, i); merged.push({ ...c, repo: i }); } });
+  merged.sort((a, b) => Date.parse(b.date) - Date.parse(a.date) || (a.repo ?? 0) - (b.repo ?? 0));
+  const commits = merged.slice(0, max);
+  return { commits, owner, more: lists.some(l => l.more) && commits.length < max };
 }

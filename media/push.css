@@ -1,0 +1,57 @@
+/* Imported by media/base.css; local to IDEA's Push dialog webview. */
+.bw-ps { display: flex; flex-direction: column; gap: .45rem; height: calc(100vh - 1rem); max-width: 1180px; }
+.bw-ps h1 { margin: .2rem 0 0; font-size: 1.1em; font-weight: 600; }
+.bw-ps-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: .5rem; }
+.bw-ps-commits, .bw-ps-files { overflow: auto; border: 1px solid var(--vscode-panel-border, #555); border-radius: 3px; background: var(--vscode-sideBar-background, var(--vscode-editor-background)); user-select: none; padding: 2px 0; }
+.bw-ps-commits:focus { outline: none; }
+.bw-ps-meta { color: var(--vscode-descriptionForeground); font-size: .92em; }
+/* Repository rows */
+.bw-ps-dest { display: flex; align-items: center; gap: .35rem; min-height: 26px; padding: 0 .45rem; white-space: nowrap; overflow: hidden; cursor: default; }
+.bw-ps-dest:hover { background: var(--vscode-list-hoverBackground); }
+.bw-ps-dest.bw-ps-active { background: var(--vscode-list-inactiveSelectionBackground); }
+.bw-ps-dest input[type=checkbox] { flex: none; width: auto; margin: 0; }
+.bw-ps-dest select, .bw-ps-dest input[type=text] { height: 22px; padding: 0 .3rem; }
+.bw-ps-dest input[type=text] { flex: 0 1 11em; width: 11em; min-width: 6em; font-family: var(--vscode-editor-font-family, monospace); }
+.bw-ps-twisty { flex: none; width: 10px; color: var(--vscode-descriptionForeground); }
+.bw-ps-repo-icon { flex: none; width: 12px; height: 12px; border: 1.5px solid #5f8ad6; border-radius: 2px; box-sizing: border-box; }
+.bw-ps-branch { font-family: var(--vscode-editor-font-family, monospace); color: #62b543; }
+.bw-ps-new { padding: 0 .4rem; border-radius: 3px; color: #fff; background: #499c54; font-size: .85em; }
+.bw-ps-bad, .bw-ps-warn-inline { color: var(--vscode-errorForeground, #f85149); }
+/* Commit rows under the expanded repository */
+.bw-ps-commit { display: flex; align-items: center; gap: .45rem; height: 24px; padding: 0 .5rem 0 2.2rem; white-space: nowrap; cursor: default; }
+.bw-ps-commit:hover { background: var(--vscode-list-hoverBackground); }
+.bw-ps-selected, .bw-ps-selected:hover { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.bw-ps-selected .bw-ps-meta { color: inherit; opacity: .8; }
+.bw-ps-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--vscode-charts-blue, #3794ff); }
+.bw-ps-subject { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Files of the selected commit: IDEA's changes tree */
+.bw-ps-head { position: sticky; top: 0; padding: .3rem .5rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--vscode-sideBar-background, var(--vscode-editor-background)); border-bottom: 1px solid var(--vscode-panel-border, #555); }
+.bw-ps-pick { padding: .5rem; }
+.bw-ps-dir, .bw-ps-file { display: flex; align-items: center; gap: .4rem; height: 22px; padding: 0 .5rem; white-space: nowrap; }
+.bw-ps-dir-icon { flex: none; width: 13px; height: 9px; border: 1px solid var(--vscode-descriptionForeground); border-radius: 1px 3px 1px 1px; }
+.bw-ps-file-icon { flex: none; width: 9px; height: 11px; border: 1px solid currentColor; border-radius: 1px; opacity: .7; }
+.bw-ps-status { margin-inline-start: auto; font-size: .78em; font-weight: 700; opacity: .75; }
+.bw-ps-file.bw-ps-A { color: #62b543; } .bw-ps-file.bw-ps-M, .bw-ps-file.bw-ps-R, .bw-ps-file.bw-ps-T { color: #4a8fd6; }
+.bw-ps-file.bw-ps-D { color: var(--vscode-descriptionForeground); } .bw-ps-file.bw-ps-D > span:nth-child(2) { text-decoration: line-through; }
+.bw-ps-d1 { padding-left: 1.5rem; } .bw-ps-d2 { padding-left: 2.5rem; } .bw-ps-d3 { padding-left: 3.5rem; } .bw-ps-d4 { padding-left: 4.5rem; } .bw-ps-d5 { padding-left: 5.5rem; }
+.bw-ps-d6 { padding-left: 6.5rem; } .bw-ps-d7 { padding-left: 7.5rem; } .bw-ps-d8 { padding-left: 8.5rem; } .bw-ps-d9 { padding-left: 9.5rem; } .bw-ps-d10 { padding-left: 10.5rem; }
+/* Bottom */
+.bw-ps-options { display: flex; align-items: center; gap: .45rem; flex-wrap: wrap; } .bw-ps-options label { margin-right: .6rem; }
+.bw-ps-warn { margin: 0; color: #d18616; white-space: pre-wrap; } .bw-ps-notice { margin: 0; color: var(--vscode-errorForeground, #f85149); white-space: pre-wrap; } .bw-ps-notice:empty { display: none; }
+.bw-ps-footer { display: flex; align-items: center; gap: .5rem; padding-bottom: .2rem; } .bw-ps-spacer { flex: 1; }
+.bw-ps button { height: 26px; padding: 0 .9rem; border-radius: 4px; }
+.bw-ps .bw-ps-primary { color: var(--vscode-button-foreground); background: var(--vscode-button-background); border-color: transparent; }
+.bw-ps .bw-ps-danger { color: #fff; background: #c75450; border-color: transparent; }
+.bw-ps-split { position: relative; display: inline-flex; }
+.bw-ps-split > .bw-ps-primary:first-child { border-radius: 4px 0 0 4px; }
+.bw-ps .bw-ps-arrow { padding: 0 .45rem; border-radius: 0 4px 4px 0; border-inline-start: 1px solid rgba(255,255,255,.25); }
+.bw-ps-menu { position: absolute; bottom: 30px; right: 0; z-index: 5; min-width: 10rem; padding: 4px; border: 1px solid var(--vscode-menu-border, var(--vscode-panel-border)); border-radius: 5px; background: var(--vscode-menu-background, var(--vscode-editor-background)); box-shadow: 0 3px 10px rgba(0,0,0,.35); }
+.bw-ps .bw-ps-menu button { display: block; width: 100%; text-align: start; border: 0; background: transparent; color: var(--vscode-menu-foreground, var(--vscode-foreground)); }
+.bw-ps .bw-ps-menu button:hover:not(:disabled) { background: var(--vscode-menu-selectionBackground); color: var(--vscode-menu-selectionForeground); }
+.bw-ps-repo-icon { width: 13px; height: 11px; border: 0; border-radius: 2px; background: linear-gradient(#5f8ad6 0 30%, #3d6bb8 30% 100%); }
+/* Progress while pushing (IDEA's progress line): spinner, current step, elapsed seconds. */
+.bw-ps-progress { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; padding: 6px 10px; border-radius: 4px;
+  background: var(--vscode-inputValidation-infoBackground, rgba(53,146,196,.15)); border: 1px solid var(--vscode-focusBorder, #3592c4); }
+.bw-ps-spinner { flex: none; width: 12px; height: 12px; border: 2px solid var(--vscode-focusBorder, #3592c4); border-right-color: transparent; border-radius: 50%; animation: bw-ps-spin .8s linear infinite; }
+@keyframes bw-ps-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .bw-ps-spinner { animation: none; border-right-color: var(--vscode-focusBorder, #3592c4); opacity: .6; } }

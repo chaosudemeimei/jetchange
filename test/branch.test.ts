@@ -12,6 +12,7 @@ import { compare, comparisonSides } from '../src/branch/compare';
 import { changeBranch, updateProject, type Approval, type Controls } from '../src/branch/operations';
 import { current, inProgress, pinRepository, readBranches, recovery, selected } from '../src/branch/refs';
 import { fixture, put } from './fixture';
+import { provideVscode } from './helpers/vscodeApi';
 
 const ref = (name: string) => `refs/heads/${name}`;
 const oid = async (r: Repo, name = 'HEAD') => (await r.run(['rev-parse', '--verify', '--end-of-options', name])).trim();
@@ -293,6 +294,7 @@ test('native command wiring: status item, branch tags, read-only diff sides, loc
     runWrite: async (repo: Repo, job: () => Promise<void>) => { assert.equal(repo, r); writes++; await job(); } };
   const entry = createRequire(__filename).resolve('../src/branch/index'), local = createRequire(entry), feature = {} as typeof import('../src/branch');
   // Load only this build's own entrypoint with a test-local vscode module. All Git calls remain real.
+  provideVscode(api);
   compileFunction(await fs.readFile(entry, 'utf8'), ['exports', 'require'], { filename: entry })(feature, (id: string) => id === 'vscode' ? api : local(id));
   feature.registerBranches(host as unknown as Host); t.after(() => subscriptions.forEach(d => d.dispose()));
   const branch = 'branchwork.branches', menu = 'branchwork.gitMenu', update = 'branchwork.updateProject';

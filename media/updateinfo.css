@@ -1,0 +1,18 @@
+/* Imported by media/base.css; local to IDEA's "Update Info" webview. */
+.bw-ui { display: flex; flex-direction: column; gap: .4rem; height: calc(100vh - 1rem); }
+.bw-ui-head { display: flex; align-items: center; gap: 1rem; } .bw-ui-head h1 { margin: .3rem 0; font-weight: 600; flex: 1; }
+.bw-ui-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: .5rem; }
+.bw-ui-commits, .bw-ui-files { overflow: auto; border: 1px solid var(--vscode-panel-border, #555); background: var(--vscode-sideBar-background, var(--vscode-editor-background)); user-select: none; }
+.bw-ui-commits:focus { outline: none; }
+.bw-ui-group { position: sticky; top: 0; padding: .3rem .5rem; background: var(--vscode-editorGroupHeader-tabsBackground, var(--vscode-editor-background)); border-bottom: 1px solid var(--vscode-panel-border, #555); }
+.bw-ui-meta { color: var(--vscode-descriptionForeground); margin-left: .4rem; }
+.bw-ui-commit { display: grid; grid-template-columns: minmax(0,1fr) auto auto; align-items: center; gap: .3rem; height: 24px; padding: 0 .5rem; white-space: nowrap; cursor: default; }
+.bw-ui-commit:hover, .bw-ui-file:hover { background: var(--vscode-list-hoverBackground); }
+.bw-ui-selected, .bw-ui-selected:hover { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.bw-ui-selected .bw-ui-meta { color: inherit; opacity: .8; }
+.bw-ui-subject { overflow: hidden; text-overflow: ellipsis; }
+.bw-ui-hash { font-family: var(--vscode-editor-font-family, monospace); color: var(--vscode-textLink-foreground); }
+.bw-ui-file { display: flex; align-items: center; gap: .4rem; height: 24px; padding: 0 .5rem; white-space: nowrap; cursor: default; }
+.bw-ui-status { min-width: 3.5em; font-size: .9em; color: var(--vscode-descriptionForeground); }
+.bw-ui-A > span:nth-child(2) { color: #499c54; } .bw-ui-M > span:nth-child(2) { color: #3592c4; } .bw-ui-R > span:nth-child(2) { color: #3592c4; } .bw-ui-D > span:nth-child(2) { color: var(--vscode-descriptionForeground); text-decoration: line-through; }
+.bw-ui-empty { padding: .4rem .6rem; margin: 0; color: var(--vscode-descriptionForeground); }

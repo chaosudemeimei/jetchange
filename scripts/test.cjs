@@ -17,7 +17,7 @@ try {
   if (bareGit && fs.existsSync(path.join(bareGit,'git.exe'))) env[key] = bareGit + path.delimiter + env[key];
   // Place every child fixture inside this unique run. Never sweep another process's temp files.
   const temp = path.join(home, 'tmp'); fs.mkdirSync(temp);
-  Object.assign(env,{TMP:temp,TEMP:temp,TMPDIR:temp,HOME:home,USERPROFILE:home,XDG_CONFIG_HOME:home,GIT_CONFIG_GLOBAL:path.join(home,'.gitconfig'),GIT_CONFIG_NOSYSTEM:'1',GIT_ATTR_NOSYSTEM:'1',GIT_CEILING_DIRECTORIES:home,GIT_ALLOW_PROTOCOL:'file',GIT_TERMINAL_PROMPT:'0',GIT_EDITOR:'true',LC_ALL:'C'});
+  Object.assign(env,{TMP:temp,TEMP:temp,TMPDIR:temp,HOME:home,USERPROFILE:home,XDG_CONFIG_HOME:home,GIT_CONFIG_GLOBAL:path.join(home,'.gitconfig'),GIT_CONFIG_NOSYSTEM:'1',GIT_ATTR_NOSYSTEM:'1',GIT_CEILING_DIRECTORIES:home,GIT_ALLOW_PROTOCOL:'file',GIT_TERMINAL_PROMPT:'0',GIT_EDITOR:'true',LC_ALL:'C',BRANCHWORK_SYSTEM_LANGUAGE:'en'});
   const result=spawnSync(process.execPath,['--test','--test-concurrency=1','--test-timeout=180000',...files.map(f=>path.join(dir,f))],{cwd:root,stdio:'inherit',env});
   if(result.error) throw result.error; process.exitCode=result.status ?? 1;
 } finally {

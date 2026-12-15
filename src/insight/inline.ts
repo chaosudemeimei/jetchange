@@ -3,19 +3,22 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { Host } from '../host';
 import type { Repo } from '../git';
-import { Attribution, BLAME_BYTES, blameLine, CommitInfo, commitDiff, commitInfo } from './blame';
+import { Attribution, BLAME_BYTES, blameFile, CommitInfo, commitDiff, commitInfo } from './blame';
 import { fileWithin } from './paths';
+import { say, uiLocale } from '../i18n';
 
 export const diffCommand = 'branchwork.insight.showCommitDiff';
+const logCommand = 'branchwork.insight.showInLog';
 const display = (s: string) => s.replace(/[\p{Cc}\p{Cf}]/gu, c => c === '\n' || c === '\t' ? c : '');
 function hover(info: CommitInfo, key: string): vscode.MarkdownString {
   const md = new vscode.MarkdownString();
-  md.isTrusted = { enabledCommands: [diffCommand] };
+  md.isTrusted = { enabledCommands: [diffCommand, logCommand] };
   md.appendText(`Commit ${info.oid}\nAuthor: ${display(info.author.name)} <${display(info.author.email)}>\nAuthored: ${info.author.date}\n` +
     `Committer: ${display(info.committer.name)} <${display(info.committer.email)}>\nCommitted: ${info.committer.date}\n` +
     `Parents: ${info.parents.join(', ') || '(root)'}\n\n${display(info.message).trimEnd()}`);
-  // Only this fixed command and an ephemeral local key are linked. Never interpolate commit text or paths into Markdown.
-  md.appendMarkdown(`\n\n[Open commit diff](command:${diffCommand}?${encodeURIComponent(JSON.stringify([key]))})`);
+  // Only these fixed commands and an ephemeral local key are linked. Never interpolate commit text or paths into Markdown.
+  const zh = uiLocale() === 'zh-cn', k = encodeURIComponent(JSON.stringify([key]));
+  md.appendMarkdown(`\n\n[${zh ? '打开提交差异' : 'Open commit diff'}](command:${diffCommand}?${k}) · [${zh ? '在 Git 日志中查看' : 'Show in Git Log'}](command:${logCommand}?${k})`);
   return md;
 }
 
@@ -29,6 +32,18 @@ export function registerInline(host: Host): void {
   let link: { key: string; repo: Repo; blame: Attribution; valid: () => boolean } | undefined;
   // A single visible-line job at a time; cache only immutable commit metadata, scoped to its repo.
   const cache = new Map<string, CommitInfo>();
+  // Whole-file blame per document version: moving the cursor within an unchanged document runs no Git process.
+  const files = new Map<string, Promise<Map<number, Attribution> | undefined>>();
+  function fileBlame(repo: Repo, file: string, doc: vscode.TextDocument) {
+    const key = `${repo.root}\0${file}\0${doc.uri.toString()}\0${doc.version}`;
+    let found = files.get(key);
+    if (found) { files.delete(key); files.set(key, found); return found; }
+    // Do not tie the result to the cursor line: the whole-file result stays useful when the cursor moves.
+    const version = doc.version;
+    found = blameFile(repo, file, doc.getText(), () => !doc.isClosed && doc.version === version).catch(() => undefined);
+    files.set(key, found); while (files.size > 8) files.delete(files.keys().next().value!);
+    return found;
+  }
   function clear() {
     ++generation; clearTimeout(timer); waiting = false; requested = undefined; link = undefined;
     if (shown) { shown.setDecorations(decoration, []); shown = undefined; }
@@ -44,7 +59,7 @@ export function registerInline(host: Host): void {
       const match = host.repos.map(repo => ({ repo, file: fileWithin(repo.root, doc.uri.fsPath) }))
         .filter((v): v is { repo: Repo; file: string } => !!v.file).sort((a, b) => b.repo.root.length - a.repo.root.length)[0];
       if (!match || !valid() || doc.offsetAt(doc.lineAt(doc.lineCount - 1).range.end) > BLAME_BYTES) return;
-      const blame = await blameLine(match.repo, match.file, line + 1, doc.getText(), valid);
+      const blame = (await fileBlame(match.repo, match.file, doc))?.get(line + 1);
       if (!blame || !valid()) return;
       const id = `${match.repo.root}\0${blame.oid}`;
       const info = cache.get(id) ?? await commitInfo(match.repo, blame.oid);
@@ -72,19 +87,24 @@ export function registerInline(host: Host): void {
   subscriptions.push(decoration, vscode.commands.registerCommand(diffCommand, async (key?: unknown) => {
     const target = link;
     if (!target || (key !== undefined && key !== target.key) || !target.valid()) {
-      void vscode.window.showInformationMessage('No current committed line to compare.'); return;
+      void say.info('No current committed line to compare.'); return;
     }
     try {
       const d = await commitDiff(target.repo, target.blame.oid, target.blame.file);
       if (!target.valid()) return;
       await vscode.commands.executeCommand('vscode.diff', host.textUri(path.basename(d.beforeFile), d.before), host.textUri(path.basename(d.afterFile), d.after),
         `${path.basename(d.afterFile)}: ${d.parent?.slice(0, 8) ?? '(empty)'} ↔ ${target.blame.oid.slice(0, 8)}`);
-    } catch { void vscode.window.showWarningMessage('Cannot open this commit diff. Both sides must be available locally as small text blobs.'); }
+    } catch { void say.warn('Cannot open this commit diff. Both sides must be available locally as small text blobs.'); }
+  }), vscode.commands.registerCommand(logCommand, async (key?: unknown) => {
+    const target = link;
+    if (!target || (key !== undefined && key !== target.key) || !target.valid()) { void say.info('No current committed line to compare.'); return; }
+    await vscode.commands.executeCommand('branchwork.showLog', { search: target.blame.oid });
   }), vscode.window.onDidChangeActiveTextEditor(() => schedule()),
   vscode.window.onDidChangeTextEditorSelection(e => { if (e.textEditor === vscode.window.activeTextEditor) schedule(false); }),
   vscode.workspace.onDidChangeTextDocument(e => { if (e.document === vscode.window.activeTextEditor?.document) schedule(); }),
   vscode.workspace.onDidSaveTextDocument(doc => { if (doc === vscode.window.activeTextEditor?.document) schedule(); }),
   vscode.workspace.onDidChangeConfiguration(e => { if (e.affectsConfiguration('branchwork.inlineBlame')) schedule(); }),
-  host.onDidChange(() => schedule()), { dispose: () => { generation++; clearTimeout(timer); waiting = false; cache.clear(); } });
+  // Only history changes (new commits, checkout) invalidate blame; a status refresh does not.
+  (host.onDidChangeHistory ?? host.onDidChange)(() => { files.clear(); schedule(); }), { dispose: () => { generation++; clearTimeout(timer); waiting = false; cache.clear(); files.clear(); } });
   schedule();
 }

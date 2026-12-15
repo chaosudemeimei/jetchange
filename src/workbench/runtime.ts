@@ -7,6 +7,7 @@ import { stripVTControlCharacters } from 'node:util';
 import type { Host } from '../host';
 import type { Repo } from '../git';
 import { discoverRoots, identity, within, Worktrees } from './roots';
+import { uiLocale } from '../i18n';
 
 const scheme = 'branchwork-snapshot';
 const ignore = /(?:^|[\\/])\.git(?:$|[\\/])/;
@@ -26,7 +27,7 @@ export class Runtime implements Host, vscode.Disposable {
   private readonly listeners: vscode.Disposable[] = [];
   private watchers: FSWatcher[] = [];
   private debounce?: ReturnType<typeof setTimeout>;
-  private generation = 0; private watched = 0; private closed = false;
+  private generation = 0; private watched = 0; private closed = false; private lastFocus = 0;
   private manual: string[];
   get repo() { return this.trees.active; }
   get repos() { return this.trees.repos; }
@@ -36,7 +37,12 @@ export class Runtime implements Host, vscode.Disposable {
       provideTextDocumentContent: uri => { const text = this.cache.get(uri.toString()); if (text === undefined) throw new Error('This comparison expired. Reopen it from Branchwork.'); return text; }
     }), vscode.workspace.onDidChangeWorkspaceFolders(() => { void this.discover().catch(e => this.log(String(e))); }),
     vscode.workspace.onDidSaveTextDocument(doc => this.workingChange(doc.uri)),
-    vscode.window.onDidChangeWindowState(state => { if (state.focused) this.schedule(); }));
+    // Alt-Tab back into the editor: re-read local status at most every few seconds. Commits, checkouts and fetches
+    // made outside are seen by the Git metadata watchers, so focus does not reload history (Git Log, blame, branch counts).
+    vscode.window.onDidChangeWindowState(state => {
+      if (!state.focused || Date.now() - this.lastFocus < 4000) return;
+      this.lastFocus = Date.now(); this.schedule(false);
+    }));
     // Listen to editor operations, not a recursive filesystem subscription over every build in the workspace.
     this.listeners.push(vscode.workspace.onDidCreateFiles(e => e.files.forEach(u => this.workingChange(u))),
       vscode.workspace.onDidDeleteFiles(e => e.files.forEach(u => this.workingChange(u))),
@@ -111,10 +117,17 @@ export class Runtime implements Host, vscode.Disposable {
     this.refresh(); await this.watchActive(); return repo;
   }
   refresh() { if (!this.closed) { this.change.fire(); this.historyChange.fire(); } }
-  async runWrite<T>(repo: Repo, job: () => Promise<T>): Promise<T> {
+  async runWrite<T>(repo: Repo, job: () => Promise<T>, options?: { anyOpenRepo?: boolean; title?: string }): Promise<T> {
     if (!vscode.workspace.isTrusted || this.closed) throw new Error('A trusted, open workspace is required.');
-    try { return await this.trees.write(repo, job); } finally { this.schedule(); }
+    // IDEA shows a progress indicator for every Git operation: a spinner in the status bar while the write runs.
+    const run = () => this.trees.write(repo, job, options?.anyOpenRepo);
+    const zh = uiLocale() === 'zh-cn';
+    const title = options?.title ?? (zh ? `Git：正在处理 ${path.basename(repo.root)}…` : `Git: working in ${path.basename(repo.root)}…`);
+    try {
+      return typeof vscode.window.withProgress === 'function' && vscode.ProgressLocation ? await vscode.window.withProgress({ location: vscode.ProgressLocation.Window, title }, run) : await run();
+    } finally { this.schedule(); }
   }
+  showOutput() { this.output.show(true); }
   textUri(filename: string, text: string) {
     // Never reuse a URI: the editor may cache earlier document contents. Open tabs keep their own text models.
     const uri = vscode.Uri.from({ scheme, path:`/${randomUUID()}/${stripVTControlCharacters(path.basename(filename)).replace(/\p{Cc}/gu, '_') || 'file'}` });

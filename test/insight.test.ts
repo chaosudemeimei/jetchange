@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { cleanup, fixture as createFixture, put } from './fixture';
 import { Repo } from '../src/git';
-import { BLAME_BYTES, blameLine, commitDiff, commitInfo } from '../src/insight/blame';
+import { BLAME_BYTES, blameFile, blameLine, commitDiff, commitInfo } from '../src/insight/blame';
 import { defaults, eligible, LocalHistory } from '../src/insight/history';
 import { fileWithin, safeRelative } from '../src/insight/paths';
 
@@ -48,6 +48,24 @@ test('porcelain attribution, complete commit metadata and actual root/renamed-bl
   await put(repo, file, 'working tree is unrelated to the commit diff\n');
   assert.deepEqual(await commitDiff(repo, second, file), { before: original, after: edited, beforeFile: old, afterFile: file, parent: first });
   await assert.rejects(commitDiff(repo, '--all', file)); await assert.rejects(commitDiff(repo, second, '../other'));
+});
+
+test('whole-file blame (one Git call) gives the same attribution as per-line blame for every line, incl. renames, edits and BOM', async t => {
+  const repo = await fixture(t), old = '-draft [一].txt', file = 'new [二] #.txt';
+  const original = 'one\ntwo\nthree\nfour\nfive\n';
+  await put(repo, old, original); await repo.run(['add', '--', old]); await repo.run(['commit', '-qm', 'first']);
+  await repo.run(['mv', '--', old, file]); await put(repo, file, original.replace('four', 'four changed')); await repo.run(['commit', '-qam', 'second']);
+  const editor = 'inserted\n' + original.replace('four', 'four changed').replace('two', 'two edited');
+  const all = await blameFile(repo, file, editor); assert.ok(all);
+  for (let line = 1; line <= editor.split('\n').length; line++) {
+    const one = await blameLine(repo, file, line, editor), got = all.get(line);
+    assert.deepEqual(got && { oid: got.oid, file: got.file, author: got.author, time: got.time }, one && { oid: one.oid, file: one.file, author: one.author, time: one.time }, `line ${line}`);
+  }
+  assert.equal(all.get(1), undefined, 'an editor-only line has no commit'); assert.equal(all.get(2)?.file, old, 'renamed lines keep their original path');
+  await put(repo, 'bom.txt', '\ufefffirst\r\nsecond\r\n'); await repo.run(['add', '--', 'bom.txt']); await repo.run(['commit', '-qm', 'UTF-8 BOM']);
+  assert.equal((await blameFile(repo, 'bom.txt', 'first\r\nsecond\r\n'))?.get(1)?.oid, (await repo.run(['rev-parse', 'HEAD'])).trim());
+  await put(repo, 'untracked.txt', 'x\n'); assert.equal(await blameFile(repo, 'untracked.txt', 'x\n'), undefined);
+  assert.equal(await blameFile(repo, file, 'a'.repeat(BLAME_BYTES + 1)), undefined); assert.equal(await blameFile(repo, file, editor, () => false), undefined);
 });
 
 test('dirty editor and working/index lines never borrow blame from their old line number', async t => {
@@ -126,7 +144,7 @@ test('ignore policy, credentials, binary contents, oversized files and disabled 
   for (const body of [Buffer.from([0x61, 0, 0x62]), Buffer.from([0xff, 0xfe]), Buffer.from([7]), Buffer.from('1234567')]) {
     await put(repo, 'odd.txt', body); assert.equal(await history.capture(root, 'odd.txt', opts), undefined);
   }
-  await put(repo, 'odd.txt', '-----BEGIN OPENSSH PRIVATE KEY-----\nplaceholder only\n');
+  await put(repo, 'odd.txt', '-----BEGIN OPENSSH PRIVATE KEY-----\nplaceholder only\n'); // privacy:ignore (fake key: tests that key files are never snapshotted)
   assert.equal(await history.capture(root, 'odd.txt', defaults), undefined);
   await put(repo, 'odd.txt', 'ok');
   assert.equal(await history.capture(root, 'odd.txt', { ...opts, enabled: false }), undefined);

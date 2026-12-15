@@ -228,3 +228,38 @@ export async function dropStash(s: Stashes, index: number, ui: Controls): Promis
     detail: `${slot(index)} · ${printable(item.subject)}\n${item.oid}\nThis removes the recovery entry. If Git cannot lock and verify this exact entry, it will be kept.` },
   () => verifyStack(s, item), () => dropLocked(s, item, () => ui.guard()));
 }
+
+/**
+ * IDEA "Unstash … As new branch" (git stash branch): create a branch at the commit the stash was made on, switch to it,
+ * restore the stash including its staged state, then drop exactly this entry. Needs a worktree without tracked changes.
+ */
+export async function unstashAsBranch(s: Stashes, index: number, name: string, ui: Controls): Promise<boolean> {
+  ui.guard(); const item = entry(s, index, true); await verifyStack(s, item);
+  if (!name || name.startsWith('-') || /[\s~^:?*[\\]|\.\.|@\{/.test(name)) throw new Error('Enter a valid new branch name.');
+  const valid = await s.repo.result(['check-ref-format', '--branch', name], { accept: [1, 128] });
+  if (valid.code || valid.stdout.toString('utf8').trim() !== name) throw new Error('Enter a valid new branch name.');
+  if ((await s.repo.result(['rev-parse', '--verify', '--quiet', `refs/heads/${name}`], { accept: [1] })).code === 0) throw new Error(`A branch named ${name} already exists.`);
+  const clean = async () => { if ((await s.repo.run(['status', '--porcelain', '--untracked-files=no'])).trim()) throw new Error('Commit, shelve or stash your tracked changes first: Unstash as New Branch switches to the commit the stash was made on.'); };
+  await clean();
+  const base = assertOid((await s.repo.run(['rev-parse', '--verify', `${item.oid}^1`])).trim());
+  return confirmed(s.repo, ui, { title: `Unstash into new branch ${name}?`, button: 'Unstash as New Branch',
+    detail: `${slot(index)} · ${printable(item.subject)}\n${item.oid}\nCreates ${name} at ${base.slice(0, 12)} (where the stash was made), switches to it, restores the stashed files and staging, then drops this stash.` }, async () => {
+    await verifyStack(s, item); await clean();
+  }, async () => {
+    await s.repo.run(['switch', '--no-guess', '-c', name, base]);
+    try { await s.repo.run(['-c', 'submodule.recurse=false', 'stash', 'apply', '--index', item.oid]); }
+    catch (error) { throw new Error(`Switched to ${name}, but the stash did not apply cleanly. It was kept; resolve the result, then drop it from Git Stashes. ${error instanceof Error ? error.message : String(error)}`); }
+    // Applied: now drop exactly this entry (its position may have shifted), with the same identity-checked drop.
+    const live = await listStashes(s.repo), at = live.entries.findIndex(e => e.oid === item.oid);
+    if (at >= 0) await dropLocked(live, live.entries[at], () => ui.guard());
+  });
+}
+/** IDEA "Clear" in the stash list: remove every stash after one confirmation that names how many. */
+export async function clearStashes(s: Stashes, ui: Controls): Promise<boolean> {
+  ui.guard(); if (!s.entries.length) throw new Error('There are no stashes to clear.');
+  const same = async () => { const live = await listStashes(s.repo); if (live.entries.length !== s.entries.length || live.entries.some((e, i) => e.oid !== s.entries[i].oid)) throw stackChanged(); };
+  await same();
+  return confirmed(s.repo, ui, { title: `Clear all ${s.entries.length} Git stashes?`, button: 'Clear All Stashes',
+    detail: `${s.entries.slice(0, 10).map(e => `${slot(e.index)} · ${printable(e.subject)}`).join('\n')}${s.entries.length > 10 ? '\n…' : ''}\n\nThis removes every stash entry. It cannot be undone from Git Workbench.` }, same,
+  async () => { await s.repo.run(['stash', 'clear']); });
+}
