@@ -4,8 +4,14 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [1.0.1] - 2026-12-16
 ### Documentation
 - READMEs rewritten: an IntelliJ IDEA → JetChange "where is it" map with numbered pictures, a tour of every feature with screenshots (English and Chinese UI), all shortcuts, all settings, a comparison with the built-in Git and IDEA, safety, performance, privacy, upgrade notes and FAQ.
+### Fixed
+- Git detection used the host OS path rules for Windows paths (found by the Linux CI run).
+- CI pins the macOS runner to `macos-15`.
+### Other
 - `scripts/layout-map.cjs` draws the two "where is it" pictures; `npm run screenshots` now also renders the dialogs in English and Chinese.
 
 ## [1.0.0] - 2026-12-15
@@ -130,6 +136,7 @@ First public release.
 
 - Checkbox commits, changelists, shelves, Git Log graph with history actions and interactive rebase, three-pane merge, inline blame, local history, branches popup, IDEA shortcuts.
 
-[Unreleased]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/chaosudemeimei/jetchange/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/chaosudemeimei/jetchange/releases/tag/v0.4.0
