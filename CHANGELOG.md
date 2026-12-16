@@ -5,6 +5,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-16
+### Changed
+- README: install from Open VSX (Kiro, Cursor, VSCodium) or the Visual Studio Marketplace (VS Code); store links at the top.
+- Republished on Open VSX after the `chaosudemeimei` namespace was granted, so it no longer shows as unverified.
+
 ## [1.0.1] - 2026-12-16
 ### Documentation
 - READMEs rewritten: an IntelliJ IDEA → JetChange "where is it" map with numbered pictures, a tour of every feature with screenshots (English and Chinese UI), all shortcuts, all settings, a comparison with the built-in Git and IDEA, safety, performance, privacy, upgrade notes and FAQ.
@@ -136,7 +141,8 @@ First public release.
 
 - Checkbox commits, changelists, shelves, Git Log graph with history actions and interactive rebase, three-pane merge, inline blame, local history, branches popup, IDEA shortcuts.
 
-[Unreleased]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.2...HEAD
+[1.0.2]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/chaosudemeimei/jetchange/compare/v0.4.0...v1.0.0
 [0.4.0]: https://github.com/chaosudemeimei/jetchange/releases/tag/v0.4.0
