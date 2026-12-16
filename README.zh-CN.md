@@ -20,7 +20,7 @@
 
 <p align="center"><img src="docs/images/where-jetchange.png" alt="JetChange 在 VS Code 里的样子：侧边栏是提交视图，底部面板是 Git 日志，编辑器标题栏和状态栏有 Git 按钮"></p>
 
-<p align="center"><a href="https://github.com/chaosudemeimei/jetchange/releases/latest"><b>下载最新 .vsix</b></a> · <a href="#快速上手">快速上手</a> · <a href="#idea-里的功能在-jetchange-的哪里">功能在哪</a> · <a href="#快捷键">快捷键</a> · <a href="CHANGELOG.md">更新日志</a></p>
+<p align="center"><a href="https://marketplace.visualstudio.com/items?itemName=chaosudemeimei.jetchange"><b>VS Code 商店</b></a> · <a href="https://open-vsx.org/extension/chaosudemeimei/jetchange"><b>Open VSX（Kiro、Cursor）</b></a> · <a href="https://github.com/chaosudemeimei/jetchange/releases/latest">下载 .vsix</a> · <a href="#快速上手">快速上手</a> · <a href="#idea-里的功能在-jetchange-的哪里">功能在哪</a> · <a href="#快捷键">快捷键</a> · <a href="CHANGELOG.md">更新日志</a></p>
 
 ---
 
@@ -111,12 +111,13 @@ JetChange 把 IDEA 的用法搬了回来。名称、布局和快捷键都跟 IDE
 
 ## 快速上手
 
-1. 到 [Releases](https://github.com/chaosudemeimei/jetchange/releases/latest) 下载 `jetchange-<版本号>.vsix`。
-2. 在 VS Code、Cursor 或 Kiro 里打开扩展面板（`Ctrl+Shift+X`）→ 右上角 `…` → **从 VSIX 安装…**，选这个文件。
-   也可以在终端运行：`code --install-extension jetchange-<版本号>.vsix`（Cursor 用 `cursor`，Kiro 用 `kiro`）。
-3. 提示重新加载时点重新加载，然后打开一个包含 Git 仓库的文件夹（多个仓库也行）。
-4. 点活动栏里的 **JetChange** 图标。**提交** 视图会列出你的改动，**Git 日志** 会在底部面板打开。
-5. 勾选要提交的文件，写提交信息，点 **提交**（在信息框里按 `Ctrl+Enter` 也行），或者 **提交并推送…**。
+1. **从商店安装。** 打开扩展面板（`Ctrl+Shift+X`），搜索 **JetChange**，点安装。
+   - **Kiro、Cursor、VSCodium、Windsurf：** 来自 [Open VSX](https://open-vsx.org/extension/chaosudemeimei/jetchange)。
+   - **VS Code：** 来自 [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=chaosudemeimei.jetchange)。新扩展在搜索里出现可能要等一天，期间可以直接用这个链接。
+   - **或者装安装包：** 到 [Releases](https://github.com/chaosudemeimei/jetchange/releases/latest) 下载 `jetchange-<版本号>.vsix`，扩展面板 → 右上角 `…` → **从 VSIX 安装…**。也可以在终端运行：`code --install-extension jetchange-<版本号>.vsix`（Cursor 用 `cursor`，Kiro 用 `kiro`）。
+2. 提示重新加载时点重新加载，然后打开一个包含 Git 仓库的文件夹（多个仓库也行）。
+3. 点活动栏里的 **JetChange** 图标。**提交** 视图会列出你的改动，**Git 日志** 会在底部面板打开。
+4. 勾选要提交的文件，写提交信息，点 **提交**（在信息框里按 `Ctrl+Enter` 也行），或者 **提交并推送…**。
 
 要求：VS Code API 1.90 及以上的编辑器，PATH 里有 Git（交互式变基需要 Git 2.38 及以上）。JetChange 只在受信任的本地文件夹里工作，受限模式下不启用。
 
@@ -462,7 +463,7 @@ JetChange 是工作区扩展，运行在文件所在的那台机器上。在远�
 - 合并窗口还不能只应用某一边的不冲突改动。
 - 很长的并排差异还不能同步滚动。
 - 还没有"在某个修订版查看整个仓库"。
-- 还没有上架 VS Code 扩展商店和 Open VSX，请从 Releases 下载 `.vsix` 安装。上架计划见 [docs/上架计划.md](docs/上架计划.md)。
+- Open VSX 上的命名空间在所有权申请通过前会显示"未验证"，不影响安装和使用。
 
 完整的 IDEA 功能对照清单在 [docs/idea-parity.md](docs/idea-parity.md)。欢迎在 [Issues](https://github.com/chaosudemeimei/jetchange/issues) 提建议和报 bug。
 

@@ -20,7 +20,7 @@ Commit tool window with checkboxes and changelists, Shelf, the Git Log graph, th
 
 <p align="center"><img src="docs/images/where-jetchange.png" alt="JetChange in VS Code: Commit view in the sidebar, Git Log in the bottom panel, Git buttons in the editor title and the status bar"></p>
 
-<p align="center"><a href="https://github.com/chaosudemeimei/jetchange/releases/latest"><b>Download the latest .vsix</b></a> · <a href="#quick-start">Quick start</a> · <a href="#where-is-it-intellij-idea--jetchange">Where is it?</a> · <a href="#keyboard-shortcuts">Shortcuts</a> · <a href="CHANGELOG.md">Changelog</a></p>
+<p align="center"><a href="https://marketplace.visualstudio.com/items?itemName=chaosudemeimei.jetchange"><b>VS Code Marketplace</b></a> · <a href="https://open-vsx.org/extension/chaosudemeimei/jetchange"><b>Open VSX (Kiro, Cursor)</b></a> · <a href="https://github.com/chaosudemeimei/jetchange/releases/latest">.vsix download</a> · <a href="#quick-start">Quick start</a> · <a href="#where-is-it-intellij-idea--jetchange">Where is it?</a> · <a href="#keyboard-shortcuts">Shortcuts</a> · <a href="CHANGELOG.md">Changelog</a></p>
 
 ---
 
@@ -111,12 +111,13 @@ More actions you know from IDEA:
 
 ## Quick start
 
-1. Download `jetchange-<version>.vsix` from [Releases](https://github.com/chaosudemeimei/jetchange/releases/latest).
-2. In VS Code, Cursor or Kiro, open Extensions (`Ctrl+Shift+X`) → `…` → **Install from VSIX…** and pick the file.
-   From a terminal: `code --install-extension jetchange-<version>.vsix` (use `cursor` or `kiro` instead of `code` for those editors).
-3. Reload the window when asked, then open a folder that contains a Git repository (or several).
-4. Click the **JetChange** icon in the Activity Bar. The **Commit** view lists your changes; the **Git Log** opens in the bottom panel.
-5. Check the files you want, type a message and press **Commit** (`Ctrl+Enter` in the message box), or **Commit and Push…**.
+1. **Install from the store.** Open Extensions (`Ctrl+Shift+X`), search for **JetChange** and click Install.
+   - **Kiro, Cursor, VSCodium, Windsurf:** from [Open VSX](https://open-vsx.org/extension/chaosudemeimei/jetchange).
+   - **VS Code:** from the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=chaosudemeimei.jetchange). Search can take a day to list a new extension; use this link until then.
+   - **Or install the file:** download `jetchange-<version>.vsix` from [Releases](https://github.com/chaosudemeimei/jetchange/releases/latest), then Extensions → `…` → **Install from VSIX…**. From a terminal: `code --install-extension jetchange-<version>.vsix` (use `cursor` or `kiro` instead of `code`).
+2. Reload the window when asked, then open a folder that contains a Git repository (or several).
+3. Click the **JetChange** icon in the Activity Bar. The **Commit** view lists your changes; the **Git Log** opens in the bottom panel.
+4. Check the files you want, type a message and press **Commit** (`Ctrl+Enter` in the message box), or **Commit and Push…**.
 
 Requirements: an editor on VS Code API 1.90 or newer, and Git on PATH (2.38 or newer for interactive rebase). JetChange only works in trusted local folders (Restricted Mode turns it off).
 
@@ -464,7 +465,7 @@ JetChange is a workspace extension, so it runs on the machine where the files ar
 - The merge window can't yet apply the non-conflicting changes of only one side.
 - Long side-by-side diffs don't scroll in sync yet.
 - No *Show repository at revision* yet.
-- Not yet on the VS Code Marketplace or Open VSX; install the `.vsix` from Releases. See [docs/上架计划.md](docs/上架计划.md).
+- Open VSX shows the namespace as unverified until its ownership request is approved.
 
 The full IDEA feature checklist is in [docs/idea-parity.md](docs/idea-parity.md). Ideas and bug reports are welcome in [Issues](https://github.com/chaosudemeimei/jetchange/issues).
 
