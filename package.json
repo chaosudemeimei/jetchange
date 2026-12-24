@@ -870,6 +870,43 @@
           "scope": "resource",
           "description": "Before committing, look at the lines the commit adds and ask when they contain leftover conflict markers, debug output (console.log, System.out.println, printStackTrace, debugger…) or TODO/FIXME."
         },
+        "jetchange.commit.reformat": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "Before committing, reformat the checked files with the editor's formatter (like IDEA's Reformat code) and save them. Files with partly chosen lines are skipped."
+        },
+        "jetchange.commit.optimizeImports": {
+          "type": "boolean",
+          "default": false,
+          "scope": "resource",
+          "description": "Before committing, organize the imports of the checked files with the language's own tool (like IDEA's Optimize imports) and save them. Needs a language extension that provides it."
+        },
+        "jetchange.commit.checkProblems": {
+          "type": "string",
+          "enum": [
+            "off",
+            "errors",
+            "warnings"
+          ],
+          "default": "off",
+          "scope": "resource",
+          "description": "Before committing, ask when the checked files have errors (or errors and warnings) that the editor already knows, like IDEA's Analyze code. Only files the editor has opened or analyzed are covered."
+        },
+        "jetchange.commit.beforeCommitCommand": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "A command to run in the repository before each commit, for example `npm test` or `mvn -q compile`. If it fails you can stop or commit anyway. It runs in a shell, so it can only be set in your user settings, never by a repository."
+        },
+        "jetchange.commit.beforeCommitCommandTimeout": {
+          "type": "number",
+          "default": 300,
+          "minimum": 5,
+          "maximum": 3600,
+          "scope": "machine",
+          "description": "Seconds to wait for the before-commit command before stopping it."
+        },
         "jetchange.commit.presentation": {
           "type": "string",
           "enum": [

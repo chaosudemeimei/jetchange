@@ -18,6 +18,7 @@ import { type Change, type CommitOptions, commitFiles, parts, printable, selecte
 import { type Shelf, dropShelf, restoreShelf, shelfFileTexts, shelveFiles, shelfPaths, shelves } from './shelves';
 import { headText } from './workingDiff';
 import { scanChanges } from './beforeCommit';
+import { prepareFiles, verifyCommit } from './beforeCommitSteps';
 import { readFile } from 'node:fs/promises';
 import { changedLineIds, partialLines } from '../diff/lineDiff';
 import { applyRollback, describeRollback, planRollback } from './rollback';
@@ -284,6 +285,8 @@ export function registerCommit(host: Host): void {
           if (!(await Promise.all(unsaved.map(d => d.save()))).every(Boolean)) throw new Error('Save the selected dirty editor buffers before changing these files.');
         }
         guard();
+        // Optional (off by default): reformat and organize imports of the checked files. Files with chosen lines (partial commit) are left alone.
+        if (expected.length) { await prepareFiles(host, repo, expected.filter(c => !partials.has(partialKey(repo, c.path)))); guard(); }
         // IDEA "Before Commit": leftover conflict markers, debug output and TODO/FIXME in the lines this commit adds.
         if (expected.length && vscode.workspace.getConfiguration('jetchange.commit', vscode.Uri.file(repo.root)).get<boolean>('beforeCommitChecks', true)) {
           const findings = await scanChanges(repo, expected).catch(() => []);
@@ -297,6 +300,9 @@ export function registerCommit(host: Host): void {
             guard();
           }
         }
+        // Optional (off by default): stop on editor errors or warnings, and run the user's before-commit command.
+        if (expected.length && !await verifyCommit(host, repo, expected)) return false;
+        guard();
         // The explicit Commit button is confirmation for ordinary edits. Do not silently replace a
         // different staged version when both sides of the index/worktree boundary have changes.
         const partial = expected.filter(c => c.xy !== '??' && c.xy[0] !== ' ' && c.xy[1] !== ' ');
