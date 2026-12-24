@@ -50,6 +50,7 @@
   "command.jetchange.fileHistory": "Git: Show History",
   "command.jetchange.compareWithRevision": "Git: Compare with Revision…",
   "command.jetchange.compareWithBranch": "Git: Compare with Branch…",
+  "command.jetchange.browseRevision": "Browse Files at Revision…",
   "command.jetchange.annotate": "Git: Annotate with Git Blame",
   "command.jetchange.annotate.openCommit": "Show Commit Diff of Annotated Line",
   "command.jetchange.tags": "Tags…",

@@ -7,7 +7,7 @@ import { mountView } from '../view';
 import { uiLocale } from '../commit/composer';
 import { showFileDiff, showTextDiff } from '../diff/viewer';
 import { readBranches } from '../branch/refs';
-import { fileHistory, previousText, textAt } from './data';
+import { fileHistory, filesAt, previousText, resolveCommit, textAt } from './data';
 import { isFromView, type HistoryModel, type ToView } from './protocol';
 import { say } from '../i18n';
 
@@ -72,10 +72,33 @@ async function compareWithBranch(host: Host, uri?: unknown): Promise<void> {
   if (!await showFileDiff(host, { repo, file, fileSide: 'right', otherText: other, otherTitle: pick.label, fileTitle: zh() ? `本地 · ${file}` : `Local · ${file}`, panelTitle: `${path.basename(file)} (${pick.label} ↔ ${zh() ? '本地' : 'Local'})` }))
     void say.warn(zh() ? '不是文本文件，无法对比。' : 'Not a text file; it cannot be compared.');
 }
+/** IDEA "Show repository at revision": pick a branch, tag or commit, then open any of its files, read-only. */
+async function browseRevision(host: Host): Promise<void> {
+  const repo = host.repo ?? await host.selectRepo(); if (!repo) return;
+  const s = await readBranches(repo), typed = zh() ? '$(git-commit) 输入提交号、标签或引用…' : '$(git-commit) Enter a commit, tag or ref…';
+  const items: (vscode.QuickPickItem & { ref?: string })[] = [{ label: typed }, ...s.refs.map(b => ({ label: b.name, description: b.kind === 'local' ? (zh() ? '本地' : 'Local') : (zh() ? '远程' : 'Remote'), ref: b.ref }))];
+  const pick = await vscode.window.showQuickPick(items, { title: zh() ? '查看某个修订版的文件' : 'Browse Files at Revision', placeHolder: zh() ? '选择分支，或输入提交号' : 'Choose a branch, or enter a commit', matchOnDescription: true });
+  if (!pick) return;
+  let name = pick.ref;
+  if (!name) {
+    name = await vscode.window.showInputBox({ title: zh() ? '提交号、标签或引用' : 'Commit, tag or ref', prompt: zh() ? '例如 a1b2c3d、v1.0.0、origin/main、HEAD~3' : 'For example a1b2c3d, v1.0.0, origin/main, HEAD~3', validateInput: v => v.trim() && /^[^-\s][^\s\0:]*$/.test(v.trim()) ? undefined : (zh() ? '请输入一个提交、标签或引用' : 'Enter a commit, tag or ref') });
+    if (!name) return;
+  }
+  const oid = await resolveCommit(repo, name);
+  if (!oid) { void say.warn(zh() ? `找不到“${name}”。` : `"${name}" is not a commit, tag or ref of this repository.`); return; }
+  const { files, more } = await filesAt(repo, oid), label = pick.ref ? pick.label : name.trim();
+  const file = await vscode.window.showQuickPick(files.map(f => ({ label: path.posix.basename(f), description: path.posix.dirname(f) === '.' ? '' : path.posix.dirname(f), file: f })),
+    { title: (zh() ? `${label} 上的文件` : `Files at ${label}`) + (more ? (zh() ? '（只显示前 50000 个）' : ' (first 50000 shown)') : ''), placeHolder: zh() ? '输入文件名筛选' : 'Type to filter files', matchOnDescription: true });
+  if (!file) return;
+  const text = await textAt(repo, oid, file.file);
+  if (text === undefined) { void say.info(zh() ? '这个文件不是文本文件，或在这个修订版里太大，无法在编辑器中打开。' : 'This file is binary, or too large to open as text at this revision.'); return; }
+  await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(host.textUri(path.posix.basename(file.file), text)), { preview: true });
+}
 export function registerHistory(host: Host): void {
   const run = (job: (uri?: unknown) => Promise<void>) => (uri?: unknown) => job(uri).catch(e => void say.error(errorText(e)));
   host.context.subscriptions.push(
     vscode.commands.registerCommand('jetchange.fileHistory', run(uri => showHistory(host, uri))),
     vscode.commands.registerCommand('jetchange.compareWithRevision', run(uri => showHistory(host, uri))),
-    vscode.commands.registerCommand('jetchange.compareWithBranch', run(uri => compareWithBranch(host, uri))));
+    vscode.commands.registerCommand('jetchange.compareWithBranch', run(uri => compareWithBranch(host, uri))),
+    vscode.commands.registerCommand('jetchange.browseRevision', run(() => browseRevision(host))));
 }

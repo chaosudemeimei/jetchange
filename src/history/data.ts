@@ -30,3 +30,19 @@ export async function previousText(repo: Repo, list: readonly HistoryEntry[], in
   const e = list[index], older = list[index + 1];
   return (await textAt(repo, `${e.oid}^`, older?.path ?? e.path).catch(() => undefined)) ?? '';
 }
+/** A branch, tag or commit typed by the user, as a full commit id; undefined when it names no commit. */
+export async function resolveCommit(repo: Repo, input: string): Promise<string | undefined> {
+  const name = input.trim();
+  if (!name || name.startsWith('-') || /[\0\s:]/.test(name) || name.length > 200) return undefined;
+  const r = await repo.result(['rev-parse', '--verify', '--quiet', '--end-of-options', `${name}^{commit}`], { accept: [1, 128] });
+  const oid = r.code ? '' : r.stdout.toString('utf8').trim();
+  return /^[0-9a-f]{40}([0-9a-f]{24})?$/i.test(oid) ? oid : undefined;
+}
+const FILE_LIMIT = 50000;
+/** IDEA "Show repository at revision": every file of a commit, in tree order. */
+export async function filesAt(repo: Repo, oid: string): Promise<{ files: string[]; more: boolean }> {
+  assertOid(oid);
+  const raw = await repo.run(['ls-tree', '-r', '-z', '--name-only', '--full-tree', oid], { maxBytes: 64 << 20, timeoutMs: 60000 });
+  const all = raw.split('\0').filter(Boolean);
+  return { files: all.slice(0, FILE_LIMIT), more: all.length > FILE_LIMIT };
+}

@@ -60,6 +60,7 @@ const zh: readonly Entry[] = [
   [/^Show Local History$/, '显示本地历史'],
   [/^Resolve Conflicts…$/, '解决冲突…'],
   [/^Find Lost Commits \(Reflog\)…$/, '找回丢失的提交（Reflog）…'],
+  [/^Browse Files at Revision…$/, '查看某个修订版的文件…'],
   [/^Create Patch…$/, '创建补丁…'],
   [/^Apply Patch…$/, '应用补丁…'],
   [/^Manage Remotes…$/, '管理远程…'],

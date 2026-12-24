@@ -386,6 +386,12 @@
         "category": "%category.jetchange%"
       },
       {
+        "command": "jetchange.browseRevision",
+        "title": "%command.jetchange.browseRevision%",
+        "category": "%category.jetchange%",
+        "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
+      },
+      {
         "command": "jetchange.annotate",
         "title": "%command.jetchange.annotate%",
         "category": "%category.jetchange%"

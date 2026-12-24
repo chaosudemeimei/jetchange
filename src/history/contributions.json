@@ -2,7 +2,8 @@
   "commands": [
     { "command": "jetchange.fileHistory", "title": "Git: Show History", "category": "JetChange", "icon": "$(history)" },
     { "command": "jetchange.compareWithRevision", "title": "Git: Compare with Revision…", "category": "JetChange" },
-    { "command": "jetchange.compareWithBranch", "title": "Git: Compare with Branch…", "category": "JetChange" }
+    { "command": "jetchange.compareWithBranch", "title": "Git: Compare with Branch…", "category": "JetChange" },
+    { "command": "jetchange.browseRevision", "title": "Browse Files at Revision…", "category": "JetChange", "enablement": "isWorkspaceTrusted && jetchange.hasRepo" }
   ],
   "menus": {
     "editor/title/context": [
