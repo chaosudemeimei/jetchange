@@ -70,6 +70,12 @@ const zh = JSON.parse(fs.readFileSync(zhFile, 'utf8'));
 const missing = Object.keys(nls).filter(k => typeof zh[k] !== 'string' || !zh[k].trim());
 const extra = Object.keys(zh).filter(k => !(k in nls));
 if (missing.length || extra.length) throw Error(`package.nls.zh-cn.json is out of date. Missing: ${missing.join(', ') || '-'}; unused: ${extra.join(', ') || '-'}`);
+// Every other translation (package.nls.<language>.json) must be complete too: the editor falls back to English per key, which would hide a forgotten string.
+for (const name of fs.readdirSync(root).filter(n => /^package\.nls\.[a-z-]+\.json$/.test(n) && n !== 'package.nls.zh-cn.json')) {
+  const t = JSON.parse(fs.readFileSync(path.join(root, name), 'utf8'));
+  const gone = Object.keys(nls).filter(k => !['jetchange.workbench.title', 'category.jetchange'].includes(k) && (typeof t[k] !== 'string' || !t[k].trim())), stale = Object.keys(t).filter(k => !(k in nls));
+  if (gone.length || stale.length) throw Error(`${name} is out of date. Missing: ${gone.join(', ') || '-'}; unused: ${stale.join(', ') || '-'}`);
+}
 const text = JSON.stringify(nls, null, 2) + '\n';
 if (check) {
   if (JSON.stringify(c) !== JSON.stringify(p.contributes)) throw Error('package.json contributions are stale: run npm run manifest');
