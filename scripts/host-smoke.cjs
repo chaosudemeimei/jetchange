@@ -104,6 +104,8 @@ function prepare(root, git, env, extension, app) {
     'telemetry.telemetryLevel': 'off', 'update.mode': 'none', 'extensions.autoUpdate': false, 'extensions.autoCheckUpdates': false,
     'extensions.ignoreRecommendations': true, 'workbench.enableExperiments': false, 'workbench.startupEditor': 'none',
     'window.title': `JetChange Smoke ${nonce}`, 'window.restoreWindows': 'none', 'window.confirmBeforeClose': 'never', 'workbench.localHistory.enabled': false,
+    // The test opens the Git Log itself (Show Git Log). Opening it at startup would load it before the test watches.
+    'jetchange.log.openOnStartup': false,
     'files.autoSave': 'off', 'git.path': git, 'git.autofetch': false, 'git.openRepositoryInParentFolders': 'never',
     'git.terminalAuthentication': false, 'git.useIntegratedAskPass': false, 'http.proxy': env.HTTPS_PROXY
   }));

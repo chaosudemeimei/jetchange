@@ -7,10 +7,12 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 
 const id = 'chaosudemeimei.jetchange';
-const commands = ['jetchange.showLog', 'jetchange.branches', 'jetchange.commit', 'jetchange.resolveConflicts', 'jetchange.insight.showLocalHistory'];
+const commands = ['jetchange.showLog', 'jetchange.branches', 'jetchange.commit', 'jetchange.resolveConflicts', 'jetchange.insight.showLocalHistory',
+  // 1.1.0
+  'jetchange.gettingStarted', 'jetchange.reportIssue', 'jetchange.browseRevision', 'jetchange.renameChangelist', 'jetchange.deleteChangelist'];
 const trees = ['jetchange.changes', 'jetchange.shelves'];
 interface Request { nonce: string; head: string; extension: string; app: string }
-interface Contributions { commands?: { command: string }[]; views?: Record<string, { id: string; type?: string }[]> }
+interface Contributions { commands?: { command: string }[]; views?: Record<string, { id: string; type?: string }[]>; walkthroughs?: { id: string; steps: { id: string; media?: { image?: string } }[] }[]; configuration?: { properties?: Record<string, { default?: unknown; scope?: string }> } }
 const real = fs.realpathSync.native;
 const samePath = (a: string, b: string) => path.relative(real(a), real(b)) === '';
 async function until(description: string, check: () => boolean, ms = 25000) {
@@ -84,11 +86,21 @@ async function exerciseViews(root: string, head: string) {
   // return message requests these detail queries for our exact fixture HEAD. This is not a pixel/DOM test.
   const beforeShowLog = gitEvents(root).length;
   await vscode.commands.executeCommand('jetchange.showLog');
-  await until('the Git Log webview to request details for the fixture commit', () => {
-    const argv = successfulGitCommands(root, beforeShowLog);
-    return didRun(argv, 'log', '--topo-order', '--stdin') && didRun(argv, 'show', '--no-patch', head) &&
-      didRun(argv, 'diff-tree', '--raw', '--root', head);
-  });
+  try {
+    await until('the Git Log webview to request details for the fixture commit', () => {
+      const argv = successfulGitCommands(root, beforeShowLog);
+      return didRun(argv, 'log', '--topo-order', '--stdin') && didRun(argv, 'show', '--no-patch', head) &&
+        didRun(argv, 'diff-tree', '--raw', '--root', head);
+    });
+  } catch (e) {
+    // Say what did run, so a failure shows evidence instead of only a timeout.
+    const events = gitEvents(root).slice(beforeShowLog), ok = new Set(events.filter(x => x.event === 'exit' && x.code === 0).map(x => x.sid));
+    const seen = events.filter(x => x.event === 'start' && x.argv).map(x => {
+      const a = x.argv!, i = a.findIndex((s, n) => n > 0 && !s.startsWith('-') && a[n - 1] !== '-c');
+      return `${ok.has(x.sid) ? 'ok' : 'FAIL'}:${a.includes('--literal-pathspecs') ? '' : 'nolit:'}${a.slice(i, i + 3).join(' ')}`;
+    });
+    throw new Error(`${e instanceof Error ? e.message : String(e)}. Git after showLog (${seen.length}): ${seen.slice(0, 40).join(' | ') || 'none'}`);
+  }
 }
 
 /** VS Code's native test runner awaits this promise and exits the isolated desktop process. */
@@ -120,13 +132,32 @@ export async function run(): Promise<void> {
     await ext.activate(); assert.ok(ext.isActive, 'Extension did not activate');
     const manifest: Contributions = ext.packageJSON.contributes;
     const available = new Set(await vscode.commands.getCommands(true));
-    for (const cmd of commands) {
+    const older = /^1\.0\./.test(String(ext.packageJSON.version));
+    for (const cmd of commands.filter(c => !older || commands.indexOf(c) < 5)) {
       assert.ok(manifest.commands?.some(c => c.command === cmd), `Manifest missing ${cmd}`);
       assert.ok(available.has(cmd), `Host command registry missing ${cmd}`);
     }
     const views = Object.values(manifest.views ?? {}).flat();
     for (const tree of trees) assert.ok(views.some(v => v.id === tree && (!v.type || v.type === 'tree')), `Missing tree ${tree}`);
     assert.ok(views.some(v => v.id === 'jetchange.log' && v.type === 'webview'), 'Missing Git Log webview contribution');
+    // The 1.1.0 checks run only for 1.1.0 and later, so an older package can be compared with the same harness.
+    if (!/^1\.0\./.test(String(ext.packageJSON.version))) {
+    stage = '1.1.0 contributions';
+    const walk = manifest.walkthroughs?.find(w => w.id === 'jetchange.gettingStarted');
+    assert.ok(walk && walk.steps.length === 7, 'Getting Started walkthrough with 7 steps');
+    for (const step of walk.steps) {
+      const image = step.media?.image; assert.ok(image, `Walkthrough step ${step.id} has an image`);
+      assert.ok(fs.statSync(path.join(ext.extensionPath, image)).isFile(), `Walkthrough image is packaged: ${image}`);
+    }
+    const props = manifest.configuration?.properties ?? {};
+    for (const [key, value] of [['jetchange.commit.reformat', false], ['jetchange.commit.optimizeImports', false], ['jetchange.commit.checkProblems', 'off'], ['jetchange.commit.beforeCommitCommand', '']] as const) {
+      assert.deepEqual(props[key]?.default, value, `${key} defaults to ${JSON.stringify(value)}`);
+      assert.deepEqual(vscode.workspace.getConfiguration().get(key), value, `${key} is effectively ${JSON.stringify(value)} in a fresh profile`);
+    }
+    assert.equal(props['jetchange.commit.beforeCommitCommand']?.scope, 'machine', 'The command setting cannot come from a repository');
+    // Opening the walkthrough must not throw (it is a plain editor page, no dialog).
+    await vscode.commands.executeCommand('jetchange.gettingStarted');
+    }
     stage = 'eligible editor save';
     const savedVersions = await exerciseSave(root, nonce);
     stage = 'view entrypoints and Git Log round-trip';
