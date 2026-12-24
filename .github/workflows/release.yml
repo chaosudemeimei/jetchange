@@ -41,3 +41,10 @@ jobs:
           generate_release_notes: ${{ steps.notes.outputs.path == '' }}
           files: dist/*.vsix
           fail_on_unmatched_files: true
+      - name: Publish to Open VSX
+        # Needs the repository secret OVSX_PAT (an Open VSX access token). Without it this step does nothing.
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -z "$OVSX_PAT" ]; then echo "OVSX_PAT is not set; skipping Open VSX."; exit 0; fi
+          npx --yes ovsx publish dist/*.vsix

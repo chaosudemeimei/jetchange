@@ -52,6 +52,7 @@
 - [从 Branchwork / Git Workbench 升级](#从-branchwork--git-workbench-升级)
 - [常见问题](#常见问题)
 - [限制和计划](#限制和计划)
+- [反馈和联系](#反馈和联系)
 - [从源码构建](#从源码构建)
 - [相关项目](#相关项目) · [许可证](#许可证)
 
@@ -481,6 +482,14 @@ JetChange 是工作区扩展，运行在文件所在的那台机器上。在远�
 - Open VSX 上的命名空间在所有权申请通过前会显示"未验证"，不影响安装和使用。
 
 完整的 IDEA 功能对照清单在 [docs/idea-parity.md](docs/idea-parity.md)。欢迎在 [Issues](https://github.com/chaosudemeimei/jetchange/issues) 提建议和报 bug。
+
+## 反馈和联系
+
+- **报 bug 或提想法：** [提一个 Issue](https://github.com/chaosudemeimei/jetchange/issues/new/choose)。最快的办法是在编辑器里按 `Ctrl+Shift+P`，运行 **JetChange：反馈问题或提建议…**，它会打开表单，并自动填好你的编辑器、JetChange、Git 和系统版本。
+- **提问，或者"这个怎么用"：** [GitHub Discussions（讨论区）](https://github.com/chaosudemeimei/jetchange/discussions)。
+- **想参与：** 标了 [good first issue](https://github.com/chaosudemeimei/jetchange/labels/good%20first%20issue) 的 Issue 小而独立，见 [CONTRIBUTING.md](CONTRIBUTING.md)。命令名称的翻译（`package.nls.*.json`）随时欢迎。
+- **安全问题：** 请用[私密漏洞报告](https://github.com/chaosudemeimei/jetchange/security/advisories/new)（见 [SECURITY.md](SECURITY.md)）。
+- Open VSX 和微软商店上的评论我也会看，但 Issue 和讨论区回复最快。
 
 ## 从源码构建
 

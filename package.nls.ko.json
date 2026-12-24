@@ -88,7 +88,7 @@
   "walkthrough.gettingStarted.shortcuts.title": "익숙한 IDEA 단축키",
   "walkthrough.gettingStarted.shortcuts.description": "`Ctrl+K` 커밋, `Ctrl+Shift+K` 푸시, `Ctrl+T` 업데이트, `Alt+9` 로그, ``Ctrl+Shift+` `` 브랜치, `Ctrl+D` 차이, `Ctrl+Alt+Z` 롤백. Git 폴더에서만 동작하며 터미널과 입력란에서는 동작하지 않습니다.\n[단축키 보기](command:workbench.action.openGlobalKeybindings?%5B%22jetchange%22%5D)\n[설정 열기](command:workbench.action.openSettings?%5B%22jetchange%22%5D)",
   "walkthrough.gettingStarted.shortcuts.alt": "JetChange 아이콘",
-  "command.jetchange.renameChangelist": "?? ?? ?? ????",
-  "command.jetchange.deleteChangelist": "?? ?? ???",
+  "command.jetchange.renameChangelist": "변경 목록 이름 바꾸기…",
+  "command.jetchange.deleteChangelist": "변경 목록 삭제…",
   "command.jetchange.browseRevision": "리비전의 파일 보기…"
 }

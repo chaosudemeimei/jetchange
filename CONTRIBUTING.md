@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping improve JetChange Workbench. Bug reports, ideas and pull requests are welcome.
+Thanks for helping improve JetChange. Bug reports, ideas and pull requests are welcome.
 
 ## Set up
 
@@ -35,7 +35,7 @@ npm run inspect:vsix
 Notes:
 
 - Each module declares its UI contributions in `src/<module>/contributions.json`. Run `npm run manifest` after changing one; it regenerates `package.json` and `package.nls.json`.
-- Every visible command or view string needs a Simplified Chinese entry in `package.nls.zh-cn.json`; `npm run check` fails otherwise. Commit-form strings live in `src/web/commit.ts`.
+- Every visible command or view string needs a Simplified Chinese entry in `package.nls.zh-cn.json`; `npm run check` fails otherwise. If you add another language file (`package.nls.<language>.json`), it must be complete too. Commit-form strings live in `src/web/commit.ts`.
 - Webview code must not insert repository text as HTML; use `textContent`.
 - Git is always spawned with an argument array (no shell). Writes go through `host.runWrite` and require a native confirmation when they change history or discard work.
 
@@ -55,3 +55,6 @@ Use the issue templates. For bugs, include the editor (VS Code / Cursor / Kiro) 
 1. Update `version` in `package.json` / `package-lock.json` and move the CHANGELOG entries under the new version.
 2. Commit, then tag and push: `git tag v0.4.0 && git push origin main v0.4.0`.
 3. The **Release** workflow tests, packages and attaches the `.vsix` to the GitHub Release.
+
+## Where to start
+Issues labelled [good first issue](https://github.com/chaosudemeimei/jetchange/labels/good%20first%20issue) are small and self-contained. Ask in the issue before you start so that nobody works twice on the same thing. Translations of the command names (package.nls.*.json) are always welcome.

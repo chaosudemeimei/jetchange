@@ -52,6 +52,7 @@ Commit tool window with checkboxes and changelists, Shelf, the Git Log graph, th
 - [Upgrading from Branchwork / Git Workbench](#upgrading-from-branchwork--git-workbench)
 - [FAQ](#faq)
 - [Limits and roadmap](#limits-and-roadmap)
+- [Feedback and contact](#feedback-and-contact)
 - [Build from source](#build-from-source)
 - [Related projects](#related-projects) · [License](#license)
 
@@ -483,6 +484,14 @@ JetChange is a workspace extension, so it runs on the machine where the files ar
 - Open VSX shows the namespace as unverified until its ownership request is approved.
 
 The full IDEA feature checklist is in [docs/idea-parity.md](docs/idea-parity.md). Ideas and bug reports are welcome in [Issues](https://github.com/chaosudemeimei/jetchange/issues).
+
+## Feedback and contact
+
+- **A bug or an idea:** [open an issue](https://github.com/chaosudemeimei/jetchange/issues/new/choose). The quickest way is the command **JetChange: Report an Issue or Suggest a Feature…** (`Ctrl+Shift+P`), which opens the form with your editor, JetChange, Git and OS versions already filled in.
+- **A question, or "how do I…?":** [GitHub Discussions](https://github.com/chaosudemeimei/jetchange/discussions).
+- **Want to help:** issues labelled [good first issue](https://github.com/chaosudemeimei/jetchange/labels/good%20first%20issue) are small and self-contained; see [CONTRIBUTING.md](CONTRIBUTING.md). Translations of the command names (`package.nls.*.json`) are always welcome.
+- **A security problem:** use [private vulnerability reporting](https://github.com/chaosudemeimei/jetchange/security/advisories/new) (see [SECURITY.md](SECURITY.md)).
+- Reviews on Open VSX and the Marketplace are read too, but issues and discussions get the fastest answer.
 
 ## Build from source
 

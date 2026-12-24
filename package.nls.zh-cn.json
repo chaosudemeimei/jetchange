@@ -90,7 +90,7 @@
   "walkthrough.gettingStarted.shortcuts.title": "你熟悉的 IDEA 快捷键",
   "walkthrough.gettingStarted.shortcuts.description": "`Ctrl+K` 提交，`Ctrl+Shift+K` 推送，`Ctrl+T` 更新，`Alt+9` 日志，``Ctrl+Shift+` `` 分支，`Ctrl+D` 差异，`Ctrl+Alt+Z` 回滚。它们只在 Git 文件夹里生效，在终端和输入框里不会触发。\n[查看快捷键](command:workbench.action.openGlobalKeybindings?%5B%22jetchange%22%5D)\n[打开设置](command:workbench.action.openSettings?%5B%22jetchange%22%5D)",
   "walkthrough.gettingStarted.shortcuts.alt": "JetChange 图标",
-  "command.jetchange.renameChangelist": "????????",
-  "command.jetchange.deleteChangelist": "???????",
+  "command.jetchange.renameChangelist": "重命名更改列表…",
+  "command.jetchange.deleteChangelist": "删除更改列表…",
   "command.jetchange.browseRevision": "查看某个修订版的文件…"
 }

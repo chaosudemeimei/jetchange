@@ -88,7 +88,7 @@
   "walkthrough.gettingStarted.shortcuts.title": "您熟悉的 IDEA 快速鍵",
   "walkthrough.gettingStarted.shortcuts.description": "`Ctrl+K` 提交、`Ctrl+Shift+K` 推送、`Ctrl+T` 更新、`Alt+9` 記錄、``Ctrl+Shift+` `` 分支、`Ctrl+D` 差異、`Ctrl+Alt+Z` 復原。只在 Git 資料夾內生效，終端機與輸入框中不會觸發。\n[檢視快速鍵](command:workbench.action.openGlobalKeybindings?%5B%22jetchange%22%5D)\n[開啟設定](command:workbench.action.openSettings?%5B%22jetchange%22%5D)",
   "walkthrough.gettingStarted.shortcuts.alt": "JetChange 圖示",
-  "command.jetchange.renameChangelist": "?????????",
-  "command.jetchange.deleteChangelist": "???????",
+  "command.jetchange.renameChangelist": "重新命名變更清單…",
+  "command.jetchange.deleteChangelist": "刪除變更清單…",
   "command.jetchange.browseRevision": "檢視某個修訂版本的檔案…"
 }

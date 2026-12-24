@@ -8,10 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [1.1.0] - 2026-12-24
 ### Added
 - **Getting Started walkthrough** (Welcome page, or *JetChange: Getting Started*) with five steps for IntelliJ IDEA users, and a one-time notice that says which shortcuts JetChange takes over (with *Show Shortcuts* and *Turn Off Shortcuts*).
-- **Report an Issue or Suggest a Feature?**: opens the GitHub form with the editor, JetChange, Git and OS versions filled in, or copies those details. Nothing is sent by JetChange.
+- **Report an Issue or Suggest a Feature…**: opens the GitHub form with the editor, JetChange, Git and OS versions filled in, or copies those details. Nothing is sent by JetChange.
 - **More Before Commit options**, all off by default: `jetchange.commit.reformat`, `jetchange.commit.optimizeImports`, `jetchange.commit.checkProblems` (`errors` / `warnings`) and `jetchange.commit.beforeCommitCommand` with `jetchange.commit.beforeCommitCommandTimeout`. The command setting is machine-scoped (user settings only), so a repository cannot make the editor run commands. Files with partly chosen lines are never reformatted.
-- **Browse Files at Revision?** (Git menu): pick a branch, tag or commit, then open any file of that revision, read-only.
-- **Rename Changelist?** and **Delete Changelist?** (its files go back to Default).
+- **Browse Files at Revision…** (Git menu): pick a branch, tag or commit, then open any file of that revision, read-only.
+- **Rename Changelist…** and **Delete Changelist…** (its files go back to Default).
 - **Wrap long lines** in the compare window (remembered), so long lines are no longer clipped.
 - Command, view and walkthrough names in **Traditional Chinese, Japanese and Korean**.
 - `scripts/social-preview.cjs` draws the repository's social preview card.
