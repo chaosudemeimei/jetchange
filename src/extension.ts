@@ -13,6 +13,7 @@ import { detectReadGit, localGit } from './workbench/fastGit';
 import { say } from './i18n';
 import { registerAutofetch } from './workbench/autofetch';
 import { copyLocalHistory, importHandover, migrateSettings } from './workbench/handover';
+import { registerOnboarding } from './workbench/onboarding';
 
 /** Branchwork → JetChange: take over the old extension's settings, stored state and local history (each only once). */
 async function takeOver(context: vscode.ExtensionContext): Promise<void> {
@@ -46,5 +47,5 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     }),
     vscode.commands.registerCommand('jetchange.refresh', () => host.discover()));
   await host.discover();
-  registerCommit(host); registerLog(host); registerMerge(host); registerInsight(host); registerBranches(host); registerTools(host); registerHistory(host); registerRepoTools(host); registerAutofetch(host);
+  registerCommit(host); registerLog(host); registerMerge(host); registerInsight(host); registerBranches(host); registerTools(host); registerHistory(host); registerRepoTools(host); registerAutofetch(host); registerOnboarding(host);
 }

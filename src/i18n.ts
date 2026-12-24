@@ -313,6 +313,13 @@ const zh: readonly Entry[] = [
   ['History filtering reached the candidate budget. Narrow by branch, path, or author.', '筛选历史达到上限，请按分支、路径或作者缩小范围。'],
   ['Expected a calendar date in YYYY-MM-DD format.', '日期格式应为 YYYY-MM-DD。'],
   [/(.+?) does not exist on disk \(deleted\)\. Use Show Diff to see its last committed version\./g, (f: string) => `${f} 在磁盘上不存在（已删除）。请用“显示差异”查看它最后提交的版本。`],
+  // ---- onboarding ----
+  [/^Getting Started$/, '新手入门'],
+  [/^Turn Off Shortcuts$/, '关闭快捷键'],
+  [/^Show Shortcuts$/, '查看快捷键'],
+  [/JetChange uses IntelliJ IDEA's shortcuts in Git folders: (.+?) They replace the editor's own keys there\./, (keys: string) => `JetChange 在 Git 文件夹里使用 IntelliJ IDEA 的快捷键：${keys.replace(/ commit/, ' 提交').replace(/ push/, ' 推送').replace(/ update project/, ' 更新项目').replace(/ Git log/, ' Git 日志')} 它们在这些文件夹里会替换编辑器自带的快捷键。`],
+  ['Version details copied.', '版本信息已复制。'],
+  ['Open the JetChange icon in the Activity Bar to start: check files, then press Ctrl+K.', '点活动栏里的 JetChange 图标开始：勾选文件，然后按 Ctrl+K。'],
   // ---- generic tails ----
   [/ Nothing was changed\./g, ' 什么都没改。'],
   [/ Nothing was pushed\./g, ' 什么都没推送。'],

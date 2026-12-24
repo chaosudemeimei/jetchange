@@ -1,0 +1,63 @@
+{
+  "commands": [
+    { "command": "jetchange.gettingStarted", "title": "Getting Started (for IntelliJ IDEA Users)", "category": "JetChange" },
+    { "command": "jetchange.reportIssue", "title": "Report an Issue or Suggest a Feature…", "category": "JetChange" }
+  ],
+  "walkthroughs": [
+    {
+      "id": "jetchange.gettingStarted",
+      "title": "Get started with JetChange",
+      "description": "IntelliJ IDEA's Git workflow in your editor: commit without a staging area, Git Log, Update Project, three-pane merge.",
+      "steps": [
+        {
+          "id": "commit",
+          "title": "Commit without staging",
+          "description": "Check the files you want in the **Commit** view and press **Commit**. There is no `git add`; unchecked files stay as they are. `Ctrl+K` jumps to the form.\n[Open the Commit view](command:jetchange.commit)",
+          "media": { "image": "media/walkthrough/commit-form.png", "altText": "The Commit view with checked files and a commit message" },
+          "completionEvents": ["onCommand:jetchange.commit"]
+        },
+        {
+          "id": "log",
+          "title": "Read history in the Git Log",
+          "description": "`Alt+9` opens IDEA's Log: commit graph, filters for user, date and path, and a code search (the `{ }` button). Right-click a commit for cherry-pick, reset and interactive rebase.\n[Open the Git Log](command:jetchange.showLog)",
+          "media": { "image": "media/walkthrough/git-log.png", "altText": "The Git Log with branches, graph and commit details" },
+          "completionEvents": ["onCommand:jetchange.showLog"]
+        },
+        {
+          "id": "update",
+          "title": "Update Project (Ctrl+T)",
+          "description": "Fetches every repository you tick and brings the current branch up to date with its own upstream. Your local changes are kept, and a window lists the commits that arrived.\n[Update Project](command:jetchange.updateProject)",
+          "media": { "image": "media/walkthrough/updateinfo.png", "altText": "Update Info listing the commits that arrived" },
+          "completionEvents": ["onCommand:jetchange.updateProject"]
+        },
+        {
+          "id": "push",
+          "title": "Push with a preview (Ctrl+Shift+K)",
+          "description": "See the outgoing commits of every repository before they leave. Push never forces; Force Push uses `--force-with-lease`.\n[Open the Push dialog](command:jetchange.push)",
+          "media": { "image": "media/walkthrough/push.png", "altText": "The Push dialog with outgoing commits and their files" },
+          "completionEvents": ["onCommand:jetchange.push"]
+        },
+        {
+          "id": "merge",
+          "title": "Resolve conflicts in three panes",
+          "description": "Yours, the editable Result and Theirs, with arrows per change and **Apply All Non-Conflicting Changes**.\n[Resolve Conflicts](command:jetchange.resolveConflicts)",
+          "media": { "image": "media/walkthrough/merge.png", "altText": "The three-pane merge window" },
+          "completionEvents": ["onCommand:jetchange.resolveConflicts"]
+        },
+        {
+          "id": "menu",
+          "title": "Everything else is in the Git menu",
+          "description": "Click **Git** in the editor title bar or the status bar, or press ``Alt+` ``. Branches, tags, stashes, shelves, patches, worktrees and the reflog are there.\n[Open the Git menu](command:jetchange.gitMenu)",
+          "media": { "image": "media/walkthrough/where.png", "altText": "Where IntelliJ IDEA's tool windows are in JetChange" },
+          "completionEvents": ["onCommand:jetchange.gitMenu"]
+        },
+        {
+          "id": "shortcuts",
+          "title": "Your IDEA shortcuts",
+          "description": "`Ctrl+K` commit, `Ctrl+Shift+K` push, `Ctrl+T` update, `Alt+9` log, ``Ctrl+Shift+` `` branches, `Ctrl+D` diff, `Ctrl+Alt+Z` rollback. They only apply in Git folders and never inside terminals or text boxes.\n[Show the shortcuts](command:workbench.action.openGlobalKeybindings?%5B%22jetchange%22%5D)\n[Open the settings](command:workbench.action.openSettings?%5B%22jetchange%22%5D)",
+          "media": { "image": "media/icon.png", "altText": "The JetChange icon" }
+        }
+      ]
+    }
+  ]
+}

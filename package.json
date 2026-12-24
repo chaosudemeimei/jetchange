@@ -420,6 +420,16 @@
         "title": "%command.jetchange.reflog%",
         "category": "%category.jetchange%",
         "enablement": "isWorkspaceTrusted && jetchange.hasRepo"
+      },
+      {
+        "command": "jetchange.gettingStarted",
+        "title": "%command.jetchange.gettingStarted%",
+        "category": "%category.jetchange%"
+      },
+      {
+        "command": "jetchange.reportIssue",
+        "title": "%command.jetchange.reportIssue%",
+        "category": "%category.jetchange%"
       }
     ],
     "views": {
@@ -460,6 +470,96 @@
       {
         "view": "jetchange.shelves",
         "contents": "%welcome.jetchange.shelves%"
+      }
+    ],
+    "walkthroughs": [
+      {
+        "id": "jetchange.gettingStarted",
+        "title": "%walkthrough.gettingStarted.title%",
+        "description": "%walkthrough.gettingStarted.description%",
+        "steps": [
+          {
+            "id": "commit",
+            "title": "%walkthrough.gettingStarted.commit.title%",
+            "description": "%walkthrough.gettingStarted.commit.description%",
+            "media": {
+              "image": "media/walkthrough/commit-form.png",
+              "altText": "%walkthrough.gettingStarted.commit.alt%"
+            },
+            "completionEvents": [
+              "onCommand:jetchange.commit"
+            ]
+          },
+          {
+            "id": "log",
+            "title": "%walkthrough.gettingStarted.log.title%",
+            "description": "%walkthrough.gettingStarted.log.description%",
+            "media": {
+              "image": "media/walkthrough/git-log.png",
+              "altText": "%walkthrough.gettingStarted.log.alt%"
+            },
+            "completionEvents": [
+              "onCommand:jetchange.showLog"
+            ]
+          },
+          {
+            "id": "update",
+            "title": "%walkthrough.gettingStarted.update.title%",
+            "description": "%walkthrough.gettingStarted.update.description%",
+            "media": {
+              "image": "media/walkthrough/updateinfo.png",
+              "altText": "%walkthrough.gettingStarted.update.alt%"
+            },
+            "completionEvents": [
+              "onCommand:jetchange.updateProject"
+            ]
+          },
+          {
+            "id": "push",
+            "title": "%walkthrough.gettingStarted.push.title%",
+            "description": "%walkthrough.gettingStarted.push.description%",
+            "media": {
+              "image": "media/walkthrough/push.png",
+              "altText": "%walkthrough.gettingStarted.push.alt%"
+            },
+            "completionEvents": [
+              "onCommand:jetchange.push"
+            ]
+          },
+          {
+            "id": "merge",
+            "title": "%walkthrough.gettingStarted.merge.title%",
+            "description": "%walkthrough.gettingStarted.merge.description%",
+            "media": {
+              "image": "media/walkthrough/merge.png",
+              "altText": "%walkthrough.gettingStarted.merge.alt%"
+            },
+            "completionEvents": [
+              "onCommand:jetchange.resolveConflicts"
+            ]
+          },
+          {
+            "id": "menu",
+            "title": "%walkthrough.gettingStarted.menu.title%",
+            "description": "%walkthrough.gettingStarted.menu.description%",
+            "media": {
+              "image": "media/walkthrough/where.png",
+              "altText": "%walkthrough.gettingStarted.menu.alt%"
+            },
+            "completionEvents": [
+              "onCommand:jetchange.gitMenu"
+            ]
+          },
+          {
+            "id": "shortcuts",
+            "title": "%walkthrough.gettingStarted.shortcuts.title%",
+            "description": "%walkthrough.gettingStarted.shortcuts.description%",
+            "media": {
+              "image": "media/icon.png",
+              "altText": "%walkthrough.gettingStarted.shortcuts.alt%"
+            }
+          }
+        ]
       }
     ],
     "menus": {

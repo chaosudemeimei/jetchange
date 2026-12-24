@@ -18,7 +18,7 @@ const c = {
     { command: 'jetchange.selectRepository', title: 'Select Repository…', category: 'JetChange', icon: '$(repo)' },
     { command: 'jetchange.refresh', title: 'Refresh Repositories', category: 'JetChange', icon: '$(refresh)' }
   ],
-  views: {}, viewsWelcome: [],
+  views: {}, viewsWelcome: [], walkthroughs: [],
   menus: { 'view/title': [
     { command: 'jetchange.selectRepository', when: 'view == jetchange.changes || view == jetchange.log', group: 'navigation@8' },
     { command: 'jetchange.refresh', when: 'view == jetchange.changes || view == jetchange.shelves', group: 'navigation@9' }
@@ -35,9 +35,9 @@ const c = {
     { command: 'jetchange.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', when: `${keyboard} && focusedView == 'jetchange.changes'` },
     { command: 'jetchange.rollback', key: 'ctrl+alt+z', mac: 'cmd+alt+z', args: { editor: true }, when: `${keyboard} && editorTextFocus && resourceScheme == 'file' && !editorReadonly` })
 };
-for (const mod of ['commit', 'log', 'merge', 'insight', 'branch', 'tools', 'history', 'repo']) {
+for (const mod of ['commit', 'log', 'merge', 'insight', 'branch', 'tools', 'history', 'repo', 'workbench']) {
   const f = JSON.parse(fs.readFileSync(path.join(root, 'src', mod, 'contributions.json'), 'utf8'));
-  c.commands.push(...f.commands); c.viewsWelcome.push(...(f.viewsWelcome || []));
+  c.commands.push(...f.commands); c.viewsWelcome.push(...(f.viewsWelcome || [])); c.walkthroughs.push(...(f.walkthroughs || []));
   for (const k of ['views', 'menus']) for (const [id, items] of Object.entries(f[k] || {})) (c[k][id] ??= []).push(...items);
   Object.assign(c.configuration.properties, f.configuration?.properties || {});
 }
@@ -56,6 +56,14 @@ for (const items of Object.values(c.views)) for (const v of items) {
   if (v.contextualTitle) v.contextualTitle = ref(`view.${v.id}.title`, v.contextualTitle);
 }
 for (const w of c.viewsWelcome) w.contents = ref(`welcome.${w.view}`, w.contents);
+for (const w of c.walkthroughs) {
+  const id = w.id.replace(/^jetchange\./, '');
+  w.title = ref(`walkthrough.${id}.title`, w.title); w.description = ref(`walkthrough.${id}.description`, w.description);
+  for (const step of w.steps) {
+    step.title = ref(`walkthrough.${id}.${step.id}.title`, step.title); step.description = ref(`walkthrough.${id}.${step.id}.description`, step.description);
+    if (step.media?.altText) step.media.altText = ref(`walkthrough.${id}.${step.id}.alt`, step.media.altText);
+  }
+}
 
 const nlsFile = path.join(root, 'package.nls.json'), zhFile = path.join(root, 'package.nls.zh-cn.json');
 const zh = JSON.parse(fs.readFileSync(zhFile, 'utf8'));
