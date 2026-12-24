@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { Repo } from '../git';
 import type { Host } from '../host';
-import { Changelists } from './changelists';
+import { Changelists, defaultList } from './changelists';
 import { boundedStatus, canRevert, ChangesTree, type ChangesNode, GroupNode, isUntracked, sameChange, statusAppearance, WorktreeNode } from './changesTree';
 import { registerComposer, type ComposerScope } from './composer';
 import { validAuthor } from './composerProtocol';
@@ -527,6 +527,19 @@ export function registerCommit(host: Host): void {
   command('switchChangelist', async (repo, write) => {
     const s = lists.state(repo.root), pick = await vscode.window.showQuickPick(s.names.map(n => ({ label: printable(n), description: n === s.active ? 'Active' : undefined, name: n })), { title: 'Switch changelist' });
     if (pick) await write(() => lists.switchTo(repo.root, pick.name));
+  });
+  const otherLists = (repo: Repo) => lists.state(repo.root).names.filter(n => n !== defaultList);
+  command('renameChangelist', async (repo, write) => {
+    const names = otherLists(repo); if (!names.length) { void say.info('Only the Default changelist exists. Create another one first.'); return; }
+    const pick = await vscode.window.showQuickPick(names.map(n => ({ label: printable(n), name: n })), { title: 'Rename changelist' }); if (!pick) return;
+    const next = await vscode.window.showInputBox({ title: `Rename changelist "${pick.name}"`, value: pick.name, prompt: 'The files assigned to it keep their assignment.' });
+    if (next !== undefined && next.trim() !== pick.name) await write(() => lists.rename(repo.root, pick.name, next));
+  });
+  command('deleteChangelist', async (repo, write) => {
+    const names = otherLists(repo); if (!names.length) { void say.info('Only the Default changelist exists.'); return; }
+    const pick = await vscode.window.showQuickPick(names.map(n => ({ label: printable(n), name: n })), { title: 'Delete changelist' }); if (!pick) return;
+    const zh = uiLocale() === 'zh-cn', del = zh ? '删除' : 'Delete';
+    if (await say.warn(zh ? `删除更改列表“${pick.name}”？` : `Delete changelist "${pick.name}"?`, { modal: true, detail: zh ? '它里面的文件会回到 Default 列表，文件本身不会改动。' : 'Its files move back to the Default changelist. No file is changed.' }, del) === del) await write(() => lists.remove(repo.root, pick.name));
   });
   command('moveToChangelist', async (repo, write, item, multi) => {
     let rows: Change[];

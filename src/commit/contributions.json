@@ -38,6 +38,8 @@
     { "command": "jetchange.createChangelist", "category": "JetChange", "title": "Create Changelist…", "icon": "$(add)" },
     { "command": "jetchange.switchChangelist", "category": "JetChange", "title": "Switch Changelist…", "icon": "$(list-selection)" },
     { "command": "jetchange.moveToChangelist", "category": "JetChange", "title": "Move to Changelist…", "icon": "$(arrow-swap)" },
+    { "command": "jetchange.renameChangelist", "category": "JetChange", "title": "Rename Changelist…" },
+    { "command": "jetchange.deleteChangelist", "category": "JetChange", "title": "Delete Changelist…" },
     { "command": "jetchange.shelveSelected", "category": "JetChange", "title": "Shelve Checked Files…", "icon": "$(archive)" },
     { "command": "jetchange.shelveAll", "category": "JetChange", "title": "Shelve All Changelists…", "icon": "$(archive)" },
     { "command": "jetchange.restoreShelf", "category": "JetChange", "title": "Restore Shelf (Keep Copy)…", "icon": "$(discard)" },
@@ -52,6 +54,8 @@
       { "command": "jetchange.openCommitDialog", "when": "view == jetchange.changes || view == jetchange.composer", "group": "1_commit" },
       { "command": "jetchange.createChangelist", "when": "view == jetchange.changes", "group": "1_lists@1" },
       { "command": "jetchange.moveToChangelist", "when": "view == jetchange.changes", "group": "1_lists@2" },
+      { "command": "jetchange.renameChangelist", "when": "view == jetchange.changes", "group": "1_lists@3" },
+      { "command": "jetchange.deleteChangelist", "when": "view == jetchange.changes", "group": "1_lists@4" },
       { "command": "jetchange.shelveSelected", "when": "view == jetchange.changes", "group": "2_shelves@1" },
       { "command": "jetchange.shelveAll", "when": "view == jetchange.changes || view == jetchange.shelves", "group": "2_shelves@2" }
     ],

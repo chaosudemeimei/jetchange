@@ -87,5 +87,7 @@
   "walkthrough.gettingStarted.menu.alt": "IntelliJ IDEA のツールウィンドウが JetChange のどこにあるか",
   "walkthrough.gettingStarted.shortcuts.title": "おなじみの IDEA ショートカット",
   "walkthrough.gettingStarted.shortcuts.description": "`Ctrl+K` コミット、`Ctrl+Shift+K` プッシュ、`Ctrl+T` 更新、`Alt+9` ログ、``Ctrl+Shift+` `` ブランチ、`Ctrl+D` 差分、`Ctrl+Alt+Z` ロールバック。Git フォルダーでのみ有効で、ターミナルや入力欄では動作しません。\n[ショートカットを表示](command:workbench.action.openGlobalKeybindings?%5B%22jetchange%22%5D)\n[設定を開く](command:workbench.action.openSettings?%5B%22jetchange%22%5D)",
-  "walkthrough.gettingStarted.shortcuts.alt": "JetChange のアイコン"
+  "walkthrough.gettingStarted.shortcuts.alt": "JetChange のアイコン",
+  "command.jetchange.renameChangelist": "????????????",
+  "command.jetchange.deleteChangelist": "?????????"
 }

@@ -97,6 +97,21 @@ test('changelists survive reloads, are worktree-local, and move a rename without
   await assert.rejects(lists.create(a.root, 'Feature')); await assert.rejects(lists.switchTo(a.root, 'missing')); await assert.rejects(lists.move(a.root, [proto], 'missing'));
 });
 
+test('changelists can be renamed and deleted; their files, the active list and Default behave like IDEA', async t => {
+  const a = await fixture(t); const data = new Map<string, unknown>();
+  const storage = { get: <T>(k: string) => data.get(k) as T | undefined, update: async (k: string, v: unknown) => { data.set(k, JSON.parse(JSON.stringify(v))); } };
+  const lists = new Changelists(storage), one: Change = { path: 'one', xy: ' M' }, two: Change = { path: 'two', xy: ' M' };
+  await lists.create(a.root, 'Feature'); await lists.move(a.root, [one], 'Feature'); await lists.create(a.root, 'Other'); await lists.move(a.root, [two], 'Other'); await lists.switchTo(a.root, 'Feature');
+  await lists.rename(a.root, 'Feature', '  Payments  ');
+  assert.deepEqual(lists.state(a.root).names, ['Default', 'Payments', 'Other']); assert.equal(lists.state(a.root).active, 'Payments');
+  assert.deepEqual(lists.files(a.root, [one, two]), [one], 'the file stays in the renamed list');
+  await assert.rejects(lists.rename(a.root, 'Default', 'X')); await assert.rejects(lists.rename(a.root, 'Missing', 'X')); await assert.rejects(lists.rename(a.root, 'Payments', 'Other')); await assert.rejects(lists.rename(a.root, 'Payments', '   '));
+  await lists.remove(a.root, 'Payments');
+  assert.equal(lists.state(a.root).active, 'Default', 'deleting the active list activates Default'); assert.deepEqual(lists.state(a.root).names, ['Default', 'Other']);
+  assert.deepEqual(lists.files(a.root, [one, two]), [one], 'its files are back in Default'); assert.deepEqual(lists.state(a.root).assignment, [['two', 'Other']]);
+  await assert.rejects(lists.remove(a.root, 'Default')); await assert.rejects(lists.remove(a.root, 'Payments'));
+});
+
 test('selected shelf restores partial stages, deletion, rename and untracked binary while preserving unrelated partial staging and user stash', async t => {
   const r = await fixture(t); await seed(r, { selected: 'base', unrelated: 'base-other', old: 'rename payload', gone: 'delete payload' });
   await put(r, 'selected', 'user stash'); await r.run(['stash', 'push', '-qm', 'user stash']); const stash = await r.run(['stash', 'list', '--format=%H %gs']);

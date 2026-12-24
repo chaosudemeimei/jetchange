@@ -320,6 +320,9 @@ const zh: readonly Entry[] = [
   [/JetChange uses IntelliJ IDEA's shortcuts in Git folders: (.+?) They replace the editor's own keys there\./, (keys: string) => `JetChange 在 Git 文件夹里使用 IntelliJ IDEA 的快捷键：${keys.replace(/ commit/, ' 提交').replace(/ push/, ' 推送').replace(/ update project/, ' 更新项目').replace(/ Git log/, ' Git 日志')} 它们在这些文件夹里会替换编辑器自带的快捷键。`],
   ['Version details copied.', '版本信息已复制。'],
   ['Open the JetChange icon in the Activity Bar to start: check files, then press Ctrl+K.', '点活动栏里的 JetChange 图标开始：勾选文件，然后按 Ctrl+K。'],
+  ['Only the Default changelist exists. Create another one first.', '?? Default ????????????'],
+  ['Only the Default changelist exists.', '?? Default ?????'],
+  ['Choose a changelist other than Default.', '??? Default ????????'],
   // ---- generic tails ----
   [/ Nothing was changed\./g, ' 什么都没改。'],
   [/ Nothing was pushed\./g, ' 什么都没推送。'],

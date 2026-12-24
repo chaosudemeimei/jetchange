@@ -17,6 +17,8 @@
   "command.jetchange.createChangelist": "Create Changelist…",
   "command.jetchange.switchChangelist": "Switch Changelist…",
   "command.jetchange.moveToChangelist": "Move to Changelist…",
+  "command.jetchange.renameChangelist": "Rename Changelist…",
+  "command.jetchange.deleteChangelist": "Delete Changelist…",
   "command.jetchange.shelveSelected": "Shelve Checked Files…",
   "command.jetchange.shelveAll": "Shelve All Changelists…",
   "command.jetchange.restoreShelf": "Restore Shelf (Keep Copy)…",

@@ -201,6 +201,16 @@
         "icon": "$(arrow-swap)"
       },
       {
+        "command": "jetchange.renameChangelist",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.renameChangelist%"
+      },
+      {
+        "command": "jetchange.deleteChangelist",
+        "category": "%category.jetchange%",
+        "title": "%command.jetchange.deleteChangelist%"
+      },
+      {
         "command": "jetchange.shelveSelected",
         "category": "%category.jetchange%",
         "title": "%command.jetchange.shelveSelected%",
@@ -603,6 +613,16 @@
           "command": "jetchange.moveToChangelist",
           "when": "view == jetchange.changes",
           "group": "1_lists@2"
+        },
+        {
+          "command": "jetchange.renameChangelist",
+          "when": "view == jetchange.changes",
+          "group": "1_lists@3"
+        },
+        {
+          "command": "jetchange.deleteChangelist",
+          "when": "view == jetchange.changes",
+          "group": "1_lists@4"
         },
         {
           "command": "jetchange.shelveSelected",

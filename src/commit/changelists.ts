@@ -30,6 +30,21 @@ export class Changelists {
     if (!validName(name) || s.names.includes(name)) throw new Error('Use a unique, non-empty changelist name of up to 80 characters on one line.');
     s.names.push(name); s.active = name; await this.storage.update(this.key(root), s);
   }
+  /** IDEA: Rename Changelist. The assigned files and the active list follow the new name. */
+  async rename(root: string, from: string, input: string): Promise<void> {
+    const name = input.trim(), s = this.state(root);
+    if (from === defaultList || !s.names.includes(from)) throw new Error('Choose a changelist other than Default.');
+    if (!validName(name) || s.names.includes(name)) throw new Error('Use a unique, non-empty changelist name of up to 80 characters on one line.');
+    s.names = s.names.map(n => n === from ? name : n); if (s.active === from) s.active = name;
+    s.assignment = s.assignment.map(([file, list]) => [file, list === from ? name : list]); await this.storage.update(this.key(root), s);
+  }
+  /** IDEA: Delete Changelist. Its files go back to Default; no file is touched. */
+  async remove(root: string, name: string): Promise<void> {
+    const s = this.state(root);
+    if (name === defaultList || !s.names.includes(name)) throw new Error('Choose a changelist other than Default.');
+    s.names = s.names.filter(n => n !== name); if (s.active === name) s.active = defaultList;
+    s.assignment = s.assignment.filter(([, list]) => list !== name); await this.storage.update(this.key(root), s);
+  }
   async switchTo(root: string, name: string): Promise<void> {
     const s = this.state(root); if (!s.names.includes(name)) throw new Error('Unknown changelist.');
     s.active = name; await this.storage.update(this.key(root), s);
