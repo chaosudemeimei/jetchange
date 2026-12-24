@@ -78,13 +78,13 @@
     "verify": "npm run check && npm run lint && npm test && npm run package && npm run inspect:vsix"
   },
   "devDependencies": {
-    "@types/node": "20.19.11",
-    "@types/vscode": "1.90.0",
-    "@vscode/vsce": "3.6.0",
-    "esbuild": "0.25.12",
+    "@types/node": "20.19.43",
+    "@types/vscode": "1.150.0",
+    "@vscode/vsce": "3.9.2",
+    "esbuild": "0.28.2",
     "eslint": "9.31.0",
-    "typescript-eslint": "8.38.0",
-    "typescript": "5.8.3"
+    "typescript-eslint": "8.76.0",
+    "typescript": "5.9.3"
   },
   "contributes": {
     "viewsContainers": {
