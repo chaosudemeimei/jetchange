@@ -140,6 +140,10 @@ for (const s of shots.filter(s => s.file.endsWith('-zh.png'))) {
 }
 // Only the two scroll/drag checks stay out of docs/images (render them with --only).
 for (const s of shots) s.extra = s.file === 'log-big.png' || s.file === 'log-drag.png';
+// Render-only checks (not README images): `--only wrap-check.png` shows the compare window with a very long line, wrapped.
+const longLine = '    private static final String HELP = "' + 'a very long message that does not fit in one half of the window '.repeat(4) + '";';
+shots.push({ file: 'wrap-check.png', bundle: 'diff', size: '1000,360', bg: '#1f1f1f', extra: true, replies: [{ on: 'ready', send: [{ ...compare('en'), model: { ...compare('en').model, left: { ...compare('en').model.left, text: javaLeft.replace('public class PriceService {', 'public class PriceService {\n' + longLine) }, right: { ...compare('en').model.right, text: javaRight.replace('public class PriceService {', 'public class PriceService {\n' + longLine + 'x') } } }] }],
+  after: "document.querySelector('button[title=\"Wrap long lines\"]').click();" });
 const browser = findBrowser(), tmp = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), 'bw-shots-'));
 fs.mkdirSync(out, { recursive: true });
 try {

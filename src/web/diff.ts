@@ -1,4 +1,4 @@
-import { bridge, el } from './bridge';
+import { bridge, el, viewState } from './bridge';
 import { applyBlock, diffLines, diffWords, headLineId, joinLines, splitLines, workLineId, type Block, type Lines, type Range } from '../diff/lineDiff';
 import { isToView, type DiffModel, type FromView, type ToView } from '../diff/protocol';
 
@@ -13,13 +13,13 @@ root.classList.add('bw-df');
 const CONTEXT = 3;
 const strings = {
   en: { prev: 'Previous Difference (Shift+F7)', next: 'Next Difference (F7)', count: (i: number, n: number) => n ? `${i ? `${i} of ` : ''}${n} difference${n === 1 ? '' : 's'}` : 'Contents are identical',
-    collapse: 'Collapse Unchanged Fragments', undo: 'Undo (Ctrl+Z)', save: 'Save (Ctrl+S)', open: 'Open in Editor', accept: 'Accept this change from the other side',
+    collapse: 'Collapse Unchanged Fragments', wrap: 'Wrap long lines', undo: 'Undo (Ctrl+Z)', save: 'Save (Ctrl+S)', open: 'Open in Editor', accept: 'Accept this change from the other side',
     folded: (n: number) => `${n} unchanged line${n === 1 ? '' : 's'}`, modified: 'Modified', inserted: 'Added', deleted: 'Deleted', unsaved: 'Unsaved changes',
     include: 'Include this change in the commit', includeLine: 'Include line', picked: (x: number, n: number) => `Commit ${x} of ${n} changed line${n === 1 ? '' : 's'}`, saveFirst: 'Save your edits to choose which changes to commit.',
     ws: ['Do not ignore', 'Trim whitespace', 'Ignore whitespace'], wsLabel: 'Whitespace', wsPartial: 'Whitespace is compared while choosing lines to commit', viewer: ['Side-by-side viewer', 'Unified viewer'], viewerLabel: 'Viewer',
     readOnly: 'Read-only', eofL: 'no newline at end of file', changedOnDisk: 'The file changed on disk. Your unsaved edits are kept; Save is refused until you reopen the comparison.' },
   'zh-cn': { prev: '上一处差异 (Shift+F7)', next: '下一处差异 (F7)', count: (i: number, n: number) => n ? `${i ? `第 ${i} 处，` : ''}共 ${n} 处差异` : '内容相同',
-    collapse: '折叠未更改的片段', undo: '撤销 (Ctrl+Z)', save: '保存 (Ctrl+S)', open: '在编辑器中打开', accept: '接受另一侧的这处更改',
+    collapse: '折叠未更改的片段', wrap: '长行自动换行', undo: '撤销 (Ctrl+Z)', save: '保存 (Ctrl+S)', open: '在编辑器中打开', accept: '接受另一侧的这处更改',
     folded: (n: number) => `${n} 行未更改`, modified: '修改', inserted: '新增', deleted: '删除', unsaved: '有未保存的修改',
     include: '把这处更改包含在提交中', includeLine: '包含此行', picked: (x: number, n: number) => `提交其中 ${x}/${n} 行更改`, saveFirst: '先保存修改，才能勾选要提交的更改。',
     ws: ['不忽略', '忽略首尾空白', '忽略所有空白'], wsLabel: '空白', wsPartial: '勾选要提交的行时会比较空白', viewer: ['并排查看', '统一查看'], viewerLabel: '查看方式',
@@ -32,7 +32,7 @@ const fileLeft = () => model?.fileSide !== 'right';
 const L = () => fileLeft() ? draft : other, R = () => fileLeft() ? other : draft;
 let blocks: Block[] = [], changes: Block[] = [], current = -1, collapse = true, stale = false, sentDirty = false;
 /** IDEA viewer settings: whitespace policy (0 none, 1 trim, 2 all) and side-by-side or unified. */
-let ws = 0, unified = false;
+let ws = 0, unified = false, wrap = viewState<boolean>('wrapLines').get() === true;
 const picking = () => !!model?.selected && !dirty();
 const wsMode = () => picking() ? 0 : ws;
 const normalize = (mode: number) => mode === 1 ? (s: string) => s.replace(/\s+/g, ' ').trim() : (s: string) => s.replace(/\s+/g, '');
@@ -42,7 +42,7 @@ const t = () => strings[model?.locale ?? 'en'];
 // ---- inline icons (no fonts or remote assets under the CSP) ----
 const NS = 'http://www.w3.org/2000/svg';
 const shapes: Record<string, string> = { up: 'M8 3.5v9 M4 7.5l4-4 4 4', down: 'M8 12.5v-9 M4 8.5l4 4 4-4', fold: 'M4 3l4 3.5 4-3.5 M4 13l4-3.5 4 3.5 M3 8h10',
-  undo: 'M5.5 4l-3 3 3 3 M2.5 7h7a3.5 3.5 0 0 1 0 7h-2', save: 'M3 2.5h8l2.5 2.5v8.5h-10.5z M5.5 2.5v3.5h5v-3.5 M5 13.5v-4h6v4', open: 'M9.5 2.5h4v4 M13.5 2.5l-6 6 M11.5 9v4.5h-9v-9h4.5' };
+  wrap: 'M2 3.5h12 M2 8h9.5a2.5 2.5 0 0 1 0 5H8 M9.5 11l-2 2 2 2', undo: 'M5.5 4l-3 3 3 3 M2.5 7h7a3.5 3.5 0 0 1 0 7h-2', save: 'M3 2.5h8l2.5 2.5v8.5h-10.5z M5.5 2.5v3.5h5v-3.5 M5 13.5v-4h6v4', open: 'M9.5 2.5h4v4 M13.5 2.5l-6 6 M11.5 9v4.5h-9v-9h4.5' };
 function icon(name: string): SVGSVGElement {
   const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'bw-df-icon');
   const p = document.createElementNS(NS, 'path'); p.setAttribute('d', shapes[name]); svg.append(p); return svg;
@@ -56,6 +56,7 @@ const bar = el('div'); bar.className = 'bw-df-bar'; bar.setAttribute('role', 'to
 const prevButton = tool('up', () => go(-1)), nextButton = tool('down', () => go(1));
 const countText = el('span'); countText.className = 'bw-df-count';
 const foldButton = tool('fold', () => { collapse = !collapse; expanded.clear(); render(); });
+const wrapButton = tool('wrap', () => { wrap = !wrap; viewState<boolean>('wrapLines').set(wrap); render(); });
 const undoButton = tool('undo', undo);
 const legend = el('span'); legend.className = 'bw-df-legend';
 const wsSelect = el('select'), viewSelect = el('select'); wsSelect.className = viewSelect.className = 'bw-df-select';
@@ -64,7 +65,7 @@ viewSelect.addEventListener('change', () => { unified = viewSelect.value === '1'
 const spacer = el('span'); spacer.className = 'bw-df-spacer';
 const openButton = tool('open', () => api.send({ type: 'open' }), ' ');
 const saveButton = tool('save', save, ' '); saveButton.classList.add('bw-df-primary');
-bar.append(prevButton, nextButton, countText, sep(), foldButton, undoButton, sep(), viewSelect, wsSelect, spacer, legend, openButton, saveButton);
+bar.append(prevButton, nextButton, countText, sep(), foldButton, wrapButton, undoButton, sep(), viewSelect, wsSelect, spacer, legend, openButton, saveButton);
 function sep() { const s = el('span'); s.className = 'bw-df-sep'; return s; }
 const titles = el('div'); titles.className = 'bw-df-titles';
 const leftTitle = el('div'), rightTitle = el('div'); leftTitle.className = rightTitle.className = 'bw-df-title'; titles.append(leftTitle, el('div'), rightTitle);
@@ -232,8 +233,9 @@ function render() {
   const otherTitle = `${fileLeft() ? m.right.title : m.left.title} · ${s.readOnly}`;
   leftTitle.textContent = fileLeft() ? fileTitle : otherTitle; rightTitle.textContent = fileLeft() ? otherTitle : fileTitle;
   countText.textContent = s.count(current >= 0 ? current + 1 : 0, changes.length) + (m.selected && changes.length ? `  ·  ${dirty() ? s.saveFirst : s.picked(m.selected.length, changes.reduce((n, c) => n + blockIds(c).length, 0))}` : '');
-  for (const [b, label] of [[prevButton, s.prev], [nextButton, s.next], [foldButton, s.collapse], [undoButton, s.undo]] as const) { b.title = label; b.setAttribute('aria-label', label); }
+  for (const [b, label] of [[prevButton, s.prev], [nextButton, s.next], [foldButton, s.collapse], [wrapButton, s.wrap], [undoButton, s.undo]] as const) { b.title = label; b.setAttribute('aria-label', label); }
   foldButton.classList.toggle('bw-df-on', collapse); foldButton.setAttribute('aria-pressed', String(collapse));
+  wrapButton.classList.toggle('bw-df-on', wrap); wrapButton.setAttribute('aria-pressed', String(wrap)); grid.classList.toggle('bw-df-wrap', wrap);
   prevButton.disabled = nextButton.disabled = !changes.length;
   undoButton.disabled = !history.length || m.busy;
   (openButton.lastChild as HTMLElement).textContent = s.open;

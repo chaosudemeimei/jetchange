@@ -25,6 +25,7 @@ body.vscode-light .bw-df { --df-mod: rgba(53,146,196,.16); --df-mod-word: rgba(5
 .bw-df-row { min-height: 1.5em; }
 .bw-df-num { padding-right: .5rem; text-align: right; color: var(--vscode-editorLineNumber-foreground, #858585); user-select: none; }
 .bw-df-text { padding: 0 .5rem; white-space: pre; overflow: hidden; tab-size: 4; }
+.bw-df-grid.bw-df-wrap .bw-df-text { white-space: pre-wrap; overflow-wrap: anywhere; overflow: visible; }
 .bw-df-gutter { display: flex; align-items: center; justify-content: center; border-left: 1px solid var(--vscode-panel-border, #444); border-right: 1px solid var(--vscode-panel-border, #444); }
 .bw-df-modified .bw-df-text:not(.bw-df-pad) { background: var(--df-mod); } .bw-df-modified .bw-df-word { background: var(--df-mod-word); border-radius: 2px; }
 .bw-df-inserted .bw-df-text:not(.bw-df-pad) { background: var(--df-ins); }
