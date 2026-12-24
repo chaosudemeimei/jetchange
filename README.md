@@ -140,6 +140,7 @@ All screenshots come from JetChange's real UI code, filled with a fictional demo
 - **Subject counter**: *Subject n/50* turns orange past 50 characters.
 - **Author and Sign-off** behind ⚙: commit as another author (`Name <email>`, with suggestions from history), and add a `Signed-off-by` trailer.
 - **Before Commit checks** (IDEA): unsaved checked files are offered **Save and Commit**. The lines the commit *adds* are checked for leftover conflict markers, debug output (`console.log`, `System.out.println`, `printStackTrace()`, `debugger`…) and TODO/FIXME. Each finding is listed with file and line before **Commit Anyway**. Code that was already committed is not reported.
+- **More Before Commit options** (all off by default, `jetchange.commit.*` in Settings): `reformat` runs the editor's formatter on the checked files (IDEA's *Reformat code*), `optimizeImports` organizes their imports (*Optimize imports*), `checkProblems` asks when the checked files have errors, or errors and warnings, that the editor already knows (*Analyze code*), and `beforeCommitCommand` runs a command such as `npm test` or `mvn -q compile` first, so a failing build or test can stop the commit (or you choose **Commit Anyway**). The command can be cancelled, has a timeout, and can only be set in your *user* settings, so a repository can never make your editor run a command.
 - **Draggable divider** between the file list and the message (drag, arrow keys, double-click to reset). The height is remembered.
 - **Open Commit Dialog…** opens the same form in an editor tab when you want more room. Checks and drafts are shared with the sidebar.
 - **Right-click a file**: Show Diff, Open File (Jump to Source), Rollback…, Reveal in Explorer View, Reveal in File Explorer. The **Changes by Repository** view adds Move to Changelist… and Add to .gitignore….
@@ -155,7 +156,7 @@ All screenshots come from JetChange's real UI code, filled with a fictional demo
 - Colours like IDEA: blue = modified, green = added, grey = deleted. Changed words are highlighted and unchanged parts are folded.
 - `F7` / `Shift+F7` jump between differences. **»** takes a change from HEAD into your file. **Undo** and **Save** (`Ctrl+S`) are in the toolbar. Saving is refused if the file changed on disk or has unsaved edits in another editor.
 - **Partial commit**: each change has a checkbox, and so does each changed line. Only the checked lines are committed; the file row then shows *partial 2/3*. The commit is built in a scratch index (normal hooks run), and your working file is never touched.
-- **Viewer settings**: side-by-side or **unified** viewer, and the whitespace policy (do not ignore / trim / ignore).
+- **Viewer settings**: side-by-side or **unified** viewer, the whitespace policy (do not ignore / trim / ignore), and **Wrap long lines** (remembered) so long lines are not clipped.
 
 <p align="center"><img src="docs/images/compare-unified-en.png" alt="Unified viewer"></p>
 
@@ -163,7 +164,7 @@ All screenshots come from JetChange's real UI code, filled with a fictional demo
 
 ### 3. Changelists, Shelf and Stash
 
-- **Changelists**: group unrelated work, switch the active list, move files between lists, and commit one list at a time. The Commit view's toolbar shows the active list.
+- **Changelists**: group unrelated work, switch the active list, move files between lists, **rename** or **delete** a list (its files go back to Default), and commit one list at a time. The Commit view's toolbar shows the active list.
 - **Shelf** (IDEA): **Shelve Checked Files…** or **Shelve All Changelists…** puts changes aside and removes them from the working tree. In the **Shelves** view, expand a shelf to see its files; click one for a diff preview. **Restore Shelf (Keep Copy)…** asks which files to restore (partial unshelve), or restores one file from its row. The shelf is kept until you delete it.
 - Shelves are stored as Git refs in your repository (`refs/branchwork/shelves/…`), so they survive editor reinstalls.
 - **Git Stashes…**: create a stash (optionally with untracked files), preview it, **Apply and Keep**, **Drop This Stash**, **Unstash as New Branch** (`git stash branch`: a new branch where the stash was made, staging restored) and **Clear All Stashes**.
@@ -208,6 +209,8 @@ All dividers can be dragged, and their widths are remembered. The Log opens once
 - **Git: Show History** (right-click in the editor or the Explorer): the commits that changed a file, following renames. Each has **Show Diff** (that commit's change), **Compare with Local** (editable) and **Get This Version**.
 - **Show Git History** opens the Git Log filtered to that file. With lines selected, **Show Git History for Selection** lists only the commits that touched those lines (`git log -L`).
 - **Git: Compare with Branch…** compares the file on any branch with your local file. **Git: Compare with Revision…** lets you pick a commit.
+- **Show Git History works on folders too**: right-click a folder in the Explorer.
+- **Browse Files at Revision…** (Git menu → Changes and History): pick a branch, tag or commit id, then open any file as it was there, read-only (IDEA's *Show repository at revision*).
 - **Inline blame** on the current line: author, time and subject. Hover for the full commit with **Open commit diff** and **Show in Git Log**.
 - **Git: Annotate with Git Blame**: author and date for every line in the gutter, shaded by age, with the commit on hover. Click an annotation to open its commit.
 
@@ -295,7 +298,11 @@ Every save keeps a private snapshot of the file in the workspace storage, outsid
 - **Status bar**: **⑂ Git** (the Git menu), **⑂ branch ↑ahead ↓behind · repository** (the branches popup), a conflict count during a merge, and a spinner while a commit, merge, pull, push, checkout or update runs.
 - The branch item never disappears: its reads have a reserved Git slot and retry on failure.
 
-**Language.** The windows, forms, messages and the Git menu are in English or Simplified Chinese. `jetchange.language` = `auto` follows the computer's language; `editor` follows the editor; `en` / `zh-cn` force one. Command and menu names are translated by the editor and follow its display language.
+- **Getting Started**: a short walkthrough (Welcome page, or *JetChange: Getting Started (for IntelliJ IDEA Users)*) shows the five things to try first.
+- **First-run notice**: once, the first time a Git folder is open, JetChange says which keys it takes over and offers *Show Shortcuts* or *Turn Off Shortcuts*.
+- **Feedback**: *JetChange: Report an Issue or Suggest a Feature…* opens the GitHub form with your editor, JetChange, Git and OS versions already filled in. It can also copy those details to the clipboard. Nothing is sent anywhere by JetChange itself.
+
+**Language.** The windows, forms, messages and the Git menu are in English or Simplified Chinese. `jetchange.language` = `auto` follows the computer's language; `editor` follows the editor; `en` / `zh-cn` force one. Command, menu and walkthrough names are translated by the editor (Simplified and Traditional Chinese, Japanese and Korean) and follow its display language.
 
 <p align="center"><img src="docs/images/git-log-zh.png" alt="Git Log in Chinese"></p>
 
@@ -348,6 +355,11 @@ Open Settings and search for `jetchange`.
 | `jetchange.language` | `auto` | Language of the windows, forms and messages: `auto` (the computer's), `editor`, `en`, `zh-cn`. |
 | `jetchange.commit.presentation` | `sidebar` | Where `Ctrl+K` opens the commit form: `sidebar` or `dialog` (editor tab). |
 | `jetchange.commit.beforeCommitChecks` | `true` | Ask before committing added lines with conflict markers, debug output or TODO/FIXME. |
+| `jetchange.commit.reformat` | `false` | Reformat the checked files with the editor's formatter before committing. |
+| `jetchange.commit.optimizeImports` | `false` | Organize the imports of the checked files before committing (needs a language extension that provides it). |
+| `jetchange.commit.checkProblems` | `off` | Ask when the checked files have `errors` (or `warnings`) the editor already knows. |
+| `jetchange.commit.beforeCommitCommand` | `""` | A command to run before each commit, for example `npm test`. User settings only. |
+| `jetchange.commit.beforeCommitCommandTimeout` | `300` | Seconds before that command is stopped. User settings only. |
 | `jetchange.diff.viewer` | `idea` | Show Diff uses IDEA's compare window (`idea`) or the editor's diff (`editor`). |
 | `jetchange.log.openOnStartup` | `true` | Show the Git Log once at startup (without taking focus). |
 | `jetchange.inlineBlame.enabled` | `true` | Blame on the current line. |
@@ -374,6 +386,7 @@ Open Settings and search for `jetchange`.
 | Partial commit (per change / per line) | Stage selected ranges | ✅ | ✅ |
 | Amend, message history, author, sign-off | Partly | ✅ | ✅ |
 | Before Commit checks | — | ✅ | ✅ |
+| Reformat, optimize imports, analyze, run a command before commit | — | ✅ (off by default) | ✅ |
 | Several repositories in one commit form | — | ✅ | ✅ |
 | Git Log with graph, filters and details | Timeline / graph view only | ✅ | ✅ |
 | Find in history by code (`git log -S`) | — | ✅ | ✅ |
@@ -387,6 +400,7 @@ Open Settings and search for `jetchange`.
 | Branches popup with IDEA actions | Branch picker | ✅ | ✅ |
 | Untracked Files Preventing Merge | — | ✅ | ✅ |
 | File / selection history, compare with branch | Timeline | ✅ | ✅ |
+| Browse files at a revision | Only through other extensions | ✅ | ✅ |
 | Inline blame, annotate | Inline blame (recent versions) | ✅ | ✅ |
 | Local History | Timeline | ✅ | ✅ |
 | Reflog rescue | — | ✅ | — (Local History) |
@@ -462,9 +476,10 @@ JetChange is a workspace extension, so it runs on the machine where the files ar
 ## Limits and roadmap
 
 - Interactive rebase works on a linear range of up to 50 commits.
-- The merge window can't yet apply the non-conflicting changes of only one side.
-- Long side-by-side diffs don't scroll in sync yet.
-- No *Show repository at revision* yet.
+- The merge window applies the non-conflicting changes of both sides together, not per side.
+- Long lines in the compare window are clipped unless *Wrap long lines* is on.
+- The Git Log can't select several commits at once. Use interactive rebase to squash or reorder a range, and Cherry-Pick one commit at a time.
+- Submodules and Git LFS have no special UI; their files appear as ordinary changes.
 - Open VSX shows the namespace as unverified until its ownership request is approved.
 
 The full IDEA feature checklist is in [docs/idea-parity.md](docs/idea-parity.md). Ideas and bug reports are welcome in [Issues](https://github.com/chaosudemeimei/jetchange/issues).
@@ -475,7 +490,7 @@ The full IDEA feature checklist is in [docs/idea-parity.md](docs/idea-parity.md)
 npm ci
 npm run compile        # check the manifest, compile TypeScript, bundle the webviews
 npm run lint
-npm test               # 227 tests against real Git in temporary repositories
+npm test               # 243 tests against real Git in temporary repositories
 npm run package        # dist/jetchange-<version>.vsix
 npm run inspect:vsix   # check what went into the package
 npm run screenshots    # re-render docs/images from the UI code (needs Chrome or Edge)

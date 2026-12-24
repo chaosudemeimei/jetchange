@@ -3,7 +3,7 @@
   "displayName": "JetChange",
   "description": "IntelliJ IDEA-style Git for VS Code, Cursor and Kiro: commit checked files without staging, changelists and shelf, a Git Log graph, Update Project, three-pane merge, rollback, blame and local history.",
   "publisher": "chaosudemeimei",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "license": "Apache-2.0",
   "icon": "media/icon.png",
   "galleryBanner": {

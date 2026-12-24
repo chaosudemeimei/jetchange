@@ -33,3 +33,11 @@ Status: ✅ done · 🟡 partial · ❌ missing. Priority: P1 = daily work, P2 =
 | 26 | Rollback (revert local changes), Show Diff, jump to source, reveal | ✅ | | — |
 | 27 | Local History | ✅ | | — |
 | 28 | Git console: the commands that ran | ✅ | Output channel | — |
+| 29 | Before Commit: Reformat code, Optimize imports, Analyze code, Run tests | ✅ | Off by default; the command setting is user-scoped | — |
+| 30 | Changelists: rename, delete | ✅ | Per-list commit message template | P3 |
+| 31 | Show repository at revision | 🟡 | Browse and open files of any revision (read-only); no checkout-like project tree | P3 |
+| 32 | Show History for a folder | ✅ | — | — |
+| 33 | Compare window: wrap long lines | ✅ | — | — |
+| 34 | Git Log: select several commits (cherry-pick, squash) | ❌ | One commit at a time; interactive rebase covers a range | P2 |
+| 35 | Annotate: show the previous revision of a line | ❌ | Open the commit diff, then annotate again | P3 |
+| 36 | Submodules, Git LFS | ❌ | Shown as ordinary changes | P3 |

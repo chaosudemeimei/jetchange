@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-24
+### Added
+- **Getting Started walkthrough** (Welcome page, or *JetChange: Getting Started*) with five steps for IntelliJ IDEA users, and a one-time notice that says which shortcuts JetChange takes over (with *Show Shortcuts* and *Turn Off Shortcuts*).
+- **Report an Issue or Suggest a Feature?**: opens the GitHub form with the editor, JetChange, Git and OS versions filled in, or copies those details. Nothing is sent by JetChange.
+- **More Before Commit options**, all off by default: `jetchange.commit.reformat`, `jetchange.commit.optimizeImports`, `jetchange.commit.checkProblems` (`errors` / `warnings`) and `jetchange.commit.beforeCommitCommand` with `jetchange.commit.beforeCommitCommandTimeout`. The command setting is machine-scoped (user settings only), so a repository cannot make the editor run commands. Files with partly chosen lines are never reformatted.
+- **Browse Files at Revision?** (Git menu): pick a branch, tag or commit, then open any file of that revision, read-only.
+- **Rename Changelist?** and **Delete Changelist?** (its files go back to Default).
+- **Wrap long lines** in the compare window (remembered), so long lines are no longer clipped.
+- Command, view and walkthrough names in **Traditional Chinese, Japanese and Korean**.
+- `scripts/social-preview.cjs` draws the repository's social preview card.
+### Changed
+- The README lists Open VSX and the Marketplace as the way to install.
+
 ## [1.0.2] - 2026-12-16
 ### Changed
 - README: install from Open VSX (Kiro, Cursor, VSCodium) or the Visual Studio Marketplace (VS Code); store links at the top.
@@ -141,7 +154,8 @@ First public release.
 
 - Checkbox commits, changelists, shelves, Git Log graph with history actions and interactive rebase, three-pane merge, inline blame, local history, branches popup, IDEA shortcuts.
 
-[Unreleased]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.2...HEAD
+[Unreleased]: https://github.com/chaosudemeimei/jetchange/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/chaosudemeimei/jetchange/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/chaosudemeimei/jetchange/compare/v0.4.0...v1.0.0
