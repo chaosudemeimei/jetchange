@@ -51,7 +51,7 @@ jobs:
           tar -xzf "$tmp/editor.tgz" -C "$tmp"
           unzip -q dist/*.vsix -d "$tmp/package"
           xvfb-run -a node scripts/host-smoke.cjs --binary "$tmp/VSCode-linux-x64/code" --extension-dir "$tmp/package/extension" --timeout-ms 180000
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: matrix.os == 'ubuntu-latest'
         with:
           name: jetchange-vsix
