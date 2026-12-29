@@ -25,16 +25,23 @@ function trusted(): void { if (!vscode.workspace.isTrusted) throw new Error('Ope
 async function scoped(host: Host, handler: (s: Session) => Promise<void>, title?: string): Promise<void> {
   trusted();
   let repo = host.repo;
-  if (title && host.repos.length > 1) {
-    const items = await Promise.all(host.repos.map(async candidate => ({
-      label: label(path.basename(candidate.root)), detail: label(candidate.root), value: candidate,
-      description: await anchor(candidate).then(a => `${a.branch ? a.branch.replace(/^refs\/heads\//, '') : 'detached HEAD'}`, () => 'unknown')
-    })));
-    const choice = await pick(items, title, 'Choose the repository path');
-    if (!choice) return;
-    repo = choice.value;
-    if (!host.repos.includes(repo)) throw new Error('The selected repository is no longer open.');
-    if (repo !== host.repo && await host.selectRepo(repo) !== repo) return;
+  if (title && host.repos.length > 1 && repo) {
+    const pin = pinRepository(host, host.repo ?? host.repos[0]);
+    try {
+      const items = await Promise.all(host.repos.map(async candidate => ({
+        label: label(path.basename(candidate.root)), detail: label(candidate.root), value: candidate,
+        description: await anchor(candidate).then(a => `${a.branch ? a.branch.replace(/^refs\/heads\//, '') : 'detached HEAD'}`, () => 'unknown')
+      })));
+      pin.check();
+      const choice = await pick(items, title, 'Choose the repository path');
+      pin.check();
+      if (!choice) return;
+      repo = choice.value;
+      pin.check();
+      if (!host.repos.includes(repo)) throw new Error('The selected repository is no longer open.');
+      if (repo !== host.repo) throw new Error('The active repository changed. Reopen the command in the intended repository.');
+      if (await host.selectRepo(repo) !== repo) return;
+    } finally { pin.dispose(); }
   }
   repo = repo ?? await host.selectRepo(); if (!repo) return;
   const pin = pinRepository(host, repo);
