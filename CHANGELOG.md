@@ -4,6 +4,8 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+### Changed
+- **Merge into Current… with several repositories open** now asks which repository first (folder name, full path and current branch), then which source branch. The checked-out branch is the target; `master` and then `main` are listed first when available. **New Branch…**, **Rebase Current onto…** and **Git Stashes…** use the same repository picker.
 
 ## [1.1.0] - 2026-12-24
 ### Added

@@ -5,6 +5,7 @@ import { GitError, type Repo } from '../git';
 import { gitSections } from './menu';
 import { expectCommit, fetchUpstream, pushRequest, pushUpstream } from './remote';
 import { branchStatus } from './status';
+import { anchor } from '../log/history';
 import { display } from './upstream';
 import { guardBuffers } from './buffers';
 import { compare, comparisonSides } from './compare';
@@ -52,9 +53,9 @@ async function showRecovery(session: Session, op: Operation, error?: string): Pr
   const answer = await say.warn(`${error ? error + '\n' : ''}${session.repo.root}\n${recovery(op)}`, open);
   if (answer === open) { session.check(); await vscode.commands.executeCommand(resolveId); }
 }
-async function interact<T>(host: Host, task: (session: Session) => Promise<T>, options: { root?: string; refsOnly?: boolean; remote?: boolean } = {}): Promise<T | undefined> {
+async function interact<T>(host: Host, task: (session: Session) => Promise<T>, options: { root?: string; repo?: Repo; refsOnly?: boolean; remote?: boolean } = {}): Promise<T | undefined> {
   if (options.root !== undefined && host.repo?.root !== options.root) throw new Error('The active repository is not the one that was committed. Nothing was pushed.');
-  const repo = host.repo ?? await host.selectRepo(); if (!repo) return;
+  const repo = options.repo ?? host.repo ?? await host.selectRepo(); if (!repo) return;
   const pin = pinRepository(host, repo), check = pin.check;
   const ui: Controls = {
     guard: () => { check(); if (!options.refsOnly) checkEditors(repo); }, write: (r, job) => host.runWrite(r, job), refresh: () => host.refresh(),
@@ -237,13 +238,37 @@ async function create(ctx: Session, s: Branches): Promise<void> {
   const name = await vscode.window.showInputBox({ title: `Create and switch: ${title(s)}`, prompt: 'New local branch name', ignoreFocusOut: true });
   if (!name) return; ctx.check(); inform(await changeBranch(s, { kind: 'create', name }, ctx.ui));
 }
+async function chooseRepository(host: Host, title: string): Promise<Repo | undefined> {
+  if (host.repos.length < 2) return host.repo ?? await host.selectRepo();
+  const zh = uiLocale() === 'zh-cn';
+  const items = await Promise.all(host.repos.map(async repo => ({
+    label: display(path.basename(repo.root)), detail: display(repo.root), value: repo,
+    description: await anchor(repo).then(a => `${zh ? '当前分支' : 'Current'}: ${display(current(a))}`, () => zh ? '当前分支：未知' : 'Current: unknown')
+  })));
+  const choice = await vscode.window.showQuickPick(items, { title: localize(title), matchOnDetail: true, matchOnDescription: true, ignoreFocusOut: true });
+  if (!choice) return;
+  if (!host.repos.includes(choice.value)) throw new Error('The selected repository is no longer open.');
+  if (choice.value !== host.repo && await host.selectRepo(choice.value) !== choice.value) return;
+  return choice.value;
+}
+async function mergeIntoCurrent(host: Host): Promise<void> {
+  const repo = await chooseRepository(host, 'Merge into Current Branch: Choose Repository');
+  if (repo) await interact(host, ctx => chooseTarget(ctx, 'merge'), { repo });
+}
 async function chooseTarget(ctx: Session, kind: 'merge' | 'rebase'): Promise<void> {
   const s = await readBranches(ctx.repo); ctx.check();
   if (s.operation) throw new Error(recovery(s.operation));
   if (!s.branch || !s.head) throw new Error('Check out a local branch with an initial commit first.');
-  const targets = s.refs.filter(b => b.ref !== s.branch).map(b => ({ label: label(b.name), description: `${b.kind === 'local' ? 'Local' : 'Remote-tracking'} · ${short(b.oid)}`, detail: display(b.ref), value: b.ref }));
+  const sources = s.refs.filter(b => b.ref !== s.branch);
+  if (kind === 'merge') {
+    const rank = (b: Branch) => b.ref === 'refs/heads/master' ? 0 : b.ref === 'refs/heads/main' ? 1 : 2;
+    sources.sort((a, b) => rank(a) - rank(b));
+  }
+  const targets = sources.map(b => ({ label: label(b.name), description: `${b.kind === 'local' ? 'Local' : 'Remote-tracking'} · ${short(b.oid)}`, detail: display(b.ref), value: b.ref }));
   if (!targets.length) throw new Error('No other local or remote-tracking branch is available. Create a branch or fetch the intended ref with Git first.');
-  const choice = await pick(targets, `${kind === 'merge' ? 'Merge into' : 'Rebase'} ${title(s)}`, kind === 'merge' ? 'Choose the branch to merge into current' : 'Choose the base onto which to replay current');
+  const heading = kind === 'merge' ? `Merge into ${display(s.repo.root)} · ${current(s)}` : `Rebase ${title(s)}`;
+  const hint = kind === 'merge' ? `Choose the source branch to merge into ${current(s)}` : 'Choose the base onto which to replay current';
+  const choice = await pick(targets, heading, hint);
   if (!choice) return; ctx.check(); inform(await movable(ctx, kind, () => changeBranch(s, { kind, ref: choice.value }, ctx.ui)));
 }
 async function branchPicker(ctx: Session): Promise<void> {
@@ -458,9 +483,9 @@ export function registerBranches(host: Host): void {
   }
   register(menuId, () => gitMenu(host));
   register(branchesId, () => interact(host, branchPicker));
-  register('jetchange.newBranch', () => interact(host, async ctx => create(ctx, await readBranches(ctx.repo))));
-  register('jetchange.mergeBranch', () => interact(host, ctx => chooseTarget(ctx, 'merge')));
-  register('jetchange.rebaseBranch', () => interact(host, ctx => chooseTarget(ctx, 'rebase')));
+  register('jetchange.newBranch', async () => { const repo = await chooseRepository(host, 'New Branch: Choose Repository'); if (repo) await interact(host, async ctx => create(ctx, await readBranches(ctx.repo)), { repo }); });
+  register('jetchange.mergeBranch', () => mergeIntoCurrent(host));
+  register('jetchange.rebaseBranch', async () => { const repo = await chooseRepository(host, 'Rebase: Choose Repository'); if (repo) await interact(host, ctx => chooseTarget(ctx, 'rebase'), { repo }); });
   register(updateId, () => updateAll(host));
   // IDEA's Pull dialog: repository, remote, branch and options (--rebase, --ff-only, --no-ff, --squash, --no-commit, --no-verify).
   register('jetchange.pull', () => interact(host, async ctx => (await import('./pullDialog')).openPull(ctx.host, ctx.repo), { remote: true }));

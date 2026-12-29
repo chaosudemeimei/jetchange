@@ -257,6 +257,7 @@ All dividers can be dragged, and their widths are remembered. The Log opens once
 ``Ctrl+Shift+` `` or a click on the branch in the status bar opens IDEA's branches popup, with IDEA's action names:
 
 - **Current branch**: Push…, Pull…, New Branch from Here…, Rename…, Show in Git Log.
+- **Merge into Current… with several repositories open**: first pick the repository (folder name, full path and current branch are shown), then pick the source branch. The current checked-out branch is the target. `master` appears first when available, then `main`; neither is merged unless you choose it. The same repository picker is used for **New Branch…**, **Rebase Current onto…** and **Git Stashes…**.
 - **Local branch**: Checkout, **New Branch from 'X'…**, **Checkout and Rebase onto 'current'**, Compare with Current, **Show Diff with Working Tree**, **Update** (fetch and fast-forward a branch that isn't checked out), **Update 'master', then Merge into 'feature'**, Merge 'X' into 'current', Rebase 'current' onto 'X', **New Worktree from 'X'…**, **Track Branch…**, Rename…, Delete (an unmerged branch asks again).
 - **Remote branch**: Checkout (a new local branch that tracks it), Pull into Current Using Merge / Using Rebase, Compare, Delete Remote Branch….
 - Merge warns when the local branch is behind its upstream.

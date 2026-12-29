@@ -1,4 +1,5 @@
 import * as vscode from 'vscode';
+import * as path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import { guardBuffers } from '../branch/buffers';
 import type { Controls } from '../branch/operations';
@@ -12,17 +13,30 @@ import { createTag } from './actions';
 import { applyStash, clearStashes, createStash, dropStash, inspectStash, listStashes, unstashAsBranch, type Stash } from './stashes';
 import { listWorktrees, openableRoot, verifyWorktree } from './worktrees';
 import { removeWorktree } from '../repo/git';
-import { say } from '../i18n';
+import { say, localize } from '../i18n';
 
 interface Session { host: Host; repo: Repo; check(): void }
 type Row<T> = vscode.QuickPickItem & { value: T };
 const label = (value: string) => printable(value).replace(/\$\(/g, '\\$(');
 function pick<T>(rows: Row<T>[], title: string, placeHolder: string) {
-  return vscode.window.showQuickPick(rows, { title, placeHolder, ignoreFocusOut: true, matchOnDescription: true, matchOnDetail: true });
+  return vscode.window.showQuickPick(rows, { title: localize(title), placeHolder: localize(placeHolder), ignoreFocusOut: true, matchOnDescription: true, matchOnDetail: true });
 }
 function trusted(): void { if (!vscode.workspace.isTrusted) throw new Error('Open this workspace in trusted mode first.'); }
-async function scoped(host: Host, handler: (s: Session) => Promise<void>): Promise<void> {
-  trusted(); const repo = host.repo ?? await host.selectRepo(); if (!repo) return;
+async function scoped(host: Host, handler: (s: Session) => Promise<void>, title?: string): Promise<void> {
+  trusted();
+  let repo = host.repo;
+  if (title && host.repos.length > 1) {
+    const items = await Promise.all(host.repos.map(async candidate => ({
+      label: label(path.basename(candidate.root)), detail: label(candidate.root), value: candidate,
+      description: await anchor(candidate).then(a => `${a.branch ? a.branch.replace(/^refs\/heads\//, '') : 'detached HEAD'}`, () => 'unknown')
+    })));
+    const choice = await pick(items, title, 'Choose the repository path');
+    if (!choice) return;
+    repo = choice.value;
+    if (!host.repos.includes(repo)) throw new Error('The selected repository is no longer open.');
+    if (repo !== host.repo && await host.selectRepo(repo) !== repo) return;
+  }
+  repo = repo ?? await host.selectRepo(); if (!repo) return;
   const pin = pinRepository(host, repo);
   const check = () => { trusted(); pin.check(); if (!host.repos.includes(repo)) throw new Error('This repository is no longer open.'); };
   try { check(); await handler({ host, repo, check }); } finally { pin.dispose(); }
@@ -154,7 +168,7 @@ async function clone(): Promise<void> {
 /** Registers handlers only: no Git, clipboard, network, openFolder or clone on activation. */
 export function registerTools(host: Host): void {
   const handlers: Record<string, () => Promise<void>> = {
-    'jetchange.stashes': () => scoped(host, stashPicker), 'jetchange.worktrees': () => scoped(host, worktreePicker),
+    'jetchange.stashes': () => scoped(host, stashPicker, 'Git Stashes: Choose Repository'), 'jetchange.worktrees': () => scoped(host, worktreePicker),
     'jetchange.createTag': () => scoped(host, tagPicker), 'jetchange.clone': clone
   };
   for (const [id, handler] of Object.entries(handlers)) host.context.subscriptions.push(vscode.commands.registerCommand(id, async () => {
